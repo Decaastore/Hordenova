@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PageAmbience } from "@/ui/AmbientEmbers";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
@@ -68,6 +69,7 @@ export function PassScreen({ onNavigate, onPlay }: PassScreenProps) {
       <div className="pg-scroll">
         <header className="pg-hero ps-hero">
           <div className="pg-hero-art" style={{ backgroundImage: `url(${assetBase}sprites/ground/ancient_forest.webp)` }} aria-hidden="true" />
+          <PageAmbience />
           <div className="pg-hero-inner ps-hero-inner">
             <div>
               <p className="pg-kicker">{t("season.kicker", { number: season.seasonNumber })}</p>

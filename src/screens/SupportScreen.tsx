@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { PageAmbience } from "@/ui/AmbientEmbers";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
@@ -74,6 +75,7 @@ export function SupportScreen({ onNavigate, onPlay }: SupportScreenProps) {
       <TopNav active="SUPPORT" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero">
+          <PageAmbience />
           <div className="pg-hero-inner">
             <div>
               <h1 className="pg-h1">{t("support.title")}</h1>

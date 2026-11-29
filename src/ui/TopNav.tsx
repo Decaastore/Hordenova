@@ -118,7 +118,8 @@ const TOP_NAV_CSS = `
 .tn-rule { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none;
   background: linear-gradient(90deg, transparent, rgba(232,176,75,0.55) 18%, #f7dc9c 50%, rgba(232,176,75,0.55) 82%, transparent); }
 .tn-rule::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; background: #f7dc9c;
-  transform: translate(-50%, -50%) rotate(45deg); box-shadow: 0 0 10px rgba(247,220,156,0.8), 0 0 0 3px #140e07; }
+  transform: translate(-50%, -50%) rotate(45deg); box-shadow: 0 0 10px rgba(247,220,156,0.8), 0 0 0 3px #140e07; animation: amb-breathe 4.5s ease-in-out infinite; --night: #140e07; }
+@media (prefers-reduced-motion: reduce) { .tn-rule::after { animation: none; } }
 .tn :focus-visible { outline: 2px solid #f7dc9c; outline-offset: 3px; }
 nav.tn .tn-brand { display: flex; align-items: center; padding: 0; background: none; border: none; cursor: pointer; filter: drop-shadow(0 0 10px rgba(232,176,75,0.25)); }
 nav.tn .tn-links { display: flex; align-items: center; justify-content: safe center; gap: clamp(4px, 1vw, 14px); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; align-self: stretch; }

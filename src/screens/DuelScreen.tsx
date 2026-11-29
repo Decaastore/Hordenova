@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { PageAmbience } from "@/ui/AmbientEmbers";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { loadSave, updateSave, type SaveData } from "@/engine/SaveSystem";
@@ -586,6 +587,7 @@ export function DuelScreen({ onExit }: DuelScreenProps) {
       <style>{PAGE_CSS + LOBBY_CSS + MATCH_CSS}</style>
       <div className="pg-scroll">
         <header className="pg-hero">
+          <PageAmbience />
           <div className="pg-hero-inner">
             <div>
               <button className="pg-link" onClick={onExit}>

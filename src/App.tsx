@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { startScrollReveal } from "./ui/scrollReveal";
 import { startCloud } from "@/net/cloud";
 import { MainMenu } from "./screens/MainMenu";
 import type { GameMode } from "./screens/GameScreen";
@@ -83,6 +84,8 @@ export default function App() {
   //      today simply has none — see GameScreen.tsx's SFX-only audio use).
   // CONTA ONLINE — restores a remembered session; does nothing while the server isn't configured
   useEffect(() => startCloud(), []);
+  // the site's sections rise in softly the first time they scroll into view
+  useEffect(() => startScrollReveal(), []);
 
   useEffect(() => {
     const startMusic = () => {

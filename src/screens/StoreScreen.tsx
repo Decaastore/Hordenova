@@ -1,4 +1,5 @@
 import { SKIN_MANA_GAIN_BONUS } from "@/config/towerMana";
+import { PageAmbience } from "@/ui/AmbientEmbers";
 import { CASTLE_SKINS } from "@/config/castleSkins";
 import { CastleSkinPreview } from "@/ui/CastleSkinPreview";
 import { useMemo, useState } from "react";
@@ -171,6 +172,7 @@ export function StoreScreen({ onNavigate, onPlay }: StoreScreenProps) {
       <TopNav active="STORE" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero st-hero">
+          <PageAmbience />
           <div className="pg-hero-inner">
             <div>
               <h1 className="pg-h1">{t("store.pageTitle")}</h1>

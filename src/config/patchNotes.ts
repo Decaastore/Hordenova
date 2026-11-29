@@ -70,6 +70,30 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v182",
+    dateIso: "2026-11-28",
+    category: "INTERFACE",
+    title: {
+      en: "A Living Site",
+      ptBR: "Um Site com Mais Vida",
+    },
+    description: {
+      en: "The site now breathes: golden energy motes rise through the top of every page, and each section rises into view the first time you scroll to it. The look and layout stay the same.",
+      ptBR: "O site agora tem mais vida: partículas de energia douradas sobem pelo topo de todas as páginas, e cada seção aparece suave na primeira vez que você rola até ela. O visual e a organização continuam os mesmos.",
+    },
+    highlights: [
+      {
+        en: "Rising golden motes and a slow warm haze behind the Home and every page's header; the gold diamonds on the dividers glow and fade.",
+        ptBR: "Partículas douradas subindo e uma névoa quente e lenta atrás da Home e do topo de cada página; os losangos dourados dos separadores brilham e apagam devagar.",
+      },
+      {
+        en: "Light on the computer and the phone: the effect stops when it's off-screen or the tab is hidden, and it's off if your system asks for reduced motion.",
+        ptBR: "Leve no computador e no celular: o efeito para quando sai da tela ou a aba fica escondida, e fica desligado se o seu sistema pede menos movimento.",
+      },
+    ],
+  },
+
+  {
     id: "v181",
     dateIso: "2026-11-27",
     category: "INTERFACE",

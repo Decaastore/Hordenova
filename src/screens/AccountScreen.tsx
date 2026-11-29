@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { PageAmbience } from "@/ui/AmbientEmbers";
 import { bestTrophy, rankedTitleFor } from "@/config/rankedRewards";
 import { RankedTrophiesSection } from "@/ui/RankedTrophiesSection";
 import { CollectionsSection, DailyLoginSection } from "@/ui/RewardsPanels";
@@ -79,6 +80,7 @@ export function AccountScreen({ onNavigate, onPlay }: AccountScreenProps) {
       <TopNav active="ACCOUNT" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero">
+          <PageAmbience />
           <div className="pg-hero-inner">
             <div>
               <h1 className="pg-h1">{t("account.title")}</h1>

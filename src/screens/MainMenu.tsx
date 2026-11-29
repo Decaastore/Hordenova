@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AmbientEmbers } from "@/ui/AmbientEmbers";
 import { setActiveCastleSkin } from "@/rendering/castleSkinFx";
 import { ColossusAlert, ColossusHeroCard } from "@/ui/ColossusPromo";
 import { BrandLogo } from "@/ui/BrandLogo";
@@ -93,6 +94,10 @@ export function MainMenu({ onStart, onNavigate, onPlayColossus }: MainMenuProps)
       <section className={`hn-hero${entering ? " is-entering" : ""}`}>
         <HomeDiorama sceneIndex={sceneIndex} entering={entering} />
         <div className="hn-hero-shade" aria-hidden="true" />
+        <div className="amb-wrap" aria-hidden="true">
+          <div className="amb-haze" />
+          <AmbientEmbers density={0.8} max={95} />
+        </div>
         <div className="hn-hero-flash" aria-hidden="true" />
 
         <div className="hn-hero-nav">

@@ -31,8 +31,9 @@ export const PAGE_CSS = `
 
 .pg-hero { position: relative; }
 .pg-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(232,176,75,0.5) 20%, rgba(247,220,156,0.9) 50%, rgba(232,176,75,0.5) 80%, transparent); }
-.pg-hero::before { content: ""; position: absolute; z-index: 1; left: 50%; bottom: -4px; width: 8px; height: 8px; background: var(--gold-hi); transform: translateX(-50%) rotate(45deg); box-shadow: 0 0 10px rgba(247,220,156,0.7), 0 0 0 3px var(--night); }
-.pg-hero-inner { position: relative; max-width: 1200px; margin: 0 auto; padding: clamp(28px, 6vh, 60px) clamp(20px, 4vw, 48px) clamp(24px, 4vh, 40px); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px 48px; }
+.pg-hero::before { content: ""; position: absolute; z-index: 1; left: 50%; bottom: -4px; width: 8px; height: 8px; background: var(--gold-hi); transform: translateX(-50%) rotate(45deg); box-shadow: 0 0 10px rgba(247,220,156,0.7), 0 0 0 3px var(--night); animation: amb-breathe 4.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pg-hero::before { animation: none; } }
+.pg-hero-inner { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: clamp(28px, 6vh, 60px) clamp(20px, 4vw, 48px) clamp(24px, 4vh, 40px); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px 48px; }
 .pg-hero-art { position: absolute; inset: 0; background-size: cover; background-position: center 60%; opacity: 0.55; }
 .pg-hero-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(17,13,9,0.96) 0%, rgba(17,13,9,0.78) 45%, rgba(17,13,9,0.55) 100%), linear-gradient(180deg, rgba(17,13,9,0.2) 0%, var(--night) 100%); }
 .pg-kicker { margin: 0 0 6px; font-size: 14px; color: var(--gold); }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { PageAmbience } from "@/ui/AmbientEmbers";
 import { PlayerProfilePanel } from "@/ui/PlayerProfilePanel";
 import { getProfileService, type LeaderboardEntry } from "@/profile/profileService";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -179,6 +180,7 @@ export function RankingScreen({ onNavigate, onPlay }: RankingScreenProps) {
       <TopNav active="RANKING" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero rk-hero">
+          <PageAmbience />
           <div className="pg-hero-inner rk-hero-inner">
             <div>
               <p className="pg-kicker">{t("season.kicker", { number: status.seasonNumber })}</p>

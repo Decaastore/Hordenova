@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { PageAmbience } from "@/ui/AmbientEmbers";
 import { ColossusAudio } from "@/audio/arenaAudio";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
@@ -250,6 +251,7 @@ export function ColossusScreen({ onExit }: ColossusScreenProps) {
       <style>{PAGE_CSS + LOBBY_CSS}</style>
       <div className="pg-scroll">
         <header className="pg-hero co-hero">
+          <PageAmbience />
           <div className="pg-hero-inner co-hero-inner">
             <div>
               <button className="pg-link" onClick={onExit}>

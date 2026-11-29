@@ -1,4 +1,5 @@
 import { useLanguage } from "@/i18n/LanguageContext";
+import { PageAmbience } from "@/ui/AmbientEmbers";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
 import { PAGE_CSS } from "@/ui/pageChrome";
@@ -42,6 +43,7 @@ export function MarketplacePreview({ onNavigate, onPlay, vipActive, eligibleCoun
       <div className="pg-scroll">
         <header className="pg-hero">
           <div className="pg-hero-art" style={{ backgroundImage: `url(${assetBase}sprites/ground/dwarven_undercity.webp)` }} aria-hidden="true" />
+          <PageAmbience />
           <div className="pg-hero-inner">
             <div>
               <p className="pg-kicker">{t("marketplace.hero.kicker")}</p>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PageAmbience } from "@/ui/AmbientEmbers";
 import { beginHunt, loadHuntMeta } from "@/engine/SaveSystem";
 import { canHuntPhase } from "@/config/hunt";
 import { PHASES } from "@/config/phaseConfig";
@@ -232,6 +233,7 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
       <div className="pg-scroll">
         <header className="pg-hero">
           <div className="pg-hero-art" style={{ backgroundImage: `url(${assetBase}sprites/ground/${art}.webp)` }} aria-hidden="true" />
+          <PageAmbience />
           <div className="pg-hero-inner">
             <div>
               <p className="pg-kicker">{t("season.kicker", { number: status.seasonNumber })}</p>
