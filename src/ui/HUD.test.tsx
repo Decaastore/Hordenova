@@ -58,6 +58,7 @@ function makeHud(overrides: Partial<HudSnapshot> = {}): HudSnapshot {
     towersByType: { IRONWOOD: 0, INFERNO: 0, FROSTBORN: 0, STORMCALLER: 0 },
     missionsClaimable: 0,
     horde: { multipliers: { IRONWOOD: 1, INFERNO: 1, FROSTBORN: 1, STORMCALLER: 1 }, changeSeq: 0 },
+    director: { pressure: 0, wavePressure: 0, extraPct: 0, goldBonusPct: 0, elite: false, changeSeq: 0, change: null, lastBonus: null },
     city: { burning: {}, goldShare: 0, lastEvent: null },
     ...overrides,
   };

@@ -153,6 +153,7 @@ import { loadSave, recordRunResult, updateSave } from "./SaveSystem";
 import type { RunPhase } from "./types";
 import type { CombatVfxEvent } from "./CombatVfxEvents";
 import { getMilestoneUnlockForLevel } from "@/config/towerStats";
+import { createHordeDirector, directorAfterWave, directorGoldBonus, withDirectorExtra, DIRECTOR_ELITE_LEVEL, DIRECTOR_EXTRA_PER_LEVEL, DIRECTOR_GOLD_BONUS_PER_LEVEL, DIRECTOR_START_WAVE, type DirectorChange, type HordeDirector } from "@/config/hordeDirector";
 import { adaptAfterWave, createHordeAdaptation, emptyShares, strongestResistance, ADAPTATION_ANNOUNCE_STEP, type DamageShares, type HordeAdaptation } from "@/config/hordeAdaptation";
 import { advanceRebuild, builtBuildings, createCityState, cityGoldShare, CITY_FIRES_PER_BOSS_BREACH, CITY_FIRES_PER_LEAKED_WAVE, igniteBuildings, type CityBuildingId, type CityState } from "@/config/city";
 import type { EnemyAudioTier, GameAudioEvent } from "./AudioEvents";
@@ -274,6 +275,8 @@ export interface HudSnapshot {
   missionsClaimable: number;
   /** A HORDA QUE APRENDE — damage-taken multiplier per element for the current wave, plus a counter bumped on every change worth announcing. */
   horde: { multipliers: Readonly<Record<TowerType, number>>; changeSeq: number };
+  /** DIRETOR DA HORDA — Investida level, what this wave carries, and counters bumped on each change / bonus paid. */
+  director: { pressure: number; wavePressure: number; extraPct: number; goldBonusPct: number; elite: boolean; changeSeq: number; change: DirectorChange; lastBonus: { seq: number; gold: number } | null };
   /** O CASTELO VIRA CIDADE — burning buildings (clean waves left) and the latest city event (seq bumps on each). */
   /** ELEMENTO DA ONDA — this wave's element and the next one's (null: none). */
   waveElement?: WaveElement | null;
@@ -625,6 +628,19 @@ export class GameEngine {
   private waveDamageByType: DamageShares = emptyShares();
   /** Bumped whenever the horde's strongest resistance changes enough to tell the player. */
   private hordeChangeSeq = 0;
+  /** DIRETOR DA HORDA — see config/hordeDirector.ts. */
+  private hordeDirector: HordeDirector = createHordeDirector();
+  /** The Investida level the wave in progress was built with (0 = plain). */
+  private directorWavePressure = 0;
+  /** What the Director sees of the wave in progress: ordinary kills and where on the road they died. */
+  private directorKills = 0;
+  private directorProgressSum = 0;
+  /** Bumped on every Investida change worth announcing, with which way it went and the last bonus paid. */
+  private directorSeq = 0;
+  private directorChange: DirectorChange = null;
+  private directorLastBonus: { seq: number; gold: number } | null = null;
+  /** Damage each tower dealt to bosses since the wave began — a boss's siege goes for the worst offender. */
+  private bossDamageByTower = new Map<string, number>();
   /** O CASTELO VIRA CIDADE — see config/city.ts. */
   private city: CityState = createCityState();
   private lastInterest: { seq: number; amount: number } | null = null;
@@ -769,6 +785,7 @@ export class GameEngine {
     this.towerMasteryLevels = { ...save.towerMasteryLevels };
     this.towerManaLevels = { ...save.towerManaLevels };
     this.hordeAdaptation = { memory: { ...save.hordeAdaptation.memory }, multipliers: { ...save.hordeAdaptation.multipliers } };
+    this.hordeDirector = { ...(save.hordeDirector ?? createHordeDirector()) };
     this.city = { burning: { ...save.city.burning }, firesStarted: save.city.firesStarted };
     this.talents = sanitizeTalentRanks(save.talents, save.seasonBestWave);
     this.eternal = rollWeek(save.eternal, Date.now());
@@ -1027,6 +1044,7 @@ export class GameEngine {
     }
     if (this.wave.currentWave === 0) activateNextWave(this.wave);
     else retryCurrentWave(this.wave);
+    this.startDirectorWave(this.wave.currentWave);
     this.phase = "RUNNING";
     this.emitAudio({ type: "wave_start" });
   }
@@ -2520,7 +2538,18 @@ export class GameEngine {
     return cityGoldShare(this.seasonBestWave, this.city) + talentBonus(this.talents).cityShareP / 100;
   }
 
+  /** DIRETOR DA HORDA — a run that keeps crushing the horde meets a bigger one (never on boss waves). */
+  private startDirectorWave(wave: number): void {
+    this.directorKills = 0;
+    this.directorProgressSum = 0;
+    this.bossDamageByTower.clear();
+    const plainWave = !isBossMilestone(wave) && !isMiniBossWave(wave);
+    this.directorWavePressure = plainWave && wave >= DIRECTOR_START_WAVE ? this.hordeDirector.pressure : 0;
+    if (this.directorWavePressure > 0) this.wave.spawnQueue = withDirectorExtra(this.wave.spawnQueue, this.directorWavePressure);
+  }
+
   private onWaveStarted(wave: number): void {
+    this.startDirectorWave(wave);
     if (!this.rift.armed || !GameEngine.riftEligible(wave)) return;
     const mods = this.rift.armed;
     this.rift = { charges: this.rift.charges - 1, armed: null, active: { wave, mods } };
@@ -3016,7 +3045,7 @@ export class GameEngine {
       // Master Implementation Pass spec section 13 — Boss Siege Attack.
       // Fully independent of tickBossAbilities' own cadence above.
       if (enemy.boss) {
-        const siegeHit = tickBossSiege(enemy, nowMs, scaledDt, this.towers);
+        const siegeHit = tickBossSiege(enemy, nowMs, scaledDt, this.towers, this.bossDamageByTower);
         if (siegeHit) {
           const target = this.towers.find((t) => t.id === siegeHit.targetTowerId);
           if (target) {
@@ -3053,7 +3082,10 @@ export class GameEngine {
     }
     const { projectiles: newProjectiles, damageEvents } = tickCombat(this.towers, this.enemies, scaledDt, this.wave.currentWave, this.specialsHeld, this.combatMultipliers());
     this.projectiles.push(...newProjectiles);
-    for (const e of damageEvents) this.waveDamageByType[e.towerType] += e.amount;
+    for (const e of damageEvents) {
+      this.waveDamageByType[e.towerType] += e.amount;
+      if (this.enemies.some((x) => x.id === e.enemyId && x.boss)) this.bossDamageByTower.set(e.towerId, (this.bossDamageByTower.get(e.towerId) ?? 0) + e.amount);
+    }
     recordDamageEvents(this.battleStats, damageEvents);
 
     // Real-event audio derivation (Audio spec sections 2/3) — read directly
@@ -3121,6 +3153,10 @@ export class GameEngine {
         this.gold += killGold;
         this.waveKillGold += killGold;
         this.enemiesDefeated += 1;
+        if (!enemy.boss && this.layout.length > 0) {
+          this.directorKills += 1;
+          this.directorProgressSum += Math.min(1, Math.max(0, enemy.distanceTraveled / this.layout.length));
+        }
         this.trackMission("KILL_ENEMIES");
         if (enemy.boss && !enemy.boss.isMainBoss) {
           this.trackMission("DEFEAT_MINI_BOSSES");
@@ -3287,6 +3323,24 @@ export class GameEngine {
     ) {
       this.hordeChangeSeq += 1;
     }
+
+    // DIRETOR DA HORDA — pay the Investida's bonus for a clean hold, then read the wave
+    if (this.directorWavePressure > 0 && !this.waveLeaked) {
+      const bonus = directorGoldBonus(this.waveKillGold, this.directorWavePressure);
+      if (bonus > 0) {
+        this.gold += bonus;
+        this.directorLastBonus = { seq: (this.directorLastBonus?.seq ?? 0) + 1, gold: bonus };
+      }
+    }
+    if (!isBossMilestone(wave) && !isMiniBossWave(wave)) {
+      const read = directorAfterWave(this.hordeDirector, { wave, breached: this.waveLeaked, kills: this.directorKills, progressSum: this.directorProgressSum });
+      this.hordeDirector = read.director;
+      if (read.change) {
+        this.directorChange = read.change;
+        this.directorSeq += 1;
+      }
+    }
+    this.directorWavePressure = 0;
 
     const builtBefore = this.cityBuiltCount;
     const rebuilt = this.waveLeaked ? [] : advanceRebuild(this.city);
@@ -3460,7 +3514,7 @@ export class GameEngine {
 
   /** Elite Wave (spec section 4/5): one stat-and-ability-boosted enemy on top of the wave's normal composition, not a wave-wide change. */
   private maybeSpawnElite(): void {
-    const isElite = getWaveTag(this.wave.currentWave) === "ELITE" || isBonusEliteWave(this.wave.currentWave);
+    const isElite = getWaveTag(this.wave.currentWave) === "ELITE" || isBonusEliteWave(this.wave.currentWave) || this.directorWavePressure >= DIRECTOR_ELITE_LEVEL;
     if (!isElite) return;
     if (this.eliteSpawnedForWave === this.wave.currentWave) return;
     if (this.wave.phase !== "SPAWNING") return;
@@ -3600,6 +3654,13 @@ export class GameEngine {
     }
     this.phase = "PROGRESSION_STOPPED";
     this.offerMoment("CASTLE_FELL");
+    // DIRETOR DA HORDA — the castle fell: the Investida eases one level before the retry
+    if (this.hordeDirector.pressure > 0) {
+      this.hordeDirector = { pressure: this.hordeDirector.pressure - 1, streak: 0 };
+      this.directorChange = "DOWN";
+      this.directorSeq += 1;
+    } else this.hordeDirector = { pressure: 0, streak: 0 };
+    this.directorWavePressure = 0;
     if (this.rift.active) {
       this.rift = { ...this.rift, active: null };
       this.lastRiftResult = { seq: (this.lastRiftResult?.seq ?? 0) + 1, won: false, reward: null };
@@ -3790,6 +3851,7 @@ export class GameEngine {
         bossSiege: this.bossSiege,
         bossRecords: this.bossRecords,
         hordeAdaptation: this.hordeAdaptation,
+        hordeDirector: this.hordeDirector,
         city: this.city,
         rift: this.rift,
         talents: this.talents,
@@ -3862,6 +3924,16 @@ export class GameEngine {
       missionsKey: this.missionsKey(),
       missionsClaimable: this.getDailyMissions().filter((m) => !m.claimed && m.progress >= m.target).length,
       horde: { multipliers: this.hordeAdaptation.multipliers, changeSeq: this.hordeChangeSeq },
+      director: {
+        pressure: this.hordeDirector.pressure,
+        wavePressure: this.directorWavePressure,
+        extraPct: Math.round(this.hordeDirector.pressure * DIRECTOR_EXTRA_PER_LEVEL * 100),
+        goldBonusPct: Math.round(this.hordeDirector.pressure * DIRECTOR_GOLD_BONUS_PER_LEVEL * 100),
+        elite: this.hordeDirector.pressure >= DIRECTOR_ELITE_LEVEL,
+        changeSeq: this.directorSeq,
+        change: this.directorChange,
+        lastBonus: this.directorLastBonus,
+      },
       interest: this.lastInterest,
       waveElement: this.waveElement(this.wave.currentWave),
       nextWaveElement: this.waveElement(this.wave.currentWave + 1),

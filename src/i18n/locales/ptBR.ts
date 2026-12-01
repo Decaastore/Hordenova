@@ -3076,6 +3076,16 @@ export const ptBR: TranslationSchema = {
       CANCELLED: "Cancelado",
     },
   },
+  director: {
+    title: "Investida da Horda: nível {level}",
+    up: "A horda percebeu a sua força!",
+    down: "A horda recuou um pouco",
+    extra: "+{pct}% de inimigos por onda",
+    elite: "Uma Elite em cada onda",
+    reward: "+{pct}% de ouro se ninguém passar",
+    paid: "+{gold} de ouro da Investida",
+    explain: "O Diretor da Horda lê cada onda. Se você esmaga a horda antes da metade do caminho duas ondas seguidas sem deixar ninguém passar, ela volta maior (até o nível 3) e paga mais ouro. Se alguém passar, ela recua. Os chefes também miram a torre que mais os feriu. A regra é a mesma para todos.",
+  },
   horde: {
     title: "A horda se adaptou",
     resistLine: "{tower}: {pct}% menos dano",

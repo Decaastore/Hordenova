@@ -179,7 +179,14 @@ export interface SiegeHitEvent {
  * actually lands (so the caller can apply damage/VFX/SFX exactly once),
  * null every other tick.
  */
-export function tickBossSiege(boss: EnemyInstance, nowMs: number, dtMs: number, towers: readonly TowerInstance[]): SiegeHitEvent | null {
+export function tickBossSiege(
+  boss: EnemyInstance,
+  nowMs: number,
+  dtMs: number,
+  towers: readonly TowerInstance[],
+  /** DIRETOR DA HORDA — damage each tower dealt to bosses; the siege goes for the worst offender in range (nearest when none has hurt it yet). */
+  damageByTower?: ReadonlyMap<string, number>,
+): SiegeHitEvent | null {
   const state = boss.boss;
   if (!state || state.nextSiegeAtMs === null) return null;
 
@@ -202,12 +209,21 @@ export function tickBossSiege(boss: EnemyInstance, nowMs: number, dtMs: number, 
 
   let nearest: TowerInstance | null = null;
   let nearestDistance = Infinity;
+  let worst: TowerInstance | null = null;
+  let worstDamage = 0;
   for (const tower of towers) {
     const d = distance(boss.position, tower.position);
-    if (d > SIEGE_RADIUS || d >= nearestDistance) continue;
+    if (d > SIEGE_RADIUS) continue;
+    const dealt = damageByTower?.get(tower.id) ?? 0;
+    if (dealt > worstDamage) {
+      worst = tower;
+      worstDamage = dealt;
+    }
+    if (d >= nearestDistance) continue;
     nearest = tower;
     nearestDistance = d;
   }
+  if (worst) nearest = worst;
   if (nearest) {
     state.siegeTargetTowerId = nearest.id;
     state.siegeTelegraphRemainingMs = SIEGE_TELEGRAPH_MS;

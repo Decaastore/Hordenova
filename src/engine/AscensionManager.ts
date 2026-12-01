@@ -2,6 +2,7 @@ import { mergeCastles } from "@/config/eternal";
 import { loadEternalCastle, pickCastle, writeEternalCastle } from "./SaveSystem";
 import { createRiftState } from "@/config/rifts";
 import { createHordeAdaptation } from "@/config/hordeAdaptation";
+import { createHordeDirector } from "@/config/hordeDirector";
 import { createCityState } from "@/config/city";
 import { loadSave, updateSave } from "./SaveSystem";
 import { seasonClock } from "./SeasonClock";
@@ -296,6 +297,7 @@ export function syncSeasonIfNeeded(): void {
     castleHpBonus: 0,
     garrisonLevel: 0,
     hordeAdaptation: createHordeAdaptation(),
+    hordeDirector: createHordeDirector(),
     city: createCityState(),
     rift: createRiftState(),
     talents: {},
@@ -369,6 +371,7 @@ export function resetSeasonProgressionForTesting(): void {
     castleHpBonus: 0,
     garrisonLevel: 0,
     hordeAdaptation: createHordeAdaptation(),
+    hordeDirector: createHordeDirector(),
     city: createCityState(),
     rift: createRiftState(),
     talents: {},

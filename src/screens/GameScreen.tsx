@@ -13,6 +13,7 @@ import { TalentPanel } from "@/ui/TalentPanel";
 import { RiftPanel } from "@/ui/RiftPanel";
 import { CityPanel } from "@/ui/CityPanel";
 import { HordeAdaptationBadge } from "@/ui/HordeAdaptationBadge";
+import { HordeDirectorBadge } from "@/ui/HordeDirectorBadge";
 import { VictoryClipCard } from "@/ui/clip/VictoryClipCard";
 import { isClipRecordingSupported, VictoryClipRecorder, type FinishedClip } from "@/ui/clip/victoryClip";
 import type { CSSProperties } from "react";
@@ -606,7 +607,10 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
         )}
 
         <AscensionHudBadge />
-        <HordeAdaptationBadge multipliers={hud.horde.multipliers} changeSeq={hud.horde.changeSeq} />
+        <div style={hordeStackStyle}>
+          <HordeAdaptationBadge multipliers={hud.horde.multipliers} changeSeq={hud.horde.changeSeq} />
+          <HordeDirectorBadge director={hud.director} />
+        </div>
         {cityNotice && (
           <div style={{ ...cityNoticeStyle, top: hud.phase === "BOSS_INTRO" || hud.phase === "BOSS_BATTLE" || hud.phase === "VICTORY" ? 92 : 12 }} role="status" data-testid="city-notice">
             {cityNotice}
@@ -1032,3 +1036,6 @@ const cityNoticeStyle: CSSProperties = {
   pointerEvents: "none",
   whiteSpace: "nowrap",
 };
+
+/** A HORDA QUE APRENDE + DIRETOR DA HORDA — their cards stack in the map's top-left corner. */
+const hordeStackStyle: CSSProperties = { position: "absolute", top: 12, left: 12, zIndex: 6, display: "grid", gap: 8, justifyItems: "start", pointerEvents: "none" };

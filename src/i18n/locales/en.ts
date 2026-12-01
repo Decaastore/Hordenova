@@ -3075,6 +3075,16 @@ export const en = {
       CANCELLED: "Cancelled",
     },
   },
+  director: {
+    title: "Horde Onslaught: level {level}",
+    up: "The horde has noticed your strength!",
+    down: "The horde pulled back a little",
+    extra: "+{pct}% enemies per wave",
+    elite: "An Elite in every wave",
+    reward: "+{pct}% gold if nothing gets through",
+    paid: "+{gold} Onslaught gold",
+    explain: "The Horde Director reads every wave. Crush the horde before the middle of the road two waves in a row with no breach and it comes back bigger (up to level 3), paying more gold. Let something through and it pulls back. Bosses also aim at the tower that hurt them the most. Same rule for everyone.",
+  },
   horde: {
     title: "The horde adapted",
     resistLine: "{tower}: {pct}% less damage",

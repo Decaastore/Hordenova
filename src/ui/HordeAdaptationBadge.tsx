@@ -63,10 +63,7 @@ export function HordeAdaptationBadge({ multipliers, changeSeq }: HordeAdaptation
 }
 
 const cardStyle: CSSProperties = {
-  position: "absolute",
-  top: 12,
-  left: 12,
-  zIndex: 6,
+  pointerEvents: "auto",
   maxWidth: 250,
   display: "grid",
   gap: 3,

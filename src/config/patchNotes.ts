@@ -70,6 +70,32 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v183",
+    dateIso: "2026-12-01",
+    category: "CONTENT",
+    title: {
+      en: "The Horde Director",
+      ptBR: "O Diretor da Horda",
+    },
+    description: {
+      en: "The horde now reads how your run is going and pushes back. Crush it early and it returns bigger, paying more gold if you hold it clean; let something through and it pulls back. Bosses now aim their siege at the tower that hurt them most. It's one rule, the same for every player.",
+      ptBR: "A horda agora lê como a sua partida está indo e reage. Se você esmaga a horda cedo, ela volta maior e paga mais ouro se você segurar sem deixar ninguém passar; se alguém passar, ela recua. Os chefes agora miram o ataque de cerco na torre que mais os feriu. É uma regra só, igual para todos os jogadores.",
+    },
+    highlights: [
+      {
+        en: "Investida (from wave 15): two waves in a row crushed before the middle of the road with no breach raise it one level, up to 3. Each level brings +15% enemies and +15% gold for a clean hold; level 3 adds an Elite to every wave.",
+        ptBR: "Investida (a partir da onda 15): duas ondas seguidas esmagadas antes da metade do caminho, sem ninguém passar, sobem um nível, até o 3. Cada nível traz +15% de inimigos e +15% de ouro se ninguém passar; no nível 3 vem uma Elite em cada onda.",
+      },
+      {
+        en: "A breach or the castle falling lowers it one level. Boss and Mini-Boss waves are never changed.",
+        ptBR: "Deixar alguém passar ou o castelo cair baixa um nível. Ondas de Chefe e de Mini-Chefe nunca são alteradas.",
+      },
+      {
+        en: "A new card in the map's corner shows the level, what the waves carry and each bonus paid. Click it for the full rule.",
+        ptBR: "Um cartão novo no canto do mapa mostra o nível, o que as ondas trazem e cada bônus pago. Clique nele para ver a regra completa.",
+      },
+    ],
+  },  {
     id: "v182",
     dateIso: "2026-11-28",
     category: "INTERFACE",

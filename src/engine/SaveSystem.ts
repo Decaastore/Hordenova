@@ -17,6 +17,7 @@ import { createRiftState, sanitizeRiftState, type RiftState } from "@/config/rif
 import { getItemDefinition } from "@/config/itemDefinitions";
 import { effectRange } from "@/config/itemRolls";
 import { createHordeAdaptation, sanitizeHordeAdaptation, type HordeAdaptation } from "@/config/hordeAdaptation";
+import { createHordeDirector, sanitizeHordeDirector, type HordeDirector } from "@/config/hordeDirector";
 import { createCityState, sanitizeCityState, type CityState } from "@/config/city";
 import { RUN_START, SAVE_STORAGE_KEY } from "@/config/gameBalance";
 import { parseDailyMissionsState, type DailyMissionsState } from "@/config/dailyMissions";
@@ -281,6 +282,8 @@ export interface SaveData {
   bossRecords: BossRecords | null;
   /** A HORDA QUE APRENDE — the horde's memory of this run's damage split (config/hordeAdaptation.ts). Season-scoped; optional on old saves. */
   hordeAdaptation: HordeAdaptation;
+  /** DIRETOR DA HORDA — the Investida's pressure level (config/hordeDirector.ts). Season-scoped; optional on old saves. */
+  hordeDirector: HordeDirector;
   /** O CASTELO VIRA CIDADE — which buildings are burning (config/city.ts); the buildings themselves derive from seasonBestWave. Season-scoped. */
   city: CityState;
   /** FENDAS — Rift charges and the Rift opened/being fought (config/rifts.ts). Season-scoped. */
@@ -423,6 +426,7 @@ export const DEFAULT_SAVE_DATA: SaveData = {
   bossSiege: null,
   bossRecords: null,
   hordeAdaptation: createHordeAdaptation(),
+  hordeDirector: createHordeDirector(),
   city: createCityState(),
   rift: createRiftState(),
   talents: {},
@@ -1002,6 +1006,7 @@ function parseSaveObject(parsed: Partial<SaveData>): SaveData {
       bossSiege: parseBossSiegeState(parsed.bossSiege),
       bossRecords: parseBossRecords(parsed.bossRecords),
       hordeAdaptation: sanitizeHordeAdaptation(parsed.hordeAdaptation),
+      hordeDirector: sanitizeHordeDirector(parsed.hordeDirector),
       city: sanitizeCityState(parsed.city),
       rift: sanitizeRiftState(parsed.rift),
       bestiaryKills: sanitizeBestiaryKills(parsed.bestiaryKills),
