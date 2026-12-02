@@ -240,6 +240,9 @@ export function CanvasRenderer({
   /** ZOOM — a press that turns into a drag pans the map and must not also click. */
   const dragRef = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null);
   const suppressClickRef = useRef(false);
+  /** Fingers on the map right now, and the distance between two of them while pinching. */
+  const touchesRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef(0);
   const latestSnapshotRef = useRef<RenderSnapshot | null>(null);
   const pendingTowerTypeRef = useRef<TowerType | null>(pendingTowerType);
   pendingTowerTypeRef.current = pendingTowerType;
@@ -838,10 +841,33 @@ export function CanvasRenderer({
         zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.15 : 1 / 1.15, rect.width, rect.height);
       }}
       onPointerDown={(e) => {
+        if (e.pointerType === "touch") {
+          touchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (touchesRef.current.size === 2) {
+            // PINCH — two fingers zoom the map; the drag in progress stops
+            const [a, b] = [...touchesRef.current.values()];
+            pinchRef.current = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+            dragRef.current = null;
+            return;
+          }
+        }
         if (e.button !== 0 && e.button !== 1) return;
+        suppressClickRef.current = false; // a new gesture: a click swallowed by an old pinch/drag must not eat this one
         dragRef.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
       }}
       onPointerMove={(e) => {
+        if (e.pointerType === "touch" && touchesRef.current.has(e.pointerId)) {
+          touchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (touchesRef.current.size === 2 && pinchRef.current) {
+            const [a, b] = [...touchesRef.current.values()];
+            const dist = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+            const rect = e.currentTarget.getBoundingClientRect();
+            if (dist > 0) zoomAt((a!.x + b!.x) / 2 - rect.left, (a!.y + b!.y) / 2 - rect.top, dist / pinchRef.current, rect.width, rect.height);
+            pinchRef.current = dist;
+            suppressClickRef.current = true;
+            return;
+          }
+        }
         const d = dragRef.current;
         if (!d || d.id !== e.pointerId || getZoom() <= 1) return;
         const dx = e.clientX - d.x;
@@ -861,18 +887,26 @@ export function CanvasRenderer({
         d.y = e.clientY;
       }}
       onPointerUp={(e) => {
+        touchesRef.current.delete(e.pointerId);
+        if (touchesRef.current.size < 2) pinchRef.current = 0;
         const d = dragRef.current;
         if (d && d.id === e.pointerId) {
           if (d.moved) suppressClickRef.current = true;
           dragRef.current = null;
         }
       }}
-      onPointerCancel={() => (dragRef.current = null)}
+      onPointerCancel={(e) => {
+        dragRef.current = null;
+        touchesRef.current.delete(e.pointerId);
+        if (touchesRef.current.size < 2) pinchRef.current = 0;
+      }}
       style={{
         width: "100%",
         height: "100%",
         display: "block",
         cursor: "pointer",
+        // the map handles its own finger gestures (drag to move, pinch to zoom)
+        touchAction: "none",
         backgroundColor: worldLayerActive ? "transparent" : PALETTE.mapBackgroundFallback,
       }}
     />

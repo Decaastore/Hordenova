@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactElement } from "react";
 import { AmbientEmbers } from "@/ui/AmbientEmbers";
 import { setActiveCastleSkin } from "@/rendering/castleSkinFx";
 import { ColossusAlert, ColossusHeroCard } from "@/ui/ColossusPromo";
@@ -125,14 +126,19 @@ export function MainMenu({ onStart, onNavigate, onPlayColossus }: MainMenuProps)
               {t("menu.seeTowers")}
             </button>
           </div>
-          <p className="hn-platforms">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2" y="4" width="15" height="10" rx="1.5" />
-              <path d="M6 18h7M9.5 14v4" />
-              <rect x="17.5" y="8" width="5" height="11" rx="1.2" />
-            </svg>
-            {t("menu.platforms")}
-          </p>
+          <div className="hn-platforms" data-testid="home-platforms">
+            <ul aria-label={t("menu.devicesTitle")}>
+              {DEVICES.map((d) => (
+                <li key={d.id}>
+                  <svg viewBox="0 0 48 48" aria-hidden="true">
+                    {d.icon}
+                  </svg>
+                  {t(`menu.device.${d.id}.title` as TranslationKey)}
+                </li>
+              ))}
+            </ul>
+            <span>{t("menu.platforms")}</span>
+          </div>
 
           <dl className="hn-stats">
             <div>
@@ -193,6 +199,25 @@ export function MainMenu({ onStart, onNavigate, onPlayColossus }: MainMenuProps)
             <ColossusHeroCard onOpen={onPlayColossus} compact />
           </section>
         )}
+        <section className="hn-devices" aria-labelledby="hn-devices-title" data-testid="home-devices">
+          <div className="hn-devices-head">
+            <h2 id="hn-devices-title">{t("menu.devicesTitle")}</h2>
+            <p>{t("menu.devicesBody")}</p>
+          </div>
+          <ul className="hn-devices-list">
+            {DEVICES.map((d) => (
+              <li key={d.id}>
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                  {d.icon}
+                </svg>
+                <h3>{t(`menu.device.${d.id}.title` as TranslationKey)}</h3>
+                <p>{t(`menu.device.${d.id}.body` as TranslationKey)}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="hn-devices-zoom">{t("menu.devicesZoom")}</p>
+        </section>
+
         <section className="hn-section" ref={towersRef}>
           <header className="hn-section-head">
             <h2>{t("menu.towersTitle")}</h2>
@@ -344,7 +369,43 @@ function TowerShowcase({ type }: { type: TowerType }) {
   );
 }
 
+/** JOGUE DO SEU JEITO — where and how HORDE NOVA plays (every line is live in the game). */
+const DEVICES: { id: "pc" | "phone" | "tablet" | "pad"; icon: ReactElement }[] = [
+  { id: "pc", icon: (<><rect x="5" y="8" width="38" height="25" rx="2.5" /><path d="M17 41h14M24 33v8" /></>) },
+  { id: "phone", icon: (<><rect x="15" y="4" width="18" height="40" rx="3.5" /><path d="M21.5 9h5M23 38.5h2" /></>) },
+  { id: "tablet", icon: (<><rect x="8" y="5" width="32" height="38" rx="3.5" /><path d="M22 38.5h4" /></>) },
+  { id: "pad", icon: (<><path d="M14 15h20c5.5 0 8.5 4 9.5 10l1.3 8.2c.6 3.6-3.3 6-6.1 3.7L33 32H15l-5.7 4.9c-2.8 2.3-6.7-.1-6.1-3.7L4.5 25C5.5 19 8.5 15 14 15Z" /><path d="M14 21v7M10.5 24.5h7" /><circle cx="33" cy="22.5" r="1.4" /><circle cx="37" cy="26.5" r="1.4" /></>) },
+];
+
 const HOME_CSS = `
+/* JOGUE DO SEU JEITO — the devices band, right under the hero */
+.hn-devices { position: relative; max-width: 1200px; margin: clamp(40px, 6vh, 64px) auto 0; padding: clamp(26px, 3.4vw, 40px) clamp(20px, 3.4vw, 44px);
+  border-radius: 16px; border: 1px solid rgba(232,176,75,0.38);
+  background: radial-gradient(120% 140% at 0% 0%, rgba(232,176,75,0.10), transparent 55%), linear-gradient(180deg, #1d150d, #140f09);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 18px 50px rgba(0,0,0,0.45), inset 0 1px 0 rgba(247,220,156,0.12); }
+.hn-devices::before { content: ""; position: absolute; left: 50%; top: -6px; width: 11px; height: 11px; background: var(--gold-hi); transform: translateX(-50%) rotate(45deg);
+  box-shadow: 0 0 10px rgba(247,220,156,0.7), 0 0 0 3px #110d09; animation: amb-breathe 4.5s ease-in-out infinite; --night: #110d09; }
+.hn-devices-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px 40px; align-items: end; margin-bottom: 26px; }
+.hn-devices-head h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.05; color: var(--bone); }
+.hn-devices-head p { margin: 0; font-size: 16px; line-height: 1.6; color: #d9cdb6; max-width: 58ch; }
+.hn-devices-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.hn-devices-list li { padding: 18px 18px 20px; border-radius: 12px; background: rgba(0,0,0,0.28); border: 1px solid var(--line); }
+.hn-devices-list svg { width: 44px; height: 44px; fill: none; stroke: var(--gold-hi); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgba(232,176,75,0.45)); }
+.hn-devices-list circle { fill: var(--gold-hi); stroke: none; }
+.hn-devices-list h3 { margin: 10px 0 0; font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--bone); }
+.hn-devices-list p { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: #cdbfa6; }
+.hn-devices-zoom { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.6; color: var(--gold-hi); }
+@media (max-width: 960px) {
+  .hn-devices-head { grid-template-columns: 1fr; }
+  .hn-devices-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .hn-devices { margin-left: 16px; margin-right: 16px; }
+  .hn-devices-list { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .hn-devices::before { animation: none; } }
+
 .hn-home {
   --night: #110d09;
   --night-2: #18120c;
@@ -418,8 +479,13 @@ const HOME_CSS = `
 .hn-pitch { margin: 10px 0 0; max-width: 46ch; font-size: clamp(14px, 1.2vw, 16px); line-height: 1.6; color: #d9cdb6; }
 
 .hn-cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-.hn-platforms { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 13.5px; line-height: 1.4; color: #c9bba0; }
-.hn-platforms svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--gold-hi); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.hn-platforms { margin: 18px 0 0; display: grid; gap: 8px; }
+.hn-platforms ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.hn-platforms li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 9px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--bone);
+  background: rgba(20,14,8,0.72); border: 1px solid rgba(232,176,75,0.5); box-shadow: 0 0 12px rgba(232,176,75,0.12); backdrop-filter: blur(4px); }
+.hn-platforms svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--gold-hi); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hn-platforms circle { fill: var(--gold-hi); stroke: none; }
+.hn-platforms span { font-size: 13.5px; line-height: 1.45; color: #d6c8ad; text-shadow: 0 1px 6px rgba(0,0,0,0.8); }
 .hn-play {
   position: relative; padding: 16px 36px; border-radius: 8px; cursor: pointer;
   border: 1px solid #e8b04b; color: #fff2c9 !important; font-weight: 800; letter-spacing: 0.04em;

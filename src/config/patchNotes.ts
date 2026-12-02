@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v184",
+    dateIso: "2026-12-02",
+    category: "INTERFACE",
+    title: {
+      en: "Play Your Way: Controller, Touch and Zoom",
+      ptBR: "Jogue do Seu Jeito: Controle, Toque e Zoom",
+    },
+    description: {
+      en: "HORDE NOVA now plays with a controller (Xbox, PlayStation or generic, wired or Bluetooth) across the game and the whole site, and phones and tablets got pinch-to-zoom and finger dragging on the map. The Home now shows up front where and how you can play.",
+      ptBR: "O HORDE NOVA agora funciona com controle (Xbox, PlayStation ou genérico, com fio ou Bluetooth) no jogo e no site inteiro, e no celular e no tablet o mapa ganhou zoom de pinça e arrastar com o dedo. A Home agora mostra logo de cara onde e como dá para jogar.",
+    },
+    highlights: [
+      {
+        en: "Controller: a golden cursor appears. Left stick aims, A clicks, B closes the window on top or goes back, Y holds the specials, the right stick scrolls or moves the zoomed map, and the triggers zoom.",
+        ptBR: "Controle: aparece uma mira dourada. Analógico esquerdo mira, A clica, B fecha a janela de cima ou volta, Y segura os especiais, o analógico direito rola ou move o mapa com zoom, e os gatilhos dão zoom.",
+      },
+      {
+        en: "Phone and tablet: pinch with two fingers to zoom the map, and drag with one finger to move around it when zoomed in.",
+        ptBR: "Celular e tablet: pince com dois dedos para dar zoom no mapa e arraste com um dedo para andar por ele com zoom.",
+      },
+      {
+        en: "The Home shows Computer, Phone, Tablet and Controller badges under the play button, and a new \"Play your way\" band explains each one.",
+        ptBR: "A Home mostra os selos Computador, Celular, Tablet e Controle embaixo do botão de jogar, e uma faixa nova \"Jogue do seu jeito\" explica cada um.",
+      },
+    ],
+  },
+  {
     id: "v183",
     dateIso: "2026-12-01",
     category: "CONTENT",
