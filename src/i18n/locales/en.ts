@@ -3075,6 +3075,10 @@ export const en = {
       CANCELLED: "Cancelled",
     },
   },
+  gamepad: {
+    connected: "Controller connected",
+    help: "Left stick: move the cursor · A: click · B: back · Y: hold the specials · Right stick: scroll or move the map · Triggers: zoom",
+  },
   director: {
     title: "Horde Onslaught: level {level}",
     up: "The horde has noticed your strength!",

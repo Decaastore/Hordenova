@@ -847,7 +847,13 @@ export function CanvasRenderer({
         const dx = e.clientX - d.x;
         const dy = e.clientY - d.y;
         if (!d.moved && Math.hypot(dx, dy) < 6) return;
-        if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
+        if (!d.moved) {
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            /* a gamepad's virtual pointer can't be captured — dragging still works */
+          }
+        }
         d.moved = true;
         const rect = e.currentTarget.getBoundingClientRect();
         panBy(dx, dy, rect.width, rect.height);

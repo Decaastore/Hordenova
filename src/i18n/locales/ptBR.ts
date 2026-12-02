@@ -3076,6 +3076,10 @@ export const ptBR: TranslationSchema = {
       CANCELLED: "Cancelado",
     },
   },
+  gamepad: {
+    connected: "Controle conectado",
+    help: "Analógico esquerdo: mover a mira · A: clicar · B: voltar · Y: segurar os especiais · Analógico direito: rolar ou mover o mapa · Gatilhos: zoom",
+  },
   director: {
     title: "Investida da Horda: nível {level}",
     up: "A horda percebeu a sua força!",

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { GamepadCursor } from "./ui/GamepadCursor";
 import { startScrollReveal } from "./ui/scrollReveal";
 import { startCloud } from "@/net/cloud";
 import { MainMenu } from "./screens/MainMenu";
@@ -116,6 +117,7 @@ export default function App() {
 
   return (
     <LanguageProvider>
+      <GamepadCursor />
       <Suspense fallback={<div className="screen-loading" aria-busy="true" />}>
       {view === "GAME" ? (
         <GameScreen
