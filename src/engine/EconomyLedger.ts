@@ -102,8 +102,24 @@ export function getLedgerEvents(): LedgerEvent[] {
 }
 
 /** Appends one event and returns it (with its assigned eventId/timestamp). Trims the oldest events past LEDGER_MAX_EVENTS — see file header. */
+type LedgerListener = (event: LedgerEvent) => void;
+const ledgerListeners = new Set<LedgerListener>();
+
+/** Called with every event as it's appended (the admin telemetry mirrors the economy through this). */
+export function onLedgerAppend(listener: LedgerListener): () => void {
+  ledgerListeners.add(listener);
+  return () => ledgerListeners.delete(listener);
+}
+
 export function appendLedgerEvent(event: Omit<LedgerEvent, "eventId" | "timestamp">, now = Date.now()): LedgerEvent {
   const full: LedgerEvent = { ...event, eventId: generateId("ledger"), timestamp: now };
+  for (const l of ledgerListeners) {
+    try {
+      l(full);
+    } catch {
+      /* a listener must never break the economy */
+    }
+  }
   if (!isStorageAvailable()) return full;
   try {
     const events = getLedgerEvents();

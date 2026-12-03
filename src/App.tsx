@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { startTelemetry, trackView } from "./telemetry/gameTelemetry";
 import { GamepadCursor } from "./ui/GamepadCursor";
 import { startScrollReveal } from "./ui/scrollReveal";
 import { startCloud } from "@/net/cloud";
@@ -29,6 +30,7 @@ const BossesScreen = lazy(() => import("./screens/BossesScreen").then((m) => ({ 
 const FaqScreen = lazy(() => import("./screens/FaqScreen").then((m) => ({ default: m.FaqScreen })));
 const MarketplaceScreen = lazy(() => import("./screens/MarketplaceScreen").then((m) => ({ default: m.MarketplaceScreen })));
 const StoreScreen = lazy(() => import("./screens/StoreScreen").then((m) => ({ default: m.StoreScreen })));
+const AdminScreen = lazy(() => import("./screens/AdminScreen").then((m) => ({ default: m.AdminScreen })));
 const PassScreen = lazy(() => import("./screens/PassScreen").then((m) => ({ default: m.PassScreen })));
 
 /** Fetches the Play page and the battle once the Home is up, so opening them doesn't wait for a download. */
@@ -38,14 +40,15 @@ function prefetchPlay(): void {
 }
 
 
-type View = NavView | "GAME" | "DUEL" | "COLOSSUS";
+type View = NavView | "GAME" | "DUEL" | "COLOSSUS" | "ADMIN";
 
 // SFX/music settings are restored onto AudioManager in main.tsx, before
 // this component (or anything under it) ever renders — see that file's
 // comment for why doing it in a useEffect here would be too late.
 
 export default function App() {
-  const [view, setView] = useState<View>("HOME");
+  // the owner's admin panel opens only from its own address (hordenova.vercel.app/?admin), never from a link on the site
+  const [view, setView] = useState<View>(() => (typeof window !== "undefined" && /(^|[?&#])admin\b/.test(window.location.search + window.location.hash) ? "ADMIN" : "HOME"));
   // MODO ETERNO — which castle the game screen plays.
   const [mode, setMode] = useState<GameMode>("SEASON");
   const playSeason = () => {
@@ -87,6 +90,9 @@ export default function App() {
   useEffect(() => startCloud(), []);
   // the site's sections rise in softly the first time they scroll into view
   useEffect(() => startScrollReveal(), []);
+  // the admin panel's numbers: anonymous game events, queued here and sent once the online server is on
+  useEffect(() => startTelemetry(), []);
+  useEffect(() => trackView(view), [view]);
 
   useEffect(() => {
     const startMusic = () => {
@@ -165,6 +171,8 @@ export default function App() {
         <StoreScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
       ) : view === "PASS" ? (
         <PassScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
+      ) : view === "ADMIN" ? (
+        <AdminScreen onExit={() => setView("HOME")} onOpenAccount={() => setView("ACCOUNT")} />
       ) : view === "MARKETPLACE" ? (
         <MarketplaceScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
       ) : (

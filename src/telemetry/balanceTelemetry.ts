@@ -124,6 +124,17 @@ export async function flushBalanceEvents(fetchImpl: typeof fetch = (...a) => fet
   }
 }
 
+/** Removes events that were delivered by another channel (the admin telemetry sends them to the online server). */
+export function removeBalanceEvents(sent: readonly BalanceEvent[]): void {
+  const keys = new Set(sent.map(balanceEventKey));
+  writeQueue(readQueue().filter((e) => !keys.has(balanceEventKey(e))));
+}
+
+/** A stable id for one balance event (same device, moment, kind and wave = same event). */
+export function balanceEventKey(e: BalanceEvent): string {
+  return `${e.device}|${e.at}|${e.type}|${e.wave}`;
+}
+
 /**
  * Local summary — the kind of table the balancing work starts from: for
  * each wave, how often the castle fell there, and for each boss, the
