@@ -46,7 +46,7 @@ describe("ui/ItemGlyph — real-art vs fallback-icon contract", () => {
     const { container } = render("mosswood_charm");
     const img = container.querySelector("img");
     expect(img).not.toBeNull();
-    expect(img!.getAttribute("src")).toBe("/items/amulets/mosswood_charm.png");
+    expect(img!.getAttribute("src")).toBe("/items/amulets/mosswood_charm.webp");
     expect(container.querySelector("svg")).toBeNull();
   });
 
@@ -54,7 +54,7 @@ describe("ui/ItemGlyph — real-art vs fallback-icon contract", () => {
     const { container } = render("hollow_sigil");
     const img = container.querySelector("img");
     expect(img).not.toBeNull();
-    expect(img!.getAttribute("src")).toBe("/items/amulets/hollow_sigil.png");
+    expect(img!.getAttribute("src")).toBe("/items/amulets/hollow_sigil.webp");
     expect(container.querySelector("svg")).toBeNull();
   });
 
@@ -62,7 +62,7 @@ describe("ui/ItemGlyph — real-art vs fallback-icon contract", () => {
     const { container } = render("wardens_eye");
     const img = container.querySelector("img");
     expect(img).not.toBeNull();
-    expect(img!.getAttribute("src")).toBe("/items/amulets/wardens_eye.png");
+    expect(img!.getAttribute("src")).toBe("/items/amulets/wardens_eye.webp");
     expect(container.querySelector("svg")).toBeNull();
   });
 
@@ -70,7 +70,7 @@ describe("ui/ItemGlyph — real-art vs fallback-icon contract", () => {
     const { container } = render("crown_of_the_hollow_king");
     const img = container.querySelector("img");
     expect(img).not.toBeNull();
-    expect(img!.getAttribute("src")).toBe("/items/artifacts/crown_of_the_hollow_king.png");
+    expect(img!.getAttribute("src")).toBe("/items/artifacts/crown_of_the_hollow_king.webp");
     expect(container.querySelector("svg")).toBeNull();
   });
 

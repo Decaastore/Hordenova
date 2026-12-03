@@ -3,7 +3,7 @@ import { PageAmbience } from "@/ui/AmbientEmbers";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
-import { PAGE_CSS } from "@/ui/pageChrome";
+import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
 import { BossPortrait } from "@/ui/CreaturePortrait";
 import { ColossusShowcase } from "@/ui/ColossusPromo";
 import { loadSave } from "@/engine/SaveSystem";
@@ -77,6 +77,7 @@ export function BossesScreen({ onNavigate, onPlay, onPlayColossus }: BossesScree
       <TopNav active="BOSSES" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero bs-hero">
+          <div className="pg-hero-art" style={{ backgroundImage: `url(${heroArt("defiled_cathedral")})` }} aria-hidden="true" />
           <PageAmbience />
           <div className="pg-hero-inner">
             <div>

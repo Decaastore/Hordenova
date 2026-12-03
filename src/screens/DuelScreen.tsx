@@ -84,7 +84,7 @@ import { ensureEnemySpritesLoading, setSpriteBiome } from "@/rendering/enemySpri
 import { createEnemyInstance } from "@/entities/Enemy";
 import type { EnemyType } from "@/config/enemyStats";
 import { Tower3DPortrait } from "@/ui/Tower3DPortrait";
-import { PAGE_CSS } from "@/ui/pageChrome";
+import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
 import { MaterialIcon, type MaterialKind } from "@/ui/MaterialIcon";
 import { drawKillFx, setDuelLooks } from "@/rendering/duelLooks";
 
@@ -587,6 +587,7 @@ export function DuelScreen({ onExit }: DuelScreenProps) {
       <style>{PAGE_CSS + LOBBY_CSS + MATCH_CSS}</style>
       <div className="pg-scroll">
         <header className="pg-hero">
+          <div className="pg-hero-art" style={{ backgroundImage: `url(${heroArt("ashen_valley")})` }} aria-hidden="true" />
           <PageAmbience />
           <div className="pg-hero-inner">
             <div>

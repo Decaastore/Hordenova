@@ -3,7 +3,7 @@ import { PageAmbience } from "@/ui/AmbientEmbers";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
-import { PAGE_CSS } from "@/ui/pageChrome";
+import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
 import { PASS_CHANGED_EVENT, SeasonPassSection } from "@/ui/SeasonPassSection";
 import { seasonClock } from "@/engine/SeasonClock";
 import { loadSave } from "@/engine/SaveSystem";
@@ -31,7 +31,6 @@ interface PassScreenProps {
   onPlay: () => void;
 }
 
-const assetBase = (import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/");
 
 /**
  * PASSE — the Season Pass on its own page. A hero with the player's level
@@ -68,7 +67,7 @@ export function PassScreen({ onNavigate, onPlay }: PassScreenProps) {
       <TopNav active="PASS" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero ps-hero">
-          <div className="pg-hero-art" style={{ backgroundImage: `url(${assetBase}sprites/ground/ancient_forest.webp)` }} aria-hidden="true" />
+          <div className="pg-hero-art" style={{ backgroundImage: `url(${heroArt("frozen_tundra")})` }} aria-hidden="true" />
           <PageAmbience />
           <div className="pg-hero-inner ps-hero-inner">
             <div>

@@ -54,7 +54,7 @@ export interface GameModeCard {
 }
 
 function Art({ card }: { card: GameModeCard }): ReactNode {
-  const ground = card.ground ? <div className="gm-ground" style={{ backgroundImage: `url(${assetBase}sprites/ground/${card.ground}.webp)` }} /> : null;
+  const ground = card.ground ? <div className="gm-ground" style={{ backgroundImage: `url(${assetBase}sprites/ground/hero/${card.ground}.webp)` }} /> : null;
   switch (card.id) {
     case "SEASON":
     case "ETERNAL":

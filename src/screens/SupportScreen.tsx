@@ -3,7 +3,7 @@ import { PageAmbience } from "@/ui/AmbientEmbers";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
-import { PAGE_CSS } from "@/ui/pageChrome";
+import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
 import { getCloudState, subscribeCloud, type CloudState } from "@/net/cloud";
 import { isSupportAdmin, listAllTickets, listMyTickets, submitTicket, SUPPORT_ENABLED, updateTicket, type Ticket } from "@/net/support";
 import { TICKET_AREAS, TICKET_LIMITS, TICKET_STATUSES, TICKET_TOPICS, validateTicketDraft, type TicketDraft, type TicketStatus, type TicketTopic } from "@/config/support";
@@ -75,6 +75,7 @@ export function SupportScreen({ onNavigate, onPlay }: SupportScreenProps) {
       <TopNav active="SUPPORT" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero">
+          <div className="pg-hero-art" style={{ backgroundImage: `url(${heroArt("abyssal_fortress")})` }} aria-hidden="true" />
           <PageAmbience />
           <div className="pg-hero-inner">
             <div>

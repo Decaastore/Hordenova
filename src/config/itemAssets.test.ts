@@ -26,11 +26,11 @@ describe("itemAssets — ITEM_VISUAL_ASSETS registry", () => {
   });
 
   it("every item has artwork: the amulets and the MYTHIC item supplied renders, the fragment and the core painted in Canva", () => {
-    expect(getItemVisualAsset("mosswood_charm").imageSrc).toBe("/items/amulets/mosswood_charm.png");
-    expect(getItemVisualAsset("hollow_sigil").imageSrc).toBe("/items/amulets/hollow_sigil.png");
-    expect(getItemVisualAsset("wardens_eye").imageSrc).toBe("/items/amulets/wardens_eye.png");
-    expect(getItemVisualAsset("crown_of_the_hollow_king").imageSrc).toBe("/items/artifacts/crown_of_the_hollow_king.png");
-    expect(getItemVisualAsset("warden_fragment").imageSrc).toBe("/items/materials/warden_fragment.png");
-    expect(getItemVisualAsset("ancient_core").imageSrc).toBe("/items/runes/ancient_core.png");
+    expect(getItemVisualAsset("mosswood_charm").imageSrc).toBe("/items/amulets/mosswood_charm.webp");
+    expect(getItemVisualAsset("hollow_sigil").imageSrc).toBe("/items/amulets/hollow_sigil.webp");
+    expect(getItemVisualAsset("wardens_eye").imageSrc).toBe("/items/amulets/wardens_eye.webp");
+    expect(getItemVisualAsset("crown_of_the_hollow_king").imageSrc).toBe("/items/artifacts/crown_of_the_hollow_king.webp");
+    expect(getItemVisualAsset("warden_fragment").imageSrc).toBe("/items/materials/warden_fragment.webp");
+    expect(getItemVisualAsset("ancient_core").imageSrc).toBe("/items/runes/ancient_core.webp");
   });
 });

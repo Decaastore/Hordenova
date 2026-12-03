@@ -6,6 +6,9 @@ import "@fontsource/cormorant-garamond/700.css";
  * the same tokens and type as the Home screen and the Wiki — warm night
  * background, Cormorant display headings, hairline rules instead of boxes.
  */
+/** A ground texture, in the light version made for page headers (public/sprites/ground/hero/). */
+export const heroArt = (ground: string): string => `${(import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/")}sprites/ground/hero/${ground}.webp`;
+
 export const PAGE_CSS = `
 .pg-root {
   --night: #110d09;
@@ -29,16 +32,17 @@ export const PAGE_CSS = `
 .pg-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
 .pg-wrap { max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
 
-.pg-hero { position: relative; }
+.pg-hero { position: relative; min-height: clamp(260px, 38vh, 400px); display: flex; flex-direction: column; justify-content: flex-end; }
+.pg-hero > .pg-hero-inner { width: 100%; }
 .pg-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(232,176,75,0.5) 20%, rgba(247,220,156,0.9) 50%, rgba(232,176,75,0.5) 80%, transparent); }
 .pg-hero::before { content: ""; position: absolute; z-index: 1; left: 50%; bottom: -4px; width: 8px; height: 8px; background: var(--gold-hi); transform: translateX(-50%) rotate(45deg); box-shadow: 0 0 10px rgba(247,220,156,0.7), 0 0 0 3px var(--night); animation: amb-breathe 4.5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .pg-hero::before { animation: none; } }
 .pg-hero-inner { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: clamp(28px, 6vh, 60px) clamp(20px, 4vw, 48px) clamp(24px, 4vh, 40px); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px 48px; }
-.pg-hero-art { position: absolute; inset: 0; background-size: cover; background-position: center 60%; opacity: 0.55; }
-.pg-hero-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(17,13,9,0.96) 0%, rgba(17,13,9,0.78) 45%, rgba(17,13,9,0.55) 100%), linear-gradient(180deg, rgba(17,13,9,0.2) 0%, var(--night) 100%); }
+.pg-hero-art { position: absolute; inset: 0; background-size: cover; background-position: center 55%; opacity: 0.8; }
+.pg-hero-art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(50% 90% at 85% 40%, rgba(232,176,75,0.12), transparent 70%), linear-gradient(90deg, rgba(17,13,9,0.95) 0%, rgba(17,13,9,0.8) 40%, rgba(17,13,9,0.5) 100%), linear-gradient(180deg, rgba(17,13,9,0.3) 0%, rgba(17,13,9,0) 35%, var(--night) 100%); }
 .pg-kicker { margin: 0 0 6px; font-size: 14px; color: var(--gold); }
-.pg-h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(44px, 6vw, 76px); line-height: 0.95; color: var(--gold-hi); }
-.pg-lead { margin: 12px 0 0; font-size: 15px; line-height: 1.65; color: #d9cdb6; max-width: 58ch; }
+.pg-h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(50px, 6.8vw, 92px); line-height: 0.95; color: var(--gold-hi); text-shadow: 0 6px 32px rgba(0,0,0,0.7), 0 0 36px rgba(232,176,75,0.16); }
+.pg-lead { margin: 14px 0 0; font-size: 16px; line-height: 1.65; color: #d9cdb6; max-width: 58ch; }
 
 .pg-score { text-align: right; }
 .pg-score dt { font-size: 13px; color: var(--ash); }
@@ -67,15 +71,14 @@ export const PAGE_CSS = `
 .pg-progress-label { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--ash); }
 .pg-progress-label strong { color: var(--bone); font-weight: 600; }
 
-.pg-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0; border-bottom: 1px solid var(--line); }
-.pg-figures > div { padding: 22px 18px 22px 0; }
-.pg-figures > div + div { padding-left: 18px; border-left: 1px solid var(--line-soft); }
+.pg-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 28px 0 0; }
+.pg-figures > div { padding: 16px 18px; border-radius: 14px; border: 1px solid rgba(255,236,200,0.12); background: radial-gradient(100% 80% at 0% 0%, rgba(232,176,75,0.07), transparent 60%), #15100b; }
 .pg-figures dt { font-size: 12.5px; color: var(--ash); }
 .pg-figures dd { margin: 6px 0 0; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.05; font-variant-numeric: lining-nums tabular-nums; }
 
 .pg-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 56px; padding: 44px 0 96px; align-items: start; }
 .pg-section + .pg-section { margin-top: 44px; }
-.pg-h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(26px, 2.6vw, 34px); line-height: 1.1; }
+.pg-h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(30px, 3.2vw, 42px); line-height: 1.08; }
 .pg-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; margin-bottom: 14px; }
 .pg-sub { margin: 6px 0 14px; font-size: 14px; color: var(--ash); line-height: 1.6; max-width: 62ch; }
 .pg-note { margin: 12px 0 0; font-size: 13px; color: var(--ash); line-height: 1.6; max-width: 64ch; }
@@ -95,9 +98,9 @@ export const PAGE_CSS = `
 }
 .pg-table tbody th { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--gold-hi); font-variant-numeric: lining-nums tabular-nums; }
 
-.pg-aside { display: grid; gap: 0; }
-.pg-block { padding: 22px 0; border-top: 1px solid var(--line); }
-.pg-block:first-child { padding-top: 0; border-top: none; }
+.pg-aside { display: grid; gap: 14px; align-content: start; }
+/* side notes are cards: one frame for every page */
+.pg-block, .pg-card { padding: 20px 22px; border-radius: 14px; border: 1px solid rgba(255,236,200,0.12); background: radial-gradient(100% 70% at 0% 0%, rgba(232,176,75,0.06), transparent 60%), #15100b; box-shadow: 0 12px 30px rgba(0,0,0,0.32); }
 .pg-block h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pg-block p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--ash); }
 .pg-block .pg-link { margin-top: 12px; display: inline-block; }
@@ -124,8 +127,6 @@ export const PAGE_CSS = `
 }
 @media (max-width: 560px) {
   .pg-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pg-figures > div:nth-child(odd) { padding-left: 0; border-left: none; }
-  .pg-figures > div { border-bottom: 1px solid var(--line-soft); }
   .pg-actions > button { flex: 1 1 auto; }
 }
 `;

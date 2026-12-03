@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
-import { PAGE_CSS } from "@/ui/pageChrome";
+import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
 import { loadSave, type SaveData } from "@/engine/SaveSystem";
 import { bundleCastleSkinId, bundleForCastleSkin, bundleSkinIds, DAILY_GIFT_FREE_GEMS, GEM_PACKS, gemPackTotal, REAL_MONEY_PAYMENTS_ENABLED, SKIN_BUNDLES, STARTER_PACK } from "@/config/store";
 import { PURCHASE_MIN_AGE } from "@/config/ageGate";
@@ -179,6 +179,7 @@ export function StoreScreen({ onNavigate, onPlay }: StoreScreenProps) {
       <TopNav active="STORE" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero st-hero">
+          <div className="pg-hero-art" style={{ backgroundImage: `url(${heroArt("cursed_desert")})` }} aria-hidden="true" />
           <PageAmbience />
           <div className="pg-hero-inner">
             <div>

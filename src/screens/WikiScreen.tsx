@@ -23,6 +23,24 @@ interface WikiScreenProps {
   onPlay: () => void;
 }
 
+const assetBase = (import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/");
+
+/** Each wiki tab's own button: a piece of the game's real art and a colour of its own. */
+const TAB_LOOK: Record<WikiCategory, { art: string; color: string; cover?: boolean }> = {
+  TOWERS: { art: "sprites/towers/frostborn/base_6.webp", color: "#8fd8ff" },
+  GALLERY: { art: "gallery/map.webp", color: "#e8b04b", cover: true },
+  BESTIARY: { art: "bosses/hollow-warden.webp", color: "#e2505c", cover: true },
+  BATTLE: { art: "sprites/ground/thumbs/ancient_forest.webp", color: "#8fcf63", cover: true },
+  CASTLE: { art: "sprites/castle/ancient_forest_4.webp", color: "#d9b77a" },
+  ITEMS: { art: "items/artifacts/crown_of_the_hollow_king.webp", color: "#c9c3d8" },
+  PROGRESSION: { art: "sprites/towers/ironwood/base_6.webp", color: "#a7d64f" },
+  DAILY: { art: "items/amulets/wardens_eye.webp", color: "#f2a93b" },
+  ECONOMY: { art: "sprites/city/ancient_forest_market_intact.webp", color: "#f7dc9c" },
+  STORE: { art: "items/runes/ancient_core.webp", color: "#ff8a3d" },
+  ASCENSION: { art: "sprites/castle/abyss_4.webp", color: "#b98cff" },
+  PROJECTIONS: { art: "sprites/towers/stormcaller/base_6.webp", color: "#7aa8ff" },
+};
+
 const COUNTS: Partial<Record<WikiCategory, number>> = {
   TOWERS: TOWER_TYPES.length,
   BESTIARY: ENEMY_TYPES.length + Object.keys(MAIN_BOSSES).length + Object.keys(MINI_BOSSES).length,
@@ -90,6 +108,7 @@ export function WikiScreen({ onNavigate, onPlay }: WikiScreenProps) {
       <style>{WIKI_CSS + CREATURE_PORTRAIT_CSS + REWARD_CSS}</style>
       <TopNav active="WIKI" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="wk-scroll" ref={contentRef}>
+        <div className="wk-hero-band" style={{ ["--hero-art" as string]: `url(${assetBase}sprites/ground/hero/floating_isles.webp)` }}>
         <header className="wk-hero">
           <div>
             <h1>{t("wiki.pageTitle")}</h1>
@@ -113,12 +132,23 @@ export function WikiScreen({ onNavigate, onPlay }: WikiScreenProps) {
             />
           </label>
         </header>
+        </div>
 
         <div className="wk-layout">
           <nav className="wk-rail" aria-label={t("wiki.pageTitle")}>
             {WIKI_CATEGORIES.map((cat) => (
-              <button key={cat} className={`wk-rail-item${!q && category === cat ? " is-active" : ""}`} onClick={() => openCategory(cat)} aria-current={!q && category === cat ? "page" : undefined}>
-                <span>{t(`wiki.categories.${cat}` as TranslationKey)}</span>
+              <button
+                key={cat}
+                className={`wk-rail-item${!q && category === cat ? " is-active" : ""}`}
+                style={{ ["--tab" as string]: TAB_LOOK[cat].color }}
+                onClick={() => openCategory(cat)}
+                aria-current={!q && category === cat ? "page" : undefined}
+                data-testid={`wiki-tab-${cat}`}
+              >
+                <span className={`wk-tab-art${TAB_LOOK[cat].cover ? " is-cover" : ""}`} aria-hidden="true">
+                  <img src={`${assetBase}${TAB_LOOK[cat].art}`} alt="" loading="lazy" />
+                </span>
+                <span className="wk-tab-name">{t(`wiki.categories.${cat}` as TranslationKey)}</span>
                 {COUNTS[cat] !== undefined && <small>{COUNTS[cat]}</small>}
               </button>
             ))}

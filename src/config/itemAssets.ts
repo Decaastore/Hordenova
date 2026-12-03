@@ -49,7 +49,7 @@ export interface ItemVisualAsset {
 }
 
 export const ITEM_VISUAL_ASSETS: Record<string, ItemVisualAsset> = {
-  warden_fragment: { imageSrc: "/items/materials/warden_fragment.png" },
+  warden_fragment: { imageSrc: "/items/materials/warden_fragment.webp" },
   // AMULETOS + MÍTICO — IDENTIDADE VISUAL DEFINITIVA. All 3 confirmed
   // amulets and the game's single MYTHIC item now have their own real
   // artwork, supplied by the user and matted to a transparent background
@@ -57,11 +57,11 @@ export const ITEM_VISUAL_ASSETS: Record<string, ItemVisualAsset> = {
   // real alpha) before landing here. ancient_core (a RUNE) and warden_fragment
   // (a MATERIAL) have painted art made in Canva (public/items/runes, /materials) —
   // a painted render can replace either one by changing its path here.
-  mosswood_charm: { imageSrc: "/items/amulets/mosswood_charm.png" },
-  ancient_core: { imageSrc: "/items/runes/ancient_core.png" },
-  hollow_sigil: { imageSrc: "/items/amulets/hollow_sigil.png" },
-  wardens_eye: { imageSrc: "/items/amulets/wardens_eye.png" },
-  crown_of_the_hollow_king: { imageSrc: "/items/artifacts/crown_of_the_hollow_king.png" },
+  mosswood_charm: { imageSrc: "/items/amulets/mosswood_charm.webp" },
+  ancient_core: { imageSrc: "/items/runes/ancient_core.webp" },
+  hollow_sigil: { imageSrc: "/items/amulets/hollow_sigil.webp" },
+  wardens_eye: { imageSrc: "/items/amulets/wardens_eye.webp" },
+  crown_of_the_hollow_king: { imageSrc: "/items/artifacts/crown_of_the_hollow_king.webp" },
   // RANKING · ETERNO relics — vector art drawn for the game (public/items/relics)
   immortal_hourglass: { imageSrc: "/items/relics/immortal_hourglass.svg" },
   eternal_sand: { imageSrc: "/items/relics/eternal_sand.svg" },

@@ -4,7 +4,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
 import { PATCH_NOTES, type PatchNoteCategory, type PatchNoteEntry } from "@/config/patchNotes";
-import { PAGE_CSS } from "@/ui/pageChrome";
+import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
 
 interface NovidadesScreenProps {
   onNavigate: (view: NavView) => void;
@@ -87,6 +87,7 @@ export function NovidadesScreen({ onNavigate, onPlay }: NovidadesScreenProps) {
       <TopNav active="NOVIDADES" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero">
+          <div className="pg-hero-art" style={{ backgroundImage: `url(${heroArt("moon_gardens")})` }} aria-hidden="true" />
           <PageAmbience />
           <div className="pg-hero-inner">
             <div>

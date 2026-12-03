@@ -12,7 +12,7 @@ import { ACHIEVEMENTS, bestiaryStats } from "@/config/achievements";
 import { ENEMY_TYPES } from "@/config/enemyStats";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
-import { PAGE_CSS } from "@/ui/pageChrome";
+import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
 import { EMBLEM_COLOR } from "@/ui/hudIcons";
 import { Medallion, type GameIconName } from "@/ui/gameIcons";
 import { CrownArt } from "@/ui/StoreArt";
@@ -180,6 +180,7 @@ export function RankingScreen({ onNavigate, onPlay }: RankingScreenProps) {
       <TopNav active="RANKING" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero rk-hero">
+          <div className="pg-hero-art" style={{ backgroundImage: `url(${heroArt("lost_sun_temple")})` }} aria-hidden="true" />
           <PageAmbience />
           <div className="pg-hero-inner rk-hero-inner">
             <div>

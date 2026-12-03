@@ -224,7 +224,7 @@ export function MainMenu({ onStart, onNavigate, onPlayColossus }: MainMenuProps)
         </section>
 
         {/* the four towers, each on its own lit pedestal */}
-        <section className="hn-band hn-band-towers has-rule" ref={towersRef} style={{ ["--band-art" as string]: `url(${assetBase}sprites/ground/ancient_forest.webp)` }}>
+        <section className="hn-band hn-band-towers has-rule" ref={towersRef} style={{ ["--band-art" as string]: `url(${assetBase}sprites/ground/hero/ancient_forest.webp)` }}>
           <div className="hn-band-inner">
             <header className="hn-section-head">
               <h2>{t("menu.towersTitle")}</h2>
@@ -674,7 +674,7 @@ const HOME_CSS = `
 .hn-gold:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
 /* the towers, each on its own lit pedestal, over the forest floor */
-.hn-band-towers::before { background: radial-gradient(90% 70% at 50% 40%, rgba(17,13,9,0.72), rgba(17,13,9,0.95) 75%), linear-gradient(180deg, var(--night), rgba(17,13,9,0) 18%, rgba(17,13,9,0) 82%, var(--night)), var(--band-art) center / 520px repeat; }
+.hn-band-towers::before { background: radial-gradient(90% 70% at 50% 40%, rgba(17,13,9,0.72), rgba(17,13,9,0.95) 75%), linear-gradient(180deg, var(--night), rgba(17,13,9,0) 18%, rgba(17,13,9,0) 82%, var(--night)), var(--band-art) center / cover no-repeat; }
 .hn-towers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .hn-tower { --tc: var(--gold); outline: none; position: relative; overflow: hidden; border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--tc) 34%, transparent);

@@ -28,7 +28,7 @@ import { SEASON_PARTICIPATION_FREE_GEMS } from "@/engine/AscensionManager";
 import { formatDurationShort } from "@/utils/formatDuration";
 import { TopNav, type NavView } from "@/ui/TopNav";
 import { AscensionPanel } from "@/ui/AscensionPanel";
-import { PAGE_CSS } from "@/ui/pageChrome";
+import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
 import { SeasonPassSection } from "@/ui/SeasonPassSection";
 
 interface SeasonScreenProps {
@@ -233,7 +233,7 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
       <TopNav active="SEASON" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero ss-hero">
-          <div className="pg-hero-art ss-hero-art" style={{ backgroundImage: `url(${assetBase}sprites/ground/${art}.webp)` }} aria-hidden="true" />
+          <div className="pg-hero-art ss-hero-art" style={{ backgroundImage: `url(${heroArt(art)})` }} aria-hidden="true" />
           <PageAmbience />
           <div className="pg-hero-inner ss-hero-inner">
             <div className="ss-hero-copy">
@@ -434,7 +434,7 @@ const ETERNAL_CSS = `
 @media (max-width: 900px) { .ss-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* the Season hero: the theme's ground lit up, the copy on the left, the boss that waits for you on the right */
 .ss-hero { min-height: min(640px, 72vh); display: flex; align-items: stretch; }
-.ss-hero .ss-hero-art { opacity: 0.85; background-size: 640px; background-repeat: repeat; }
+.ss-hero .ss-hero-art { opacity: 0.85; }
 .ss-hero .ss-hero-art::after { background: radial-gradient(55% 80% at 78% 50%, rgba(150,30,40,0.28), transparent 70%), linear-gradient(90deg, rgba(17,13,9,0.97) 0%, rgba(17,13,9,0.86) 42%, rgba(17,13,9,0.6) 100%), linear-gradient(180deg, rgba(17,13,9,0.35) 0%, rgba(17,13,9,0) 30%, var(--night) 100%); }
 .ss-hero-inner { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: center; gap: 32px clamp(32px, 5vw, 72px); padding-top: clamp(36px, 7vh, 72px); padding-bottom: clamp(40px, 7vh, 72px); }
 .ss-h1 { font-size: clamp(52px, 7.4vw, 104px); text-shadow: 0 6px 36px rgba(0,0,0,0.7), 0 0 40px rgba(232,176,75,0.18); }
