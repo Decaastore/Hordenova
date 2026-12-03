@@ -267,8 +267,9 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
 
         <div className="pg-wrap">
           {/* the 7-day reward lives here (not as a Home pop-up): a first-time visitor sees the site and the language switch first */}
-          {loginDue && <DailyLoginSection />}
+          {/* the game modes come first: the first thing under the season header is what you can play */}
           <GameModes cards={modeCards} sub={t("modes.sub")} />
+          {loginDue && <DailyLoginSection />}
           <BeginnerSection />
           <dl className="pg-figures">
             <div>
