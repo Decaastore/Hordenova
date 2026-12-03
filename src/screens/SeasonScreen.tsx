@@ -93,6 +93,7 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
   const totalDays = Math.round(SEASON_DURATION_MS / DAY_MS);
   const day = Math.min(totalDays, Math.floor(elapsed / DAY_MS) + 1);
   const bestPhase = getPhaseForWave(Math.max(1, status.seasonBestWave));
+  const heroBoss = getMainBossForWave(bestPhase.endWave);
   const tier = getPrestigeTier(save.prestigeLevel);
   const tierName = t(`prestige.tiers.${tier.nameKey}` as TranslationKey) + (tier.cycle > 0 ? ` ${tier.cycle + 1}` : "");
   const nextPrice = getPrestigeUpgradeDualPrice(save.prestigeLevel);
@@ -231,13 +232,13 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
       {onPlayColossus && <ColossusAlert onOpen={onPlayColossus} />}
       <TopNav active="SEASON" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
-        <header className="pg-hero">
-          <div className="pg-hero-art" style={{ backgroundImage: `url(${assetBase}sprites/ground/${art}.webp)` }} aria-hidden="true" />
+        <header className="pg-hero ss-hero">
+          <div className="pg-hero-art ss-hero-art" style={{ backgroundImage: `url(${assetBase}sprites/ground/${art}.webp)` }} aria-hidden="true" />
           <PageAmbience />
-          <div className="pg-hero-inner">
-            <div>
+          <div className="pg-hero-inner ss-hero-inner">
+            <div className="ss-hero-copy">
               <p className="pg-kicker">{t("season.kicker", { number: status.seasonNumber })}</p>
-              <h1 className="pg-h1">{theme}</h1>
+              <h1 className="pg-h1 ss-h1">{theme}</h1>
               <p className="sr-rule" data-testid="season-rule">
                 <strong>{t("seasonRule.label")}: {t(`seasonRule.${getSeasonRule(status.seasonNumber).id}.name` as TranslationKey)}</strong>
                 <span>{t(`seasonRule.${getSeasonRule(status.seasonNumber).id}.desc` as TranslationKey)}</span>
@@ -252,16 +253,26 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
                 </div>
               </div>
               <div className="pg-actions">
+                <button className="pg-btn" onClick={onPlay}>
+                  {inRun ? t("season.continueRun", { wave: save.currentWave }) : t("season.startRun")}
+                </button>
                 <button className="pg-btn-ghost" onClick={() => setPanelOpen(true)}>
                   {t("season.collectionCta")}
                 </button>
               </div>
             </div>
-            <dl className="pg-score">
-              <dt>{t("ranking.yourSeasonScore")}</dt>
-              <dd>{status.hasParticipated ? score : "—"}</dd>
-              <p>{status.hasParticipated ? t("ranking.scoreBasis") : t("season.notYetParticipating")}</p>
-            </dl>
+            <div className="ss-hero-side">
+              {/* the boss waiting at the end of the player's season phase — its real battle clip */}
+              <figure className="ss-hero-boss">
+                <video key={heroBoss.id} src={`${assetBase}bosses/${heroBoss.id}.mp4`} poster={`${assetBase}bosses/${heroBoss.id}.webp`} width={460} height={400} muted loop autoPlay playsInline preload="metadata" disablePictureInPicture aria-hidden="true" />
+                <figcaption>{t("season.heroBoss", { region: t(`phases.${bestPhase.i18nKey}.name` as TranslationKey), boss: t(`bosses.${heroBoss.i18nKey}.name` as TranslationKey) })}</figcaption>
+              </figure>
+              <dl className="pg-score ss-score">
+                <dt>{t("ranking.yourSeasonScore")}</dt>
+                <dd>{status.hasParticipated ? score : "—"}</dd>
+                <p>{status.hasParticipated ? t("ranking.scoreBasis") : t("season.notYetParticipating")}</p>
+              </dl>
+            </div>
           </div>
         </header>
 
@@ -271,7 +282,7 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
           <GameModes cards={modeCards} sub={t("modes.sub")} />
           {loginDue && <DailyLoginSection />}
           <BeginnerSection />
-          <dl className="pg-figures">
+          <dl className="pg-figures ss-figures">
             <div>
               <dt>{t("season.bestPhase")}</dt>
               <dd>{t(`phases.${bestPhase.i18nKey}.name` as TranslationKey)}</dd>
@@ -417,6 +428,29 @@ const ETERNAL_CSS = `
 .et-figs dd { margin: 2px 0 0; font-family: var(--display); font-size: 22px; color: #e3cdff; }
 .et-actions { display: grid; gap: 8px; justify-items: center; text-align: center; max-width: 260px; }
 .et-actions small { color: var(--ash); font-size: 12px; line-height: 1.4; }
+.ss-figures { margin: 40px 0 0; gap: 12px; border-bottom: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ss-figures > div { padding: 18px 20px !important; border: 1px solid rgba(255,236,200,0.12) !important; border-radius: 14px; background: radial-gradient(100% 80% at 0% 0%, rgba(232,176,75,0.08), transparent 60%), #15100b; }
+.ss-figures dd { color: var(--gold-hi); }
+@media (max-width: 900px) { .ss-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* the Season hero: the theme's ground lit up, the copy on the left, the boss that waits for you on the right */
+.ss-hero { min-height: min(640px, 72vh); display: flex; align-items: stretch; }
+.ss-hero .ss-hero-art { opacity: 0.85; background-size: 640px; background-repeat: repeat; }
+.ss-hero .ss-hero-art::after { background: radial-gradient(55% 80% at 78% 50%, rgba(150,30,40,0.28), transparent 70%), linear-gradient(90deg, rgba(17,13,9,0.97) 0%, rgba(17,13,9,0.86) 42%, rgba(17,13,9,0.6) 100%), linear-gradient(180deg, rgba(17,13,9,0.35) 0%, rgba(17,13,9,0) 30%, var(--night) 100%); }
+.ss-hero-inner { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: center; gap: 32px clamp(32px, 5vw, 72px); padding-top: clamp(36px, 7vh, 72px); padding-bottom: clamp(40px, 7vh, 72px); }
+.ss-h1 { font-size: clamp(52px, 7.4vw, 104px); text-shadow: 0 6px 36px rgba(0,0,0,0.7), 0 0 40px rgba(232,176,75,0.18); }
+.ss-hero .pg-progress { max-width: 460px; }
+.ss-hero-side { display: grid; gap: 14px; justify-items: stretch; }
+.ss-hero-boss { position: relative; margin: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 460 / 330; background: #000;
+  border: 1px solid rgba(217,65,78,0.5); box-shadow: 0 28px 64px rgba(0,0,0,0.6), 0 0 50px rgba(200,40,55,0.22); }
+.ss-hero-boss video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.ss-hero-boss::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px rgba(0,0,0,0.75); }
+.ss-hero-boss figcaption { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 30px 18px 14px; font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.2; color: #fff1dc; background: linear-gradient(180deg, transparent, rgba(0,0,0,0.9)); }
+.ss-score { text-align: left; padding: 16px 20px; border-radius: 14px; border: 1px solid rgba(232,176,75,0.35); background: rgba(20,14,8,0.78); backdrop-filter: blur(6px); }
+.ss-score p { margin-left: 0; max-width: none; }
+@media (max-width: 900px) {
+  .ss-hero-inner { grid-template-columns: minmax(0, 1fr); }
+  .ss-hero-side { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+}
 .sr-rule { display: grid; gap: 2px; margin: 6px 0 14px; padding: 8px 12px; border-left: 3px solid var(--gold-hi); background: rgba(0,0,0,0.3); border-radius: 0 8px 8px 0; max-width: 60ch; font-size: 14px; }
 .sr-rule strong { color: var(--gold-hi); }
 .sr-rule span { color: #d9cdb6; }

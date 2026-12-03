@@ -13,6 +13,7 @@ import { formatDurationShort } from "@/utils/formatDuration";
 import { PATCH_NOTES } from "@/config/patchNotes";
 import { PHASES } from "@/config/phaseConfig";
 import { TOWER_TYPES, type TowerType } from "@/config/towerStats";
+import { MAIN_BOSSES, type BossDefinition } from "@/config/bossConfig";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
@@ -199,100 +200,140 @@ export function MainMenu({ onStart, onNavigate, onPlayColossus }: MainMenuProps)
             <ColossusHeroCard onOpen={onPlayColossus} compact />
           </section>
         )}
-        <section className="hn-devices" aria-labelledby="hn-devices-title" data-testid="home-devices">
-          <div className="hn-devices-head">
-            <h2 id="hn-devices-title">{t("menu.devicesTitle")}</h2>
-            <p>{t("menu.devicesBody")}</p>
-          </div>
-          <ul className="hn-devices-list">
-            {DEVICES.map((d) => (
-              <li key={d.id}>
-                <svg viewBox="0 0 48 48" aria-hidden="true">
-                  {d.icon}
-                </svg>
-                <h3>{t(`menu.device.${d.id}.title` as TranslationKey)}</h3>
-                <p>{t(`menu.device.${d.id}.body` as TranslationKey)}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="hn-devices-zoom">{t("menu.devicesZoom")}</p>
-        </section>
 
-        <section className="hn-section" ref={towersRef}>
-          <header className="hn-section-head">
-            <h2>{t("menu.towersTitle")}</h2>
-            <p>{t("menu.towersBody")}</p>
-          </header>
-          <div className="hn-towers">
-            {TOWER_TYPES.map((type) => (
-              <TowerShowcase key={type} type={type} />
-            ))}
-          </div>
-        </section>
-
-        <section className="hn-section">
-          <header className="hn-section-head">
-            <h2>{t("menu.worldsTitle")}</h2>
-            <p>{t("menu.worldsBody")}</p>
-          </header>
-          <ol className="hn-worlds">
-            {PHASES.map((p, i) => (
-              <li key={p.id} className="hn-world">
-                <div className="hn-world-img" style={{ backgroundImage: `url(${assetBase}sprites/ground/thumbs/${p.biomeId.toLowerCase()}.webp)` }} />
-                <div className="hn-world-text">
-                  <span className="hn-world-num">{i + 1}</span>
-                  <span className="hn-world-name">{t(`phases.${p.i18nKey}.name` as TranslationKey)}</span>
-                  <span className="hn-world-waves">{t("menu.worldWaves", { from: p.startWave, to: p.endWave })}</span>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="hn-section hn-split">
-          <div className="hn-news">
-            <header className="hn-section-head is-compact">
-              <h2>{t("menu.newsTitle")}</h2>
-            </header>
-            <ul>
-              {news.map((entry) => (
-                <li key={entry.id}>
-                  <button className="hn-news-item" onClick={() => onNavigate("NOVIDADES")}>
-                    {entry.dateIso && <time dateTime={entry.dateIso}>{formatDate(entry.dateIso, language)}</time>}
-                    <span className="hn-news-title">{entry.title[language]}</span>
-                    <span className="hn-news-desc">{entry.description[language]}</span>
-                  </button>
+        {/* JOGUE DO SEU JEITO — over the real battlefield */}
+        <section className="hn-band hn-band-devices" aria-labelledby="hn-devices-title" data-testid="home-devices" style={{ ["--band-art" as string]: `url(${assetBase}gallery/map.webp)` }}>
+          <div className="hn-devices">
+            <div className="hn-devices-head">
+              <h2 id="hn-devices-title">{t("menu.devicesTitle")}</h2>
+              <p>{t("menu.devicesBody")}</p>
+            </div>
+            <ul className="hn-devices-list">
+              {DEVICES.map((d) => (
+                <li key={d.id}>
+                  <svg viewBox="0 0 48 48" aria-hidden="true">
+                    {d.icon}
+                  </svg>
+                  <h3>{t(`menu.device.${d.id}.title` as TranslationKey)}</h3>
+                  <p>{t(`menu.device.${d.id}.body` as TranslationKey)}</p>
                 </li>
               ))}
             </ul>
-            <button className="hn-link" onClick={() => onNavigate("NOVIDADES")}>
-              {t("menu.newsAll")}
-            </button>
+            <p className="hn-devices-zoom">{t("menu.devicesZoom")}</p>
           </div>
+        </section>
 
-          <div className="hn-gates">
-            <div className="hn-gate is-season">
-              <h3>{t("menu.seasonLive", { number: status.seasonNumber })}</h3>
-              <p>{t("menu.seasonCardBody", { theme: themeName })}</p>
-              {status.seasonBestWave > 0 && <p>{t("menu.seasonCardBest", { score: seasonScore })}</p>}
-              <p className="hn-gate-time">{t("season.endsIn", { time: formatDurationShort(status.timeRemainingMs) })}</p>
-              <button className="hn-ghost" onClick={() => onNavigate("SEASON")}>
-                {t("menu.seasonCardCta")}
+        {/* the four towers, each on its own lit pedestal */}
+        <section className="hn-band hn-band-towers has-rule" ref={towersRef} style={{ ["--band-art" as string]: `url(${assetBase}sprites/ground/ancient_forest.webp)` }}>
+          <div className="hn-band-inner">
+            <header className="hn-section-head">
+              <h2>{t("menu.towersTitle")}</h2>
+              <p>{t("menu.towersBody")}</p>
+            </header>
+            <div className="hn-towers">
+              {TOWER_TYPES.map((type) => (
+                <TowerShowcase key={type} type={type} />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* A HORDA — the region bosses, as they walk the road in the real battle */}
+        <HordeBand onNavigate={onNavigate} />
+
+        <section className="hn-band hn-band-worlds has-rule">
+          <div className="hn-band-inner">
+            <header className="hn-section-head">
+              <h2>{t("menu.worldsTitle")}</h2>
+              <p>{t("menu.worldsBody")}</p>
+            </header>
+            <ol className="hn-worlds">
+              {PHASES.map((p, i) => (
+                <li key={p.id} className="hn-world">
+                  <div className="hn-world-img" style={{ backgroundImage: `url(${assetBase}sprites/ground/thumbs/${p.biomeId.toLowerCase()}.webp)` }} />
+                  <div className="hn-world-text">
+                    <span className="hn-world-num">{i + 1}</span>
+                    <span className="hn-world-name">{t(`phases.${p.i18nKey}.name` as TranslationKey)}</span>
+                    <span className="hn-world-waves">{t("menu.worldWaves", { from: p.startWave, to: p.endWave })}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* POR DENTRO DO JOGO — real screenshots */}
+        <section className="hn-band hn-band-gallery has-rule">
+          <div className="hn-band-inner">
+            <header className="hn-section-head hn-head-row">
+              <div>
+                <h2>{t("menu.galleryTitle")}</h2>
+                <p>{t("menu.galleryBody")}</p>
+              </div>
+              <button className="hn-ghost" onClick={() => onNavigate("WIKI")}>
+                {t("menu.galleryCta")}
+              </button>
+            </header>
+            <div className="hn-gallery">
+              {HOME_SHOTS.map((shot) => (
+                <figure key={shot} className="hn-shot">
+                  <img src={`${assetBase}gallery/${shot}.webp`} alt={t(`wiki.gallery.shots.${shot}.title` as TranslationKey)} loading="lazy" width={1280} height={720} />
+                  <figcaption>
+                    <strong>{t(`wiki.gallery.shots.${shot}.title` as TranslationKey)}</strong>
+                    <span>{t(`wiki.gallery.shots.${shot}.text` as TranslationKey)}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="hn-band hn-band-news has-rule">
+          <div className="hn-band-inner hn-split">
+            <div className="hn-news">
+              <header className="hn-section-head is-compact">
+                <h2>{t("menu.newsTitle")}</h2>
+              </header>
+              <ul>
+                {news.map((entry) => (
+                  <li key={entry.id}>
+                    <button className="hn-news-item" onClick={() => onNavigate("NOVIDADES")}>
+                      {entry.dateIso && <time dateTime={entry.dateIso}>{formatDate(entry.dateIso, language)}</time>}
+                      <span className="hn-news-title">{entry.title[language]}</span>
+                      <span className="hn-news-desc">{entry.description[language]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button className="hn-link" onClick={() => onNavigate("NOVIDADES")}>
+                {t("menu.newsAll")}
               </button>
             </div>
-            <div className="hn-gate">
-              <h3>{t("nav.ranking")}</h3>
-              <p>{t("menu.rankingCardBody")}</p>
-              <button className="hn-link" onClick={() => onNavigate("RANKING")}>
-                {t("menu.rankingCardCta")}
-              </button>
-            </div>
-            <div className="hn-gate">
-              <h3>{t("nav.wiki")}</h3>
-              <p>{t("wiki.subtitle")}</p>
-              <button className="hn-link" onClick={() => onNavigate("WIKI")}>
-                {t("menu.wikiCardCta")}
-              </button>
+
+            <div className="hn-gates">
+              <div className="hn-gate is-season" style={{ ["--gate-art" as string]: `url(${assetBase}sprites/ground/thumbs/${phase.biomeId.toLowerCase()}.webp)` }}>
+                <h3>{t("menu.seasonLive", { number: status.seasonNumber })}</h3>
+                <p>{t("menu.seasonCardBody", { theme: themeName })}</p>
+                {status.seasonBestWave > 0 && <p>{t("menu.seasonCardBest", { score: seasonScore })}</p>}
+                <p className="hn-gate-time">{t("season.endsIn", { time: formatDurationShort(status.timeRemainingMs) })}</p>
+                <button className="hn-gold" onClick={() => onNavigate("SEASON")}>
+                  {t("menu.seasonCardCta")}
+                </button>
+              </div>
+              <div className="hn-gate">
+                <h3>{t("nav.ranking")}</h3>
+                <p>{t("menu.rankingCardBody")}</p>
+                <button className="hn-link" onClick={() => onNavigate("RANKING")}>
+                  {t("menu.rankingCardCta")}
+                </button>
+              </div>
+              <div className="hn-gate">
+                <h3>{t("nav.wiki")}</h3>
+                <p>{t("wiki.subtitle")}</p>
+                <button className="hn-link" onClick={() => onNavigate("WIKI")}>
+                  {t("menu.wikiCardCta")}
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -324,7 +365,78 @@ function formatDate(iso: string, language: string): string {
   return d.toLocaleDateString(language === "ptBR" ? "pt-BR" : "en-US", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** The real screenshots the Home shows (the same files the wiki gallery uses). */
+const HOME_SHOTS = ["map", "forge", "city", "expeditions", "bestiary"] as const;
+
+/** How many region bosses the Home lines up (the first regions a player meets). */
+const HORDE_COUNT = 6;
+
+/** A HORDA — the first region bosses; one plays large (its real battle clip), the others wait in a row. */
+function HordeBand({ onNavigate }: { onNavigate: (view: NavView) => void }) {
+  const { t } = useLanguage();
+  const regions = useMemo(
+    () =>
+      PHASES.map((ph, i) => ({ ph, n: i + 1, boss: MAIN_BOSSES[ph.mainBossId] }))
+        .filter((r): r is { ph: (typeof PHASES)[number]; n: number; boss: BossDefinition } => !!r.boss)
+        .slice(0, HORDE_COUNT),
+    [],
+  );
+  const [pick, setPick] = useState(0);
+  const cur = regions[pick];
+  if (!cur) return null;
+  const name = (b: BossDefinition) => t(`bosses.${b.i18nKey}.name` as TranslationKey);
+  return (
+    <section className="hn-band hn-band-horde has-rule" aria-labelledby="hn-horde-title" data-testid="home-horde">
+      <div className="hn-band-inner hn-horde">
+        <div className="hn-horde-copy">
+          <h2 id="hn-horde-title">{t("menu.hordeTitle")}</h2>
+          <p className="hn-horde-body">{t("menu.hordeBody")}</p>
+          <div className="hn-horde-now">
+            <span>{t("menu.hordeRegion", { n: cur.n, region: t(`phases.${cur.ph.i18nKey}.name` as TranslationKey) })}</span>
+            <strong>{name(cur.boss)}</strong>
+            <p>
+              <b>{t(`wiki.abilities.${cur.boss.ability}.name` as TranslationKey)}.</b> {t(`wiki.abilities.${cur.boss.ability}.description` as TranslationKey, { seconds: Math.round(cur.boss.abilityIntervalMs / 100) / 10 })}
+            </p>
+          </div>
+          <button className="hn-gold" onClick={() => onNavigate("BOSSES")}>
+            {t("menu.hordeCta")}
+          </button>
+        </div>
+        <div className="hn-horde-stage">
+          <video
+            key={cur.boss.id}
+            src={`${assetBase}bosses/${cur.boss.id}.mp4`}
+            poster={`${assetBase}bosses/${cur.boss.id}.webp`}
+            aria-label={name(cur.boss)}
+            width={460}
+            height={400}
+            muted
+            loop
+            autoPlay
+            playsInline
+            preload="metadata"
+            disablePictureInPicture
+          />
+        </div>
+        <ul className="hn-horde-row">
+          {regions.map((r, i) => (
+            <li key={r.boss.id}>
+              <button className={i === pick ? "is-on" : ""} onClick={() => setPick(i)} aria-pressed={i === pick} aria-label={t("menu.hordeShow", { name: name(r.boss) })}>
+                <img src={`${assetBase}bosses/${r.boss.id}.webp`} alt="" loading="lazy" width={460} height={400} />
+                <span>{name(r.boss)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 /** Visual-stage levels (one per 10 levels) the preview climbs through on hover. */
+/** Each tower's own light on its pedestal. */
+const TOWER_TINT: Record<TowerType, string> = { IRONWOOD: "#8fcf63", INFERNO: "#ff8a3d", FROSTBORN: "#8fd8ff", STORMCALLER: "#b98cff" };
+
 const STAGE_LEVELS = [1, 11, 21, 31, 41, 51, 60];
 const PREVIEW_W = 260;
 const PREVIEW_H = 290;
@@ -346,6 +458,7 @@ function TowerShowcase({ type }: { type: TowerType }) {
   return (
     <article
       className="hn-tower"
+      style={{ ["--tc" as string]: TOWER_TINT[type] }}
       tabIndex={0}
       onPointerEnter={() => setPlaying(true)}
       onPointerLeave={() => {
@@ -362,9 +475,11 @@ function TowerShowcase({ type }: { type: TowerType }) {
         <Tower3DPortrait type={type} level={level} width={PREVIEW_W} height={PREVIEW_H} />
         <span className="hn-tower-level">{t("menu.towerLevel", { level })}</span>
       </div>
-      <h3>{t(`towers.${type}.name` as TranslationKey)}</h3>
-      <p className="hn-tower-role">{t(`towers.${type}.role` as TranslationKey)}</p>
-      <p className="hn-tower-desc">{t(`towers.${type}.description` as TranslationKey)}</p>
+      <div className="hn-tower-text">
+        <h3>{t(`towers.${type}.name` as TranslationKey)}</h3>
+        <p className="hn-tower-role">{t(`towers.${type}.role` as TranslationKey)}</p>
+        <p className="hn-tower-desc">{t(`towers.${type}.description` as TranslationKey)}</p>
+      </div>
     </article>
   );
 }
@@ -378,32 +493,41 @@ const DEVICES: { id: "pc" | "phone" | "tablet" | "pad"; icon: ReactElement }[] =
 ];
 
 const HOME_CSS = `
-/* JOGUE DO SEU JEITO — the devices band, right under the hero */
-.hn-devices { position: relative; max-width: 1200px; margin: clamp(40px, 6vh, 64px) auto 0; padding: clamp(26px, 3.4vw, 40px) clamp(20px, 3.4vw, 44px);
-  border-radius: 16px; border: 1px solid rgba(232,176,75,0.38);
-  background: radial-gradient(120% 140% at 0% 0%, rgba(232,176,75,0.10), transparent 55%), linear-gradient(180deg, #1d150d, #140f09);
-  box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 18px 50px rgba(0,0,0,0.45), inset 0 1px 0 rgba(247,220,156,0.12); }
+/* ---------- bands: every section below the hero is a full-width band with real game art behind it ---------- */
+.hn-band { position: relative; isolation: isolate; padding: clamp(72px, 11vh, 128px) clamp(20px, 6vw, 96px); }
+.hn-band-inner { position: relative; max-width: 1200px; margin: 0 auto; }
+.hn-band::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+/* the gold seam between bands, with the diamond the top bar also wears */
+.hn-band.has-rule { border-top: 1px solid transparent; border-image: linear-gradient(90deg, transparent, rgba(232,176,75,0.55) 30%, rgba(232,176,75,0.55) 70%, transparent) 1; }
+.hn-band.has-rule::after { content: ""; position: absolute; left: 50%; top: -6px; width: 11px; height: 11px; transform: translateX(-50%) rotate(45deg);
+  background: var(--gold-hi); box-shadow: 0 0 12px rgba(247,220,156,0.75), 0 0 0 3px var(--night); }
+
+/* JOGUE DO SEU JEITO — the devices box over the real battlefield */
+.hn-band-devices { padding-top: clamp(40px, 6vh, 64px); }
+.hn-band-devices::before { background: linear-gradient(180deg, var(--night) 0%, rgba(17,13,9,0.78) 22%, rgba(17,13,9,0.78) 78%, var(--night) 100%), var(--band-art) center / cover no-repeat; }
+.hn-devices { position: relative; max-width: 1200px; margin: 0 auto; padding: clamp(26px, 3.4vw, 40px) clamp(20px, 3.4vw, 44px);
+  border-radius: 18px; border: 1px solid rgba(232,176,75,0.42);
+  background: radial-gradient(120% 140% at 0% 0%, rgba(232,176,75,0.12), transparent 55%), rgba(22,16,10,0.82); backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 24px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(247,220,156,0.14); }
 .hn-devices::before { content: ""; position: absolute; left: 50%; top: -6px; width: 11px; height: 11px; background: var(--gold-hi); transform: translateX(-50%) rotate(45deg);
   box-shadow: 0 0 10px rgba(247,220,156,0.7), 0 0 0 3px #110d09; animation: amb-breathe 4.5s ease-in-out infinite; --night: #110d09; }
 .hn-devices-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px 40px; align-items: end; margin-bottom: 26px; }
-.hn-devices-head h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.05; color: var(--bone); }
+.hn-devices-head h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 52px); line-height: 1.02; color: var(--bone); }
 .hn-devices-head p { margin: 0; font-size: 16px; line-height: 1.6; color: #d9cdb6; max-width: 58ch; }
 .hn-devices-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.hn-devices-list li { padding: 18px 18px 20px; border-radius: 12px; background: rgba(0,0,0,0.28); border: 1px solid var(--line); }
+.hn-devices-list li { padding: 20px 18px 22px; border-radius: 12px; background: rgba(0,0,0,0.34); border: 1px solid var(--line); transition: border-color 200ms ease, transform 200ms ease; }
+.hn-devices-list li:hover { border-color: rgba(232,176,75,0.5); transform: translateY(-2px); }
 .hn-devices-list svg { width: 44px; height: 44px; fill: none; stroke: var(--gold-hi); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
   filter: drop-shadow(0 0 6px rgba(232,176,75,0.45)); }
 .hn-devices-list circle { fill: var(--gold-hi); stroke: none; }
-.hn-devices-list h3 { margin: 10px 0 0; font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--bone); }
+.hn-devices-list h3 { margin: 10px 0 0; font-family: var(--display); font-weight: 700; font-size: 23px; color: var(--bone); }
 .hn-devices-list p { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: #cdbfa6; }
 .hn-devices-zoom { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.6; color: var(--gold-hi); }
 @media (max-width: 960px) {
   .hn-devices-head { grid-template-columns: 1fr; }
   .hn-devices-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 520px) {
-  .hn-devices { margin-left: 16px; margin-right: 16px; }
-  .hn-devices-list { grid-template-columns: 1fr; }
-}
+@media (max-width: 520px) { .hn-devices-list { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .hn-devices::before { animation: none; } }
 
 .hn-home {
@@ -454,7 +578,7 @@ const HOME_CSS = `
 .hn-boss { position: absolute; z-index: 3; right: clamp(20px, 4vw, 64px); top: clamp(84px, 12vh, 120px); }
 .hn-hero.is-entering .hn-boss { opacity: 0; pointer-events: none; }
 .hn-boss-m { display: none; }
-@media (max-width: 1000px), (max-height: 760px) { .hn-boss { display: none; } .hn-boss-m { display: block; padding: 28px 0 0; } }
+@media (max-width: 1000px), (max-height: 760px) { .hn-boss { display: none; } .hn-boss-m { display: block; padding: 28px clamp(20px, 6vw, 96px) 0; } }
 .hn-season-pill {
   display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
   padding: 7px 14px 7px 12px; margin-bottom: 22px;
@@ -537,63 +661,115 @@ const HOME_CSS = `
 @keyframes hn-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* ---------- body ---------- */
-.hn-body { position: relative; padding: 0 clamp(20px, 6vw, 96px); }
-.hn-section { max-width: 1200px; margin: 0 auto; padding: clamp(56px, 10vh, 112px) 0 0; }
-.hn-section-head { max-width: 640px; margin-bottom: 36px; }
-.hn-section-head.is-compact { margin-bottom: 18px; }
-.hn-section-head h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.6vw, 48px); line-height: 1.05; color: var(--bone); }
-.hn-section-head p { margin: 12px 0 0; font-size: 16px; line-height: 1.65; color: var(--ash); max-width: 60ch; }
+.hn-body { position: relative; }
+.hn-section-head { max-width: 680px; margin-bottom: 40px; }
+.hn-section-head.is-compact { margin-bottom: 20px; }
+.hn-section-head h2, .hn-horde-copy h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(36px, 4.4vw, 60px); line-height: 1.02; color: var(--bone); text-shadow: 0 4px 24px rgba(0,0,0,0.6); }
+.hn-section-head p { margin: 14px 0 0; font-size: 16.5px; line-height: 1.65; color: #c9bba1; max-width: 60ch; }
+.hn-head-row { max-width: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 40px; }
+.hn-head-row > div { max-width: 680px; }
+.hn-gold { align-self: flex-start; padding: 13px 24px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 15px; color: #1a0f04 !important;
+  border: 1px solid #f4cf7a; background: linear-gradient(180deg, #f7d88c, #d9a441); box-shadow: 0 0 22px rgba(232,176,75,0.28), inset 0 1px 0 rgba(255,255,255,0.45);
+  transition: filter 140ms ease, transform 140ms ease; }
+.hn-gold:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
-.hn-towers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
-.hn-tower { outline: none; }
-.hn-tower-stage {
-  position: relative; display: flex; justify-content: center; align-items: flex-end;
-  height: 290px; margin-bottom: 18px; border-bottom: 1px solid var(--line);
-  background: radial-gradient(ellipse 60% 36% at 50% 68%, rgba(232,176,75,0.16), rgba(232,176,75,0) 70%);
-}
-.hn-tower-level { position: absolute; top: 4px; right: 0; font-size: 12px; color: var(--ash); font-variant-numeric: tabular-nums; }
-.hn-tower:hover .hn-tower-level, .hn-tower:focus-visible .hn-tower-level { color: var(--gold-hi); }
-.hn-tower h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 26px; }
-.hn-tower-role { margin: 4px 0 0; font-size: 13px; color: var(--gold); }
-.hn-tower-desc { margin: 10px 0 0; font-size: 14px; line-height: 1.6; color: var(--ash); }
+/* the towers, each on its own lit pedestal, over the forest floor */
+.hn-band-towers::before { background: radial-gradient(90% 70% at 50% 40%, rgba(17,13,9,0.72), rgba(17,13,9,0.95) 75%), linear-gradient(180deg, var(--night), rgba(17,13,9,0) 18%, rgba(17,13,9,0) 82%, var(--night)), var(--band-art) center / 520px repeat; }
+.hn-towers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.hn-tower { --tc: var(--gold); outline: none; position: relative; overflow: hidden; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--tc) 34%, transparent);
+  background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--tc) 14%, transparent), transparent 70%), linear-gradient(180deg, #1a140d, #110c08);
+  box-shadow: 0 18px 44px rgba(0,0,0,0.5); transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease; }
+.hn-tower::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--tc), transparent); opacity: 0.85; }
+.hn-tower:hover, .hn-tower:focus-visible { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tc) 70%, transparent);
+  box-shadow: 0 22px 50px rgba(0,0,0,0.55), 0 0 36px color-mix(in srgb, var(--tc) 28%, transparent); }
+.hn-tower-stage { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 290px;
+  background: radial-gradient(ellipse 52% 16% at 50% 90%, color-mix(in srgb, var(--tc) 55%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 50% 62%, color-mix(in srgb, var(--tc) 18%, transparent), transparent 72%); }
+.hn-tower-level { position: absolute; top: 14px; right: 16px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--bone);
+  background: rgba(0,0,0,0.45); border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); font-variant-numeric: tabular-nums; }
+.hn-tower-text { padding: 18px 22px 24px; border-top: 1px solid color-mix(in srgb, var(--tc) 22%, transparent); }
+.hn-tower h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.05; color: var(--bone); }
+.hn-tower-role { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--tc) 75%, #fff3d6); }
+.hn-tower-desc { margin: 10px 0 0; font-size: 14px; line-height: 1.6; color: #b9ab92; }
 
+/* A HORDA */
+.hn-band-horde::before { background: radial-gradient(60% 80% at 72% 45%, rgba(140,24,36,0.32), transparent 70%), radial-gradient(40% 60% at 15% 90%, rgba(90,40,150,0.18), transparent 70%), #0c0907; }
+.hn-horde { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px clamp(32px, 5vw, 72px); align-items: center; }
+.hn-horde-body { margin: 14px 0 0; font-size: 16.5px; line-height: 1.65; color: #c9bba1; max-width: 52ch; }
+.hn-horde-now { margin: 26px 0 26px; padding: 18px 20px; border-left: 3px solid #d9414e; border-radius: 0 12px 12px 0; background: linear-gradient(90deg, rgba(160,30,44,0.18), rgba(160,30,44,0.03)); }
+.hn-horde-now span { display: block; font-size: 13px; color: #f0a0a6; }
+.hn-horde-now strong { display: block; margin-top: 4px; font-family: var(--display); font-weight: 700; font-size: clamp(28px, 2.8vw, 38px); line-height: 1.05; color: #fff1dc; }
+.hn-horde-now p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: #cdbfa6; }
+.hn-horde-now b { color: var(--bone); }
+.hn-horde-stage { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 460 / 400; background: #000;
+  border: 1px solid rgba(217,65,78,0.45); box-shadow: 0 30px 70px rgba(0,0,0,0.65), 0 0 60px rgba(200,40,55,0.22); }
+.hn-horde-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 80px rgba(0,0,0,0.75); }
+.hn-horde-stage video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hn-horde-row { grid-column: 1 / -1; list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(${HORDE_COUNT}, minmax(0, 1fr)); gap: 12px; }
+.hn-horde-row button { position: relative; display: block; width: 100%; padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer; background: #000;
+  border: 1px solid rgba(239,229,210,0.14); transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
+.hn-horde-row img { display: block; width: 100%; aspect-ratio: 460 / 400; object-fit: cover; opacity: 0.72; transition: opacity 180ms ease; }
+.hn-horde-row span { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px; font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.1; text-align: left;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,0.88)); }
+.hn-horde-row button:hover { border-color: rgba(217,65,78,0.6); transform: translateY(-2px); }
+.hn-horde-row button:hover img, .hn-horde-row button.is-on img { opacity: 1; }
+.hn-horde-row button.is-on { border-color: #e2505c; box-shadow: 0 0 0 1px #e2505c, 0 0 24px rgba(226,80,92,0.35); }
+
+/* the sixteen worlds */
+.hn-band-worlds::before { background: radial-gradient(80% 60% at 50% 0%, rgba(232,176,75,0.07), transparent 70%), var(--night); }
 .hn-worlds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.hn-world { position: relative; aspect-ratio: 5 / 3; border-radius: 6px; overflow: hidden; background: var(--panel); }
+.hn-world { position: relative; aspect-ratio: 5 / 3; border-radius: 12px; overflow: hidden; background: var(--panel); border: 1px solid rgba(239,229,210,0.1);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.4); transition: border-color 220ms ease, transform 220ms ease; }
+.hn-world:hover { border-color: rgba(232,176,75,0.55); transform: translateY(-2px); }
 .hn-world-img { position: absolute; inset: 0; background-size: cover; background-position: center; transition: transform 600ms ease; }
-.hn-world:hover .hn-world-img { transform: scale(1.04); }
-.hn-world::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,13,9,0) 40%, rgba(17,13,9,0.92) 100%); }
-.hn-world-text { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 10px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; }
-.hn-world-num { grid-row: span 2; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1; color: var(--gold-hi); font-variant-numeric: lining-nums; }
-.hn-world-name { font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.1; }
-.hn-world-waves { font-size: 12px; color: var(--ash); }
+.hn-world:hover .hn-world-img { transform: scale(1.06); }
+.hn-world::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,13,9,0) 35%, rgba(17,13,9,0.94) 100%); }
+.hn-world-text { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; }
+.hn-world-num { grid-row: span 2; font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1; color: var(--gold-hi); font-variant-numeric: lining-nums; text-shadow: 0 0 14px rgba(232,176,75,0.45); }
+.hn-world-name { font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.1; }
+.hn-world-waves { font-size: 12px; color: #b9ab92; }
 
-.hn-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); }
-.hn-news ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.hn-news li { border-bottom: 1px solid var(--line); }
-.hn-news-item { display: grid; gap: 4px; width: 100%; padding: 18px 0; text-align: left; background: none; border: none; cursor: pointer; }
-.hn-news-item time { font-size: 12px; color: var(--ash); }
-.hn-news-title { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1.15; color: var(--bone); }
+/* POR DENTRO DO JOGO */
+.hn-band-gallery::before { background: #0e0b08; }
+.hn-gallery { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 14px; }
+.hn-shot { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: #000; border: 1px solid rgba(239,229,210,0.12); box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
+.hn-shot:first-child { grid-row: span 2; }
+.hn-shot img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 600ms ease; }
+.hn-shot:hover img { transform: scale(1.04); }
+.hn-shot figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 36px 16px 14px; display: grid; gap: 2px; background: linear-gradient(180deg, transparent, rgba(8,6,4,0.94)); }
+.hn-shot strong { font-family: var(--display); font-weight: 700; font-size: 21px; line-height: 1.1; color: var(--bone); }
+.hn-shot span { font-size: 13px; line-height: 1.5; color: #c9bba1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hn-shot:not(:first-child) span { display: none; }
+.hn-shot:first-child strong { font-size: 28px; }
+
+/* novidades + the doors to Season, Ranking and Wiki */
+.hn-band-news::before { background: radial-gradient(70% 60% at 80% 20%, rgba(232,176,75,0.07), transparent 70%), var(--night); }
+.hn-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+.hn-news ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.hn-news-item { display: grid; gap: 6px; width: 100%; padding: 18px 22px; text-align: left; cursor: pointer; border-radius: 12px;
+  background: #16110b; border: 1px solid rgba(239,229,210,0.1); border-left: 3px solid rgba(232,176,75,0.55); transition: border-color 180ms ease, background 180ms ease; }
+.hn-news-item:hover { background: #1c150d; border-color: rgba(232,176,75,0.4); border-left-color: var(--gold-hi); }
+.hn-news-item time { font-size: 12.5px; color: var(--gold); }
+.hn-news-title { font-family: var(--display); font-weight: 700; font-size: 23px; line-height: 1.15; color: var(--bone); }
 .hn-news-item:hover .hn-news-title { color: var(--gold-hi); }
-.hn-news-desc { font-size: 14px; line-height: 1.6; color: var(--ash); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.hn-link { margin-top: 16px; padding: 0; background: none; border: none; cursor: pointer; color: var(--gold) !important; font-weight: 700; font-size: 14px; text-decoration: underline; text-decoration-color: rgba(232,176,75,0.4); text-underline-offset: 4px; }
+.hn-news-desc { font-size: 14px; line-height: 1.6; color: #b9ab92; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hn-link { margin-top: 16px; padding: 0; background: none; border: none; cursor: pointer; color: var(--gold) !important; font-weight: 700; font-size: 14.5px; text-decoration: underline; text-decoration-color: rgba(232,176,75,0.4); text-underline-offset: 4px; }
 .hn-link:hover { color: var(--gold-hi) !important; text-decoration-color: var(--gold-hi); }
 
-.hn-gates { display: grid; gap: 0; align-content: start; }
-.hn-gate { padding: 22px 0; border-top: 1px solid var(--line); }
-.hn-gate:last-child { border-bottom: 1px solid var(--line); }
-.hn-gate h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 24px; }
-.hn-gate p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--ash); }
+.hn-gates { display: grid; gap: 12px; align-content: start; }
+.hn-gate { padding: 20px 22px; border-radius: 12px; background: #16110b; border: 1px solid rgba(239,229,210,0.1); }
+.hn-gate h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 25px; color: var(--bone); }
+.hn-gate p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: #b9ab92; }
 .hn-gate .hn-link { margin-top: 12px; }
-.hn-gate.is-season {
-  padding: 24px; border: 1px solid rgba(232,176,75,0.35); border-radius: 10px; margin-bottom: 8px;
-  background: linear-gradient(160deg, rgba(232,176,75,0.12), rgba(232,176,75,0.02) 60%), var(--night-2);
-}
-.hn-gate.is-season + .hn-gate { border-top: none; }
-.hn-gate-time { color: var(--gold-hi) !important; }
-.hn-gate.is-season .hn-ghost { margin-top: 16px; padding: 11px 18px; font-size: 14px; }
+.hn-gate.is-season { position: relative; overflow: hidden; isolation: isolate; padding: 26px 24px 24px; border: 1px solid rgba(232,176,75,0.5); box-shadow: 0 18px 44px rgba(0,0,0,0.5), 0 0 30px rgba(232,176,75,0.12); }
+.hn-gate.is-season::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(20,14,8,0.96) 30%, rgba(20,14,8,0.6)), var(--gate-art) center / cover; }
+.hn-gate.is-season h3 { font-size: 30px; color: var(--gold-hi); }
+.hn-gate-time { color: var(--gold-hi) !important; font-weight: 600; }
+.hn-gate.is-season .hn-gold { margin-top: 18px; }
 
 .hn-footer {
-  width: min(1200px, calc(100% - 2 * clamp(20px, 6vw, 96px))); margin: clamp(72px, 12vh, 128px) auto 0; padding: 32px 0 40px;
+  width: min(1200px, calc(100% - 2 * clamp(20px, 6vw, 96px))); margin: 0 auto; padding: 40px 0 44px;
   border-top: 1px solid var(--line);
   display: grid; grid-template-columns: 1fr auto; gap: 18px 32px; align-items: start;
 }
@@ -605,9 +781,12 @@ const HOME_CSS = `
 .hn-footer-rights { grid-column: 1 / -1; font-size: 12px !important; }
 
 @media (max-width: 1000px) {
-  .hn-towers { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 44px; }
+  .hn-towers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hn-worlds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .hn-split { grid-template-columns: 1fr; }
+  .hn-split, .hn-horde { grid-template-columns: 1fr; }
+  .hn-horde-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hn-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hn-shot:first-child { grid-column: 1 / -1; grid-row: auto; }
 }
 @media (max-width: 720px) {
   .hn-hero-shade {
@@ -620,6 +799,9 @@ const HOME_CSS = `
   .hn-stats > div { padding: 0 14px; }
   .hn-stats dd { font-size: 24px; }
   .hn-worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hn-band { padding-top: 64px; padding-bottom: 64px; }
+  .hn-horde-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .hn-horde-row span { font-size: 13px; padding: 14px 6px 6px; }
   .hn-world-num { font-size: 24px; }
   .hn-world-name { font-size: 16px; }
   .hn-footer { grid-template-columns: 1fr; }
@@ -628,6 +810,8 @@ const HOME_CSS = `
   /* phones: the hero copy fills the screen, so the scene caption would sit on top of it */
   .hn-scene { display: none; }
   .hn-towers { grid-template-columns: 1fr; }
+  .hn-gallery { grid-template-columns: 1fr; }
+  .hn-shot span { display: none; }
   .hn-cta-row > button { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -70,6 +70,41 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v186",
+    dateIso: "2026-12-03",
+    category: "INTERFACE",
+    title: {
+      en: "A New Look Across the Whole Site",
+      ptBR: "Visual novo em todo o site",
+    },
+    description: {
+      en: "The whole site was redesigned around the game's own art — the real battlefield, the towers and the bosses as they appear in battle — and the pages got lighter to open.",
+      ptBR: "O site inteiro ganhou um visual novo feito com a arte do próprio jogo — o campo de batalha de verdade, as torres e os chefes como aparecem na batalha — e as páginas ficaram mais leves para abrir.",
+    },
+    highlights: [
+      {
+        en: "Home: a new section with the region bosses moving as in the real battle (pick one to see its region and ability), towers on pedestals lit in their own colour and a gallery of real screens.",
+        ptBR: "Home: uma seção nova com os chefes das regiões se mexendo como na batalha (escolha um para ver a região e a habilidade), torres em pedestais iluminados na cor de cada uma e uma galeria com telas reais.",
+      },
+      {
+        en: "Season: a bigger header with a Start button, the boss waiting at the end of your phase and your season score beside it.",
+        ptBR: "Season: um topo maior com o botão Começar partida, o chefe que espera no fim da sua fase e a sua pontuação na season ao lado.",
+      },
+      {
+        en: "Every page now opens with a scene from one of the game's regions, bigger titles, and its notes and numbers in matching cards.",
+        ptBR: "Todas as páginas agora abrem com o cenário de uma das regiões do jogo, títulos maiores e os avisos e números em cartões iguais.",
+      },
+      {
+        en: "Wiki: each tab has its own button, with a piece of the game's art and a colour of its own.",
+        ptBR: "Wiki: cada aba ganhou o próprio botão, com uma arte do jogo e uma cor só dela.",
+      },
+      {
+        en: "Lighter pages: item art and page backgrounds now load in much smaller files, so the Season and the Pass open with a fraction of the data they used to.",
+        ptBR: "Páginas mais leves: as artes dos itens e os fundos das páginas agora carregam em arquivos bem menores, e a Season e o Passe abrem com uma fração dos dados de antes.",
+      },
+    ],
+  },
+  {
     id: "v185",
     dateIso: "2026-12-03",
     category: "INTERFACE",
