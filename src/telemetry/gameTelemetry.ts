@@ -22,6 +22,7 @@ import { balanceEventKey, deviceId, pendingBalanceEvents, removeBalanceEvents } 
 import { onLedgerAppend } from "@/engine/EconomyLedger";
 import { loadSave, onSaveWritten } from "@/engine/SaveSystem";
 import { SAVE_STORAGE_KEY } from "@/config/gameBalance";
+import { startGameSignals } from "./gameSignals";
 
 export type TelemetryKind =
   | "SESSION_START"
@@ -31,7 +32,20 @@ export type TelemetryKind =
   | "BALANCE"
   | "ECONOMY"
   | "CREATOR_CODE"
-  | "GAMEPAD";
+  | "GAMEPAD"
+  // the full panel (telemetry/gameSignals.ts)
+  | "MILESTONE"
+  | "LOADOUT"
+  | "DIRECTOR"
+  | "FEATURE"
+  | "DUEL"
+  | "PASS"
+  | "COLOSSUS"
+  | "VIP"
+  | "STORE"
+  | "ERROR"
+  | "PERF"
+  | "GEO";
 
 export interface TelemetryEvent {
   id: string;
@@ -64,6 +78,7 @@ const ECONOMY_TYPES = new Set<string>([
   "GEM_SHARDS_EARNED",
   "COSMETIC_PURCHASED",
   "INVENTORY_EXPANSION_PURCHASED",
+  "AUCTION_LISTED",
   "AUCTION_SETTLED_SOLD",
   "GEMS_TRADED",
   "CREATOR_SALE",
@@ -106,8 +121,11 @@ function writeQueue(q: TelemetryEvent[]): void {
   }
 }
 
+/** This page load's visit — every event carries it (props.s), so the panel can measure each visit's length. */
+export const SESSION_ID = uid().slice(0, 12);
+
 export function track(kind: TelemetryKind, props: TelemetryEvent["props"] = {}, now = Date.now()): TelemetryEvent {
-  const ev: TelemetryEvent = { id: uid(), at: now, kind, anonId: getAnonId(), props };
+  const ev: TelemetryEvent = { id: uid(), at: now, kind, anonId: getAnonId(), props: { ...props, s: SESSION_ID } };
   const q = readQueue();
   q.push(ev);
   writeQueue(q);
@@ -233,6 +251,9 @@ export function startTelemetry(): () => void {
   window.addEventListener("touchstart", onTouch, { passive: true, once: true });
   window.addEventListener("gamepadconnected", onPad);
 
+  // everything else the full panel counts (modes, store, errors, performance, location…)
+  const offSignals = startGameSignals(device);
+
   // send what's queued when the server is on
   const flushTimer = CLOUD_ENABLED ? window.setInterval(() => void flushTelemetry(), FLUSH_EVERY_MS) : 0;
   const onHide = () => {
@@ -245,6 +266,7 @@ export function startTelemetry(): () => void {
     if (flushTimer) window.clearInterval(flushTimer);
     offSave();
     offLedger();
+    offSignals();
     window.removeEventListener("touchstart", onTouch);
     window.removeEventListener("gamepadconnected", onPad);
     document.removeEventListener("visibilitychange", onHide);
@@ -255,6 +277,16 @@ export function startTelemetry(): () => void {
 /** Records a screen being opened (the panel shows which pages people use). */
 export function trackView(view: string): void {
   track("VIEW", { view });
+  currentView = view;
+  if (view === "GAME") onEnterGame();
+}
+
+/** The screen open right now (the frame-rate sampler only measures the battle). */
+export let currentView = "HOME";
+let onEnterGame: () => void = () => {};
+/** gameSignals.ts plugs in what happens when a battle opens (first-run milestone, loadout snapshot). */
+export function setEnterGameHook(fn: () => void): void {
+  onEnterGame = fn;
 }
 
 let flushing = false;

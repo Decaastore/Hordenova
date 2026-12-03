@@ -1,4 +1,5 @@
 import { SKIN_MANA_GAIN_BONUS } from "@/config/towerMana";
+import { trackStore } from "@/telemetry/gameSignals";
 import { PageAmbience } from "@/ui/AmbientEmbers";
 import { CASTLE_SKINS } from "@/config/castleSkins";
 import { CastleSkinPreview } from "@/ui/CastleSkinPreview";
@@ -61,6 +62,7 @@ export function StoreScreen({ onNavigate, onPlay }: StoreScreenProps) {
   };
 
   const onBuyPack = (packId: string) => {
+    trackStore(packId, "PACK", false, "CHECKOUT_STARTED");
     const result = requestGemPackPurchase(packId);
     if (result.reason === "UNDER_AGE") setNotice(t("store.underAge", { age: PURCHASE_MIN_AGE }));
     else if (result.reason === "AGE_VERIFICATION_REQUIRED") setNotice(t("store.verifyAtFirstPurchase", { age: PURCHASE_MIN_AGE }));
@@ -69,6 +71,7 @@ export function StoreScreen({ onNavigate, onPlay }: StoreScreenProps) {
 
   const onBuySkin = (skin: TowerSkinDefinition, currency: GemCurrency) => {
     const result = buyTowerSkin(skin.id, currency);
+    trackStore(skin.id, `SKIN_${currency}`, result.ok, result.ok ? null : result.reason);
     if (result.ok) {
       setSave(result.save);
       setNotice(t("store.skinBought", { name: t(`towerSkins.${skin.id}.name` as TranslationKey) }));
@@ -102,6 +105,7 @@ export function StoreScreen({ onNavigate, onPlay }: StoreScreenProps) {
 
   const onBuyDaily = (offerId: string, currency: GemCurrency) => {
     const result = buyDailyOffer(offerId, currency);
+    trackStore(offerId, `DAILY_${currency}`, result.ok, result.ok ? null : result.reason);
     if (result.ok) {
       setSave(result.save);
       setNotice(t("store.dailyBought"));
@@ -110,6 +114,7 @@ export function StoreScreen({ onNavigate, onPlay }: StoreScreenProps) {
 
   const onBuyVipWithGems = () => {
     const result = buyVipWithGems();
+    trackStore("VIP", "VIP_GEMS", result.ok, result.ok ? null : result.reason);
     if (result.ok) {
       setSave(result.save);
       setNotice(t("store.vipGemsBought"));
@@ -126,6 +131,7 @@ export function StoreScreen({ onNavigate, onPlay }: StoreScreenProps) {
 
   const onEvolve = (skin: TowerSkinDefinition, currency: GemCurrency) => {
     const result = buySkinEvolution(skin.id, currency);
+    trackStore(`${skin.id}:EVOLUTION`, `EVOLUTION_${currency}`, result.ok, result.ok ? null : result.reason);
     if (result.ok) {
       setSave(result.save);
       setNotice(t("store.evolved", { name: t(`towerSkins.${skin.id}.name` as TranslationKey) }));
@@ -134,6 +140,7 @@ export function StoreScreen({ onNavigate, onPlay }: StoreScreenProps) {
 
   const onBuyCastle = (id: string, currency: GemCurrency) => {
     const result = buyCastleSkin(id, currency);
+    trackStore(id, `CASTLE_${currency}`, result.ok, result.ok ? null : result.reason);
     if (result.ok) {
       setSave(result.save);
       setNotice(t("store.castleBought", { name: t(`castleSkins.${id}.name` as TranslationKey) }));
@@ -151,12 +158,12 @@ export function StoreScreen({ onNavigate, onPlay }: StoreScreenProps) {
 
   const pay = (price: { free: number; purchased: number }, onPay: (c: GemCurrency) => void) => (
     <div className="st-pricepair">
-      <button className="st-pay" disabled={save.freeGems < price.free} onClick={() => onPay("FREE")} title={t("store.payFree")}>
+      <button className="st-pay" aria-disabled={save.freeGems < price.free} onClick={() => onPay("FREE")} title={t("store.payFree")}>
         <StoreGem tone="FREE" size={16} />
         <b>{num.format(price.free)}</b>
         <span>{t("store.payFree")}</span>
       </button>
-      <button className="st-pay is-gem" disabled={save.purchasedGems < price.purchased} onClick={() => onPay("PURCHASED")} title={t("store.payPurchased")}>
+      <button className="st-pay is-gem" aria-disabled={save.purchasedGems < price.purchased} onClick={() => onPay("PURCHASED")} title={t("store.payPurchased")}>
         <StoreGem tone="PURCHASED" size={16} />
         <b>{num.format(price.purchased)}</b>
         <span>{t("store.payPurchased")}</span>
@@ -686,10 +693,10 @@ const STORE_CSS = `
 .st-pay span { font-size: 10.5px; font-weight: 600; color: var(--ash); line-height: 1.1; }
 .st-pay.is-gem { background: linear-gradient(180deg, rgba(120,190,255,0.12), rgba(0,0,0,0.25)); border-color: rgba(92,192,255,0.45); }
 .st-pay.is-gem b { color: #a8dcff; }
-.st-pay:hover:not(:disabled) { transform: translateY(-1px); border-color: #ffd98a; box-shadow: 0 0 14px rgba(242,181,60,0.25); }
-.st-pay.is-gem:hover:not(:disabled) { border-color: #a8dcff; box-shadow: 0 0 14px rgba(92,192,255,0.3); }
-.st-pay:active:not(:disabled) { transform: scale(0.97); }
-.st-pay:disabled { cursor: default; opacity: 0.42; filter: saturate(0.5); }
+.st-pay:hover:not([aria-disabled="true"]) { transform: translateY(-1px); border-color: #ffd98a; box-shadow: 0 0 14px rgba(242,181,60,0.25); }
+.st-pay.is-gem:hover:not([aria-disabled="true"]) { border-color: #a8dcff; box-shadow: 0 0 14px rgba(92,192,255,0.3); }
+.st-pay:active:not([aria-disabled="true"]) { transform: scale(0.97); }
+.st-pay[aria-disabled="true"] { cursor: default; opacity: 0.42; filter: saturate(0.5); }
 
 /* featured: starter + VIP */
 .st-featured { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }

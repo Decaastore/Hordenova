@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { PAGE_CSS } from "@/ui/pageChrome";
 import { CLOUD_ENABLED, getCloudClient, getCloudUser, subscribeCloud, getCloudState } from "@/net/cloud";
-import { devicePreview, moneySummary, WAVE_BUCKETS, type Dashboard, type DailyRow } from "@/admin/dashboardData";
+import { computeAlerts, devicePreview, moneySummary, toCsv, WAVE_BUCKETS, type DailyRow, type FullDashboard } from "@/admin/dashboardData";
 import { flushTelemetry } from "@/telemetry/gameTelemetry";
 
 /**
@@ -28,6 +28,22 @@ const dayLabel = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 const DEVICE_NAMES: Record<string, string> = { DESKTOP: "Computador", PHONE: "Celular", TABLET: "Tablet", "?": "Não informado" };
 const SOURCE_NAMES: Record<string, string> = { direct: "Direto (digitou o site)", creator: "Link de criador" };
+const TOWER_NAMES: Record<string, string> = { IRONWOOD: "Ironwood (flecha)", INFERNO: "Inferno (fogo)", FROSTBORN: "Frostborn (gelo)", STORMCALLER: "Stormcaller (energia)" };
+const FEATURE_NAMES: Record<string, string> = {
+  INVENTORY: "Inventário", MISSIONS: "Missões", CITY: "Cidade", RIFT: "Fenda (abrir)", RIFT_CLEARED: "Fenda vencida", TALENTS: "Talentos", BESTIARY: "Bestiário",
+  GARRISON: "Guarnição", ETERNAL_MERCHANT: "Mercador do Eterno", EXPEDITIONS: "Expedições", FORGE: "Forja",
+};
+const LEAGUE_NAMES: Record<string, string> = { BRONZE: "Bronze", SILVER: "Prata", GOLD: "Ouro", PLATINUM: "Platina", DIAMOND: "Diamante", MASTER: "Mestre", LEGEND: "Lenda" };
+const STORE_KIND_NAMES: Record<string, string> = { SKIN: "Skin de torre", DAILY: "Oferta do dia", VIP: "VIP", EVOLUTION: "Evolução de skin", CASTLE: "Skin de castelo", PACK: "Pacote (dinheiro)" };
+const ERROR_TYPE_NAMES: Record<string, string> = { error: "Erro de script", promise: "Erro em segundo plano", webgl_lost: "3D perdido" };
+function countryName(code: string): string {
+  if (code === "?") return "Não informado";
+  try {
+    return new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
 const VIEW_NAMES: Record<string, string> = {
   HOME: "Home", SEASON: "Season", PASS: "Passe", RANKING: "Ranking", WIKI: "Wiki", NOVIDADES: "Novidades", MARKETPLACE: "Marketplace",
   STORE: "Loja", ACCOUNT: "Conta", SUPPORT: "Suporte", BOSSES: "Bosses", FAQ: "FAQ", CREATORS: "Criadores", GAME: "Partida", DUEL: "Duelo", COLOSSUS: "Chefe Global", ADMIN: "Painel",
@@ -35,7 +51,7 @@ const VIEW_NAMES: Record<string, string> = {
 
 export function AdminScreen({ onExit, onOpenAccount }: AdminScreenProps) {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
-  const [data, setData] = useState<Dashboard | null>(null);
+  const [data, setData] = useState<FullDashboard | null>(null);
   const [status, setStatus] = useState<Status>("LOADING");
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -65,7 +81,7 @@ export function AdminScreen({ onExit, onOpenAccount }: AdminScreenProps) {
       }
       return;
     }
-    setData(d as Dashboard);
+    setData(d as FullDashboard);
     setStatus("LIVE");
     setError(null);
     setUpdatedAt(new Date());
@@ -151,12 +167,33 @@ function Gate({ children }: { children: ReactNode }) {
   return <div className="adm-gate">{children}</div>;
 }
 
-function DashboardView({ d, live, onChanged }: { d: Dashboard; live: boolean; onChanged: () => void }) {
+function DashboardView({ d, live, onChanged }: { d: FullDashboard; live: boolean; onChanged: () => void }) {
   const m = useMemo(() => moneySummary(d), [d]);
+  const alerts = useMemo(() => computeAlerts(d), [d]);
   const r = d.revenue;
   const p = d.players;
+  const f = d.funnel;
+  const funnelSteps: [string, number][] = [
+    ["Chegaram ao site", f.arrived],
+    ["Começaram a 1ª partida", f.firstRun],
+    ["Terminaram o tutorial", f.tutorial],
+    ["Chegaram à onda 10", f.wave10],
+    ["Criaram conta", f.account],
+    ["Fizeram a 1ª compra", f.purchase],
+  ];
   return (
     <>
+      <section className="adm-alerts" aria-label="Alertas" data-testid="admin-alerts">
+        {alerts.length === 0 ? (
+          <p className="adm-alert is-calm">Nenhum alerta: nada fora do normal{live ? "" : " (com poucos dados, os alertas quase nunca disparam)"}.</p>
+        ) : (
+          alerts.map((a, i) => (
+            <p key={i} className={`adm-alert is-${a.level.toLowerCase()}`}>
+              <strong>{a.level === "BAD" ? "Atenção" : a.level === "WARN" ? "De olho" : "Boa notícia"}:</strong> {a.text}
+            </p>
+          ))
+        )}
+      </section>
       <Section title="Dinheiro" lead={live ? "O que entrou com as compras, e o que sobra depois das taxas, da parte dos criadores e da divulgação." : "Fica zerado até as compras com dinheiro abrirem (elas dependem do servidor)."}>
         <Tiles>
           <Tile label="Entrou hoje" value={brl(r.todayCents)} big />
@@ -182,7 +219,7 @@ function DashboardView({ d, live, onChanged }: { d: Dashboard; live: boolean; on
           </dl>
           <p className="adm-fine">Antes dos impostos. A parte dos criadores segue o nível do mês de cada um (5%, 10% ou 15%).</p>
         </div>
-        <BarChart title="Entrou por dia" rows={d.daily} value={(x) => x.cents / 100} format={(v) => brl(v * 100)} />
+        <BarChart title="Entrou por dia" items={daily(d.daily, (x) => x.cents / 100)} format={(v) => brl(v * 100)} />
         <Table
           caption="Vendas por pacote"
           head={["Pacote", "Compras", "Valor"]}
@@ -205,8 +242,8 @@ function DashboardView({ d, live, onChanged }: { d: Dashboard; live: boolean; on
           <Tile label="Contas criadas" value={num(p.accounts)} />
           <Tile label="Horas jogadas" value={num(p.minutesPeriod / 60)} hint={`${num(p.active30 ? p.minutesPeriod / Math.max(1, p.active30) : 0)} min por jogador`} />
         </Tiles>
-        <BarChart title="Jogadores ativos por dia" rows={d.daily} value={(x) => x.active} format={num} />
-        <BarChart title="Jogadores novos por dia" rows={d.daily} value={(x) => x.new} format={num} />
+        <BarChart title="Jogadores ativos por dia" items={daily(d.daily, (x) => x.active)} format={num} />
+        <BarChart title="Jogadores novos por dia" items={daily(d.daily, (x) => x.new)} format={num} />
         <div className="adm-ret">
           <h3>Quantos voltam</h3>
           <p className="adm-fine">De quem chegou nos últimos {d.days} dias ({num(d.retention.cohort)} jogadores).</p>
@@ -286,17 +323,135 @@ function DashboardView({ d, live, onChanged }: { d: Dashboard; live: boolean; on
         />
       </Section>
 
+      <Section title="Funil de entrada" lead={`De quem chegou nos últimos ${d.days} dias, quantos deram cada passo. A maior queda entre dois passos é onde você perde mais gente.`}>
+        <ol className="adm-funnel" data-testid="admin-funnel">
+          {funnelSteps.map(([label, n], i) => {
+            const prevN = i === 0 ? n : funnelSteps[i - 1]![1];
+            return (
+              <li key={label}>
+                <span className="adm-f-bar" style={{ width: `${f.arrived ? Math.max(2, (n / f.arrived) * 100) : 0}%` }} aria-hidden="true" />
+                <span className="adm-f-label">{label}</span>
+                <span className="adm-f-n">
+                  {num(n)} <em>{pct(n, f.arrived)}</em>
+                </span>
+                {i > 0 && prevN > 0 && <span className="adm-f-drop">{n < prevN ? `− ${pct(prevN - n, prevN)} saíram aqui` : ""}</span>}
+              </li>
+            );
+          })}
+        </ol>
+        <p className="adm-fine">A 1ª compra só é contada com as compras com dinheiro abertas.</p>
+      </Section>
+
+      <Section title="Visitas e horários" lead="Cada vez que alguém abre o site é uma visita. Os horários seguem Brasília.">
+        <Tiles>
+          <Tile label="Visitas no período" value={num(d.sessions.count)} />
+          <Tile label="Duração média" value={`${String(d.sessions.avgMinutes).replace(".", ",")} min`} hint={`metade fica até ${String(d.sessions.medianMinutes).replace(".", ",")} min`} />
+          <Tile label="Visitas por jogador por dia" value={String(d.sessions.perPlayerDay).replace(".", ",")} />
+        </Tiles>
+        <BarChart title="Horário em que as visitas começam" items={d.hours.map((v, h) => ({ key: `h${h}`, label: `${h}h`, value: v }))} format={num} labelEvery={2} />
+        <Meters title="Dia da semana" data={["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"].map((w, i) => [w, d.weekdays[i] ?? 0])} keepOrder />
+      </Section>
+
+      <Section title="Torres, skins e Diretor da Horda" lead="Com que defesa as partidas começam, que skins aparecem em campo e em que nível de Investida os jogadores estão.">
+        <div className="adm-grid2">
+          <Meters title="Torres em campo" data={Object.entries(d.towers).map(([k, v]) => [TOWER_NAMES[k] ?? k, v])} />
+          <Meters title="Nível da Investida (último de cada jogador)" data={[0, 1, 2, 3].map((l) => [l === 0 ? "Sem Investida" : `Nível ${l}`, d.director.levels[String(l)] ?? 0])} keepOrder />
+        </div>
+        <Tiles>
+          <Tile label="Nível médio das torres" value={String(d.avgTowerLevel).replace(".", ",")} />
+          <Tile label="Investida subiu" value={num(d.director.ups)} hint="vezes no período" />
+          <Tile label="Investida desceu" value={num(d.director.downs)} hint="vezes no período" />
+        </Tiles>
+        <div className="adm-grid2">
+          <Table caption="Skins de torre mais usadas" head={["Skin", "Jogadores"]} rows={d.skins.map((x) => [x.skin, num(x.n)])} empty="Nenhuma skin em campo no período." />
+          <Meters title="Skins de castelo" data={Object.entries(d.castleSkins)} />
+        </div>
+      </Section>
+
+      <Section title="Recursos e modos" lead="O que os jogadores abrem dentro da partida, e quanto cada modo é jogado.">
+        <Table caption="Recursos da partida" head={["Recurso", "Vezes", "Jogadores"]} rows={d.features.map((x) => [FEATURE_NAMES[x.feature] ?? x.feature, num(x.times), num(x.players)])} empty="Nenhum recurso aberto no período." />
+        <Tiles>
+          <Tile label="Partidas de Duelo" value={num(d.duel.matches)} hint={`${pct(d.duel.wins, d.duel.matches)} vitórias · ${num(d.duel.players)} jogadores`} />
+          <Tile label="Jogaram o Passe" value={num(d.pass.players)} />
+          <Tile label="Tentativas no Chefe Global" value={num(d.colossus.attempts)} hint={`${num(d.colossus.players)} jogadores`} />
+          <Tile label="VIPs iniciados" value={num(d.vip.starts)} hint={`${num(d.vip.players)} jogadores`} />
+        </Tiles>
+        <div className="adm-grid2">
+          <Meters title="Liga no Duelo (última de cada jogador)" data={Object.entries(d.duel.leagues).map(([k, v]) => [LEAGUE_NAMES[k] ?? k, v])} />
+          <Meters title="Nível no Passe" data={["1-9", "10-19", "20-29", "30-39", "40+"].map((b) => [`Níveis ${b}`, d.pass.levels[b] ?? 0])} keepOrder />
+        </div>
+      </Section>
+
+      <Section title="Loja e Marketplace" lead="Na Loja, cada clique em comprar conta como tentativa. Muita tentativa sem gema suficiente mostra o que as pessoas querem e não conseguem pagar.">
+        <Table
+          caption="Loja: tentativas x compras"
+          head={["Item", "Tipo", "Tentativas", "Compraram", "Conversão", "Faltou gema", "Jogadores"]}
+          rows={d.store.map((x) => [x.item, STORE_KIND_NAMES[x.kind.split("_")[0]!] ?? x.kind, num(x.tries), num(x.bought), pct(x.bought, x.tries), num(x.noGems), num(x.players)])}
+          empty="Ninguém tentou comprar na Loja no período."
+        />
+        <Tiles>
+          <Tile label="Itens anunciados no Marketplace" value={num(d.market.listed)} />
+          <Tile label="Itens vendidos" value={num(d.market.sold)} />
+        </Tiles>
+        <Table caption="Marketplace: preço por item" head={["Item", "Vendas", "Preço médio (gemas)", "Maior preço"]} rows={d.market.byItem.map((x) => [x.item, num(x.sold), num(x.avgPrice), num(x.maxPrice)])} empty="Nenhuma venda no Marketplace no período." />
+      </Section>
+
+      <Section title="Retorno por canal" lead="Quanto, em média, cada jogador de cada origem gastou nos primeiros 7, 30 e 90 dias, e quanto você lançou de divulgação para aquela origem. Se o gasto por jogador em 90 dias passa o custo por jogador, o canal se paga.">
+        <Table
+          caption="Retorno por origem (jogadores dos últimos 6 meses)"
+          head={["Origem", "Jogadores", "Gasto por jogador em 7 dias", "em 30 dias", "em 90 dias", "Divulgação lançada", "Custo por jogador", "Se pagou?"]}
+          rows={d.ltv.map((x) => {
+            const per90 = x.players ? x.d90Cents / x.players : 0;
+            const cost = x.players && x.spentCents ? x.spentCents / x.players : 0;
+            return [
+              SOURCE_NAMES[x.source] ?? x.source,
+              num(x.players),
+              brl(x.players ? x.d7Cents / x.players : 0),
+              brl(x.players ? x.d30Cents / x.players : 0),
+              brl(per90),
+              brl(x.spentCents),
+              cost ? brl(cost) : "—",
+              cost ? (per90 >= cost ? "Sim" : "Ainda não") : "—",
+            ];
+          })}
+          empty={live ? "Ainda não há jogadores com origem registrada." : "Aparece quando o servidor ligar e as compras abrirem."}
+        />
+      </Section>
+
+      <Section title="Erros e desempenho" lead="Erros que aconteceram no navegador dos jogadores, o tempo para o site abrir e a fluidez da partida (quadros por segundo; abaixo de 30 já parece travado).">
+        <Tiles>
+          <Tile label="Erros no período" value={num(d.errors.total)} />
+          <Tile label="Jogadores com erro" value={num(d.errors.players)} />
+          <Tile label="Erros a cada 100 visitas" value={d.errors.perHundredVisits === null ? "—" : String(d.errors.perHundredVisits).replace(".", ",")} />
+        </Tiles>
+        <Table caption="Erros mais comuns" head={["Tipo", "Mensagem", "Vezes", "Jogadores", "Aparelhos"]} rows={d.errors.top.map((x) => [ERROR_TYPE_NAMES[x.type] ?? x.type, x.message, num(x.n), num(x.players), x.devices.split(",").map((k) => DEVICE_NAMES[k] ?? k).join(", ")])} empty="Nenhum erro no período." />
+        <Table
+          caption="Desempenho por aparelho"
+          head={["Aparelho", "Tempo para abrir (mediana)", "Quadros por segundo (mediana)", "Medições abaixo de 30"]}
+          rows={d.perf.map((x) => [DEVICE_NAMES[x.device] ?? x.device, x.loadMs === null ? "—" : `${(x.loadMs / 1000).toFixed(1).replace(".", ",")} s`, x.fps === null ? "—" : num(x.fps), x.lowFpsShare === null ? "—" : `${x.lowFpsShare}%`])}
+          empty="Sem medições no período."
+        />
+      </Section>
+
+      <Section title="Onde estão" lead="País e estado de quem jogou no período, pelo próprio servidor do site (sem guardar o endereço de ninguém).">
+        <div className="adm-grid2">
+          <Meters title="País" data={Object.entries(d.countries).map(([k, v]) => [countryName(k), v])} />
+          <Meters title="Estado (Brasil)" data={Object.entries(d.regions).map(([k, v]) => [k === "?" ? "Não informado" : k, v])} />
+        </div>
+      </Section>
+
       <MarketingSection d={d} live={live} costPerPlayer={m.costPerPlayerCents} onChanged={onChanged} />
     </>
   );
 }
 
-function MarketingSection({ d, live, costPerPlayer, onChanged }: { d: Dashboard; live: boolean; costPerPlayer: number | null; onChanged: () => void }) {
+function MarketingSection({ d, live, costPerPlayer, onChanged }: { d: FullDashboard; live: boolean; costPerPlayer: number | null; onChanged: () => void }) {
   const thisMonth = new Date().toISOString().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
   const [channel, setChannel] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [source, setSource] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
 
   const add = async (e: FormEvent) => {
@@ -308,13 +463,14 @@ function MarketingSection({ d, live, costPerPlayer, onChanged }: { d: Dashboard;
     }
     const sb = await getCloudClient();
     if (!sb) return;
-    const { error } = await sb.from("marketing_spend").insert({ month: `${month}-01`, channel: channel.trim().slice(0, 40), amount_cents: cents, note: note.trim() || null });
+    const { error } = await sb.from("marketing_spend").insert({ month: `${month}-01`, channel: channel.trim().slice(0, 40), amount_cents: cents, source: source.trim().toLowerCase().slice(0, 40) || null, note: note.trim() || null });
     if (error) setMsg(`Não deu para salvar: ${error.message}`);
     else {
       setMsg("Lançado.");
       setChannel("");
       setAmount("");
       setNote("");
+      setSource("");
       onChanged();
     }
   };
@@ -326,7 +482,7 @@ function MarketingSection({ d, live, costPerPlayer, onChanged }: { d: Dashboard;
   };
 
   return (
-    <Section title="Divulgação" lead="Lance aqui quanto gastou em anúncios, lives pagas e outros canais. O painel desconta da conta do mês e mostra quanto custou cada jogador novo.">
+    <Section title="Divulgação" lead="Lance aqui quanto gastou em anúncios, lives pagas e outros canais. O painel desconta da conta do mês e mostra quanto custou cada jogador novo. Use nos links da campanha o mesmo utm_source que você lançar aqui (ex.: hordenova.vercel.app/?utm_source=instagram) para ver o retorno por canal.">
       <Tiles>
         <Tile label="Gasto neste mês" value={brl(d.revenue.marketingMonthCents)} />
         <Tile label="Custo por jogador novo" value={costPerPlayer === null ? "—" : brl(costPerPlayer)} hint="neste mês" />
@@ -345,6 +501,10 @@ function MarketingSection({ d, live, costPerPlayer, onChanged }: { d: Dashboard;
             Valor (R$)
             <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="300,00" required />
           </label>
+          <label>
+            Origem (utm_source)
+            <input value={source} onChange={(e) => setSource(e.target.value)} maxLength={40} placeholder="instagram" />
+          </label>
           <label className="is-wide">
             Observação
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="opcional" />
@@ -359,10 +519,11 @@ function MarketingSection({ d, live, costPerPlayer, onChanged }: { d: Dashboard;
       )}
       <Table
         caption="Lançamentos dos últimos 12 meses"
-        head={["Mês", "Canal", "Valor", "Observação", ""]}
+        head={["Mês", "Canal", "Origem", "Valor", "Observação", ""]}
         rows={d.marketing.map((x) => [
           `${x.month.slice(5, 7)}/${x.month.slice(0, 4)}`,
           x.channel,
+          x.source ?? "—",
           brl(x.cents),
           x.note ?? "",
           <button key={x.id} className="adm-link" onClick={() => void remove(x.id)}>
@@ -400,9 +561,13 @@ function Tile({ label, value, hint, big }: { label: string; value: string; hint?
 }
 
 function Table({ caption, head, rows, empty }: { caption: string; head: string[]; rows: ReactNode[][]; empty: string }) {
+  const csvRows = rows.map((r) => r.filter((c) => typeof c === "string" || typeof c === "number") as (string | number)[]);
   return (
     <div className="adm-table">
-      <h3>{caption}</h3>
+      <div className="adm-table-head">
+        <h3>{caption}</h3>
+        <CsvButton name={caption} head={head.filter(Boolean)} rows={csvRows} />
+      </div>
       {rows.length === 0 ? (
         <p className="adm-empty">{empty}</p>
       ) : (
@@ -430,7 +595,10 @@ function Meters({ title, data, keepOrder }: { title: string; data: [string, numb
   const max = Math.max(1, ...rows.map(([, v]) => v));
   return (
     <div className="adm-meters">
-      <h3>{title}</h3>
+      <div className="adm-table-head">
+        <h3>{title}</h3>
+        <CsvButton name={title} head={["", title]} rows={rows.map(([k, v]) => [k, v])} />
+      </div>
       {total === 0 ? (
         <p className="adm-empty">Sem dados no período.</p>
       ) : (
@@ -452,41 +620,47 @@ function Meters({ title, data, keepOrder }: { title: string; data: [string, numb
   );
 }
 
-/** Daily bars, one measure per chart (never two scales), with a hover readout and a table view. */
-function BarChart({ title, rows, value, format }: { title: string; rows: DailyRow[]; value: (r: DailyRow) => number; format: (v: number) => string }) {
+interface BarItem {
+  key: string;
+  label: string;
+  value: number;
+}
+
+const daily = (rows: DailyRow[], f: (r: DailyRow) => number): BarItem[] => rows.map((r) => ({ key: r.day, label: dayLabel(r.day), value: f(r) }));
+
+/** Bars, one measure per chart (never two scales), with a hover readout, a table view and a spreadsheet download. */
+function BarChart({ title, items, format, labelEvery: every }: { title: string; items: BarItem[]; format: (v: number) => string; labelEvery?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
   const W = 960;
   const H = 200;
   const padL = 8;
   const padB = 22;
-  const vals = rows.map(value);
+  const vals = items.map((x) => x.value);
   const max = Math.max(1, ...vals);
-  const step = (W - padL * 2) / Math.max(1, rows.length);
+  const step = (W - padL * 2) / Math.max(1, items.length);
   const bw = Math.max(2, step - 2);
-  const labelEvery = Math.ceil(rows.length / 10);
+  const labelEvery = every ?? Math.ceil(items.length / 10);
   const total = vals.reduce((a, b) => a + b, 0);
-  const h = hover !== null ? rows[hover] : null;
+  const h = hover !== null ? items[hover] : null;
   return (
     <figure className="adm-chart">
       <figcaption>
         <h3>{title}</h3>
         <span className="adm-chart-read" aria-live="polite">
-          {h ? `${dayLabel(h.day)}: ${format(value(h))}` : `Total no período: ${format(total)} · maior dia: ${format(Math.max(0, ...vals))}`}
+          {h ? `${h.label}: ${format(h.value)}` : `Total: ${format(total)} · maior: ${format(Math.max(0, ...vals))}`}
         </span>
         <button className="adm-link" onClick={() => setAsTable((v) => !v)}>
           {asTable ? "Ver gráfico" : "Ver tabela"}
         </button>
+        <CsvButton name={title} head={["", title]} rows={items.map((x) => [x.label, x.value])} />
       </figcaption>
       {asTable ? (
         <div className="adm-table-scroll">
           <table>
-            <thead>
-              <tr><th>Dia</th><th>{title}</th></tr>
-            </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.day}><td>{dayLabel(r.day)}</td><td>{format(value(r))}</td></tr>
+              {items.map((x) => (
+                <tr key={x.key}><td>{x.label}</td><td>{format(x.value)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -497,17 +671,17 @@ function BarChart({ title, rows, value, format }: { title: string; rows: DailyRo
             <line key={f} x1={padL} x2={W - padL} y1={(H - padB) * (1 - f)} y2={(H - padB) * (1 - f)} className="adm-grid" />
           ))}
           <line x1={padL} x2={W - padL} y1={H - padB} y2={H - padB} className="adm-axis" />
-          {rows.map((r, i) => {
-            const v = vals[i]!;
+          {items.map((it, i) => {
+            const v = it.value;
             const bh = v > 0 ? Math.max(2, (v / max) * (H - padB - 8)) : 0;
             const x = padL + i * step + 1;
             return (
-              <g key={r.day} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={-1}>
+              <g key={it.key} onMouseEnter={() => setHover(i)}>
                 <rect x={x - 1} y={0} width={step} height={H - padB} fill="transparent" />
                 {bh > 0 && <path d={roundTop(x, H - padB - bh, bw, bh)} className={`adm-bar${hover === i ? " is-hover" : ""}`} />}
                 {i % labelEvery === 0 && (
                   <text x={x + bw / 2} y={H - 6} textAnchor="middle" className="adm-tick">
-                    {dayLabel(r.day)}
+                    {it.label}
                   </text>
                 )}
               </g>
@@ -516,6 +690,24 @@ function BarChart({ title, rows, value, format }: { title: string; rows: DailyRo
         </svg>
       )}
     </figure>
+  );
+}
+
+/** "Baixar planilha": the table as a CSV file that opens in Excel or Google Sheets. */
+function CsvButton({ name, head, rows }: { name: string; head: string[]; rows: (string | number | null | undefined)[][] }) {
+  const download = () => {
+    const blob = new Blob([toCsv(head, rows)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hordenova-${name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <button className="adm-link" onClick={download} disabled={rows.length === 0}>
+      Baixar planilha
+    </button>
   );
 }
 
@@ -583,7 +775,23 @@ const ADMIN_CSS = `
 .adm-m-track span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--adm-mark); }
 .adm-m-val { font-variant-numeric: tabular-nums; } .adm-m-val em { font-style: normal; color: var(--ash); margin-left: 4px; }
 .adm-ret { display: grid; gap: 4px; }
-.adm-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: end; padding: 14px 16px; border-radius: 12px; background: var(--adm-surface); border: 1px solid var(--line-soft); }
+.adm-table-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.adm-table-head h3 { margin: 0; }
+.adm-link:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
+.adm-alerts { display: grid; gap: 8px; padding-top: 6px; }
+.adm-alert { margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5; color: #efe5d2; border: 1px solid var(--line); background: var(--adm-surface); }
+.adm-alert.is-bad { border-color: rgba(255,120,100,0.6); background: rgba(120,30,20,0.35); }
+.adm-alert.is-warn { border-color: rgba(232,176,75,0.6); background: rgba(120,80,20,0.3); }
+.adm-alert.is-good { border-color: rgba(120,200,120,0.55); background: rgba(30,90,40,0.3); }
+.adm-alert.is-calm { color: var(--ash); }
+.adm-funnel { list-style: none; margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--adm-surface); border: 1px solid var(--line-soft); display: grid; gap: 8px; }
+.adm-funnel li { position: relative; display: grid; grid-template-columns: minmax(180px, 260px) 120px 1fr; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 8px; overflow: hidden; font-size: 14px; color: #efe5d2; }
+.adm-f-bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(201,143,44,0.22); border-right: 2px solid var(--adm-mark); border-radius: 0 4px 4px 0; }
+.adm-f-label, .adm-f-n, .adm-f-drop { position: relative; }
+.adm-f-n { font-variant-numeric: tabular-nums; font-weight: 600; } .adm-f-n em { font-style: normal; color: var(--ash); font-weight: 400; margin-left: 4px; }
+.adm-f-drop { font-size: 12.5px; color: #ffb3a6; }
+@media (max-width: 700px) { .adm-funnel li { grid-template-columns: 1fr auto; } .adm-f-drop { grid-column: 1 / -1; } }
+.adm-form { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 10px; align-items: end; padding: 14px 16px; border-radius: 12px; background: var(--adm-surface); border: 1px solid var(--line-soft); }
 .adm-form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ash); }
 .adm-form input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,0.35); color: var(--bone); font: inherit; font-size: 14px; }
 .adm-form .adm-fine { grid-column: 1 / -1; }

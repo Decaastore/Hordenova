@@ -1,4 +1,5 @@
 import { BLESSING_WAVES, ELEMENT_OF_TOWER, type WaveElement } from "@/config/waveElements";
+import { trackFeature, trackMilestone } from "@/telemetry/gameSignals";
 import { BlessingCard } from "@/ui/BlessingCard";
 import { getFusionCost, getFusionGemPrice } from "@/config/towerFusion";
 import { ExpeditionPanel } from "@/ui/ExpeditionPanel";
@@ -319,6 +320,20 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
 
   // ---- FIRST-RUN TUTORIAL (tutorial/tutorialFlow.ts) ----
   const [tutorial, setTutorial] = useState<TutorialState>(FINISHED_STATE);
+  // ADMIN PANEL — the entry funnel's "tutorial finished" step, and which battle panels people open
+  const tutorialSeenOpen = useRef(false);
+  useEffect(() => {
+    if (tutorial.step !== "DONE") tutorialSeenOpen.current = true;
+    else if (tutorialSeenOpen.current) trackMilestone("TUTORIAL_DONE");
+  }, [tutorial.step]);
+  const openPanels = { INVENTORY: inventoryOpen, MISSIONS: missionsOpen, CITY: cityOpen, RIFT: riftOpen, TALENTS: talentsOpen, BESTIARY: bestiaryOpen, GARRISON: garrisonOpen, ETERNAL_MERCHANT: eternalOpen, EXPEDITIONS: expeditionsOpen === "trips", FORGE: expeditionsOpen === "forge" };
+  const panelKey = Object.entries(openPanels).filter(([, on]) => on).map(([k]) => k).join(",");
+  const lastPanels = useRef("");
+  useEffect(() => {
+    const before = new Set(lastPanels.current.split(",").filter(Boolean));
+    for (const k of panelKey.split(",").filter(Boolean)) if (!before.has(k)) trackFeature(k);
+    lastPanels.current = panelKey;
+  }, [panelKey]);
   const updateTutorial = useCallback((fn: (s: TutorialState) => TutorialState) => {
     setTutorial((prev) => {
       const next = fn(prev);
