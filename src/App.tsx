@@ -30,6 +30,7 @@ const BossesScreen = lazy(() => import("./screens/BossesScreen").then((m) => ({ 
 const FaqScreen = lazy(() => import("./screens/FaqScreen").then((m) => ({ default: m.FaqScreen })));
 const MarketplaceScreen = lazy(() => import("./screens/MarketplaceScreen").then((m) => ({ default: m.MarketplaceScreen })));
 const StoreScreen = lazy(() => import("./screens/StoreScreen").then((m) => ({ default: m.StoreScreen })));
+const CreatorsScreen = lazy(() => import("./screens/CreatorsScreen").then((m) => ({ default: m.CreatorsScreen })));
 const AdminScreen = lazy(() => import("./screens/AdminScreen").then((m) => ({ default: m.AdminScreen })));
 const PassScreen = lazy(() => import("./screens/PassScreen").then((m) => ({ default: m.PassScreen })));
 
@@ -93,6 +94,10 @@ export default function App() {
   // the admin panel's numbers: anonymous game events, queued here and sent once the online server is on
   useEffect(() => startTelemetry(), []);
   useEffect(() => trackView(view), [view]);
+  // a creator's link (?criador=CODE): an account that supports nobody yet starts supporting that creator
+  useEffect(() => {
+    void import("./engine/CreatorService").then((m) => m.captureCreatorLink());
+  }, []);
 
   useEffect(() => {
     const startMusic = () => {
@@ -171,6 +176,8 @@ export default function App() {
         <StoreScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
       ) : view === "PASS" ? (
         <PassScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
+      ) : view === "CREATORS" ? (
+        <CreatorsScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
       ) : view === "ADMIN" ? (
         <AdminScreen onExit={() => setView("HOME")} onOpenAccount={() => setView("ACCOUNT")} />
       ) : view === "MARKETPLACE" ? (
