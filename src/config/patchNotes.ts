@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v185",
+    dateIso: "2026-12-03",
+    category: "INTERFACE",
+    title: {
+      en: "A Tidier Season Page",
+      ptBR: "Página da Season mais organizada",
+    },
+    description: {
+      en: "The Season page now opens with the game modes, bigger and each in its own colour, and the end of the page was reorganised so everything lines up.",
+      ptBR: "A página da Season agora abre com os modos de jogo, maiores e cada um com a sua cor, e o final da página foi reorganizado para tudo ficar alinhado.",
+    },
+    highlights: [
+      {
+        en: "The game modes come right under the season header, two side by side, with a clear Play button in each mode's colour.",
+        ptBR: "Os modos de jogo vêm logo abaixo do topo da Season, dois lado a lado, com um botão Jogar bem visível na cor de cada modo.",
+      },
+      {
+        en: "Season prizes: the table on one side and the prize collection on show on the other, without listing the same prizes twice.",
+        ptBR: "Prêmios da Season: a tabela de um lado e a coleção de prêmio em destaque do outro, sem repetir a mesma lista duas vezes.",
+      },
+      {
+        en: "Your bosses, your placement and Prestige now sit in three matching cards, and the Season Pass notes are grouped in one box.",
+        ptBR: "Seus chefes, sua colocação e o Prestígio agora ficam em três cartões iguais, e os avisos do Passe da Season ficam juntos num só quadro.",
+      },
+    ],
+  },
+  {
     id: "v184",
     dateIso: "2026-12-02",
     category: "INTERFACE",

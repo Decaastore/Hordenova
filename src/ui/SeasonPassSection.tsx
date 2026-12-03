@@ -214,7 +214,10 @@ const PASS_CSS = `
 .sp-claim { margin-top: 2px; padding: 4px 12px; border-radius: 8px; cursor: pointer; font-size: 11.5px; font-weight: 800; border: 1px solid #fff0b8; color: #2b1906 !important; background: linear-gradient(180deg, #fff0b8, #e0a43a); box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
 .sp-claim:hover { filter: brightness(1.08); }
 .sp-done { font-size: 11px; color: var(--ok); font-weight: 700; }
-.sp-notes { margin-top: 14px; display: grid; gap: 2px; max-width: 760px; }
+.sp-notes { margin-top: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 32px; padding: 18px 22px; border-radius: 14px; border: 1px solid rgba(255,236,200,0.10); background: rgba(0,0,0,0.22); }
+.sp-notes .pg-note { position: relative; margin: 0; padding-left: 16px; max-width: none; }
+.sp-notes .pg-note::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 6px; height: 6px; transform: rotate(45deg); background: rgba(232,176,75,0.7); }
+@media (max-width: 760px) { .sp-notes { grid-template-columns: minmax(0, 1fr); } }
 .sp-supreme-note { color: #ffcf9a !important; }
 @media (prefers-reduced-motion: reduce) {
   .sp-xpbar-fill, .sp-xpbar-fill::after, .sp-col.is-next .sp-num b, .sp-cell.is-ready { animation: none !important; }

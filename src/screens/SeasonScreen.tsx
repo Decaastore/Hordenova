@@ -296,80 +296,86 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
 
           <SeasonPassSection />
 
-          <div className="pg-cols">
-            <section>
-              <h2 className="pg-h2">{t("season.rewardsTitle")}</h2>
-              <p className="pg-sub">{t("season.rewardsSub")}</p>
-              <div className="pg-table-wrap">
-                <table className="pg-table" data-testid="season-prize-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t("season.rankCol")}</th>
-                      <th scope="col">{t("season.rewardsCol")}</th>
-                      <th scope="col" className="is-num">
-                        {t("season.gemsCol")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {RANKED_PRIZES.SEASON.map((tier) => (
-                      <tr key={tier.from}>
-                        <th scope="row">{tier.from === tier.to ? t("ranked.place", { n: tier.from }) : t("ranked.placeRange", { a: tier.from, b: tier.to })}</th>
-                        <td style={{ whiteSpace: "normal" }}>{tierExtras("SEASON", tier, t, locale).map((l) => l.replace(/^\+ /, "")).join(" · ") || t("ranked.setNone")}</td>
-                        <td className="is-num">{tier.freeGems.toLocaleString(locale)}</td>
+          <section className="ss-rewards" aria-labelledby="ss-rewards-title">
+            <h2 className="pg-h2" id="ss-rewards-title">
+              {t("season.rewardsTitle")}
+            </h2>
+            <p className="pg-sub">{t("season.rewardsSub")}</p>
+            <div className="ss-rewards-grid">
+              <div className="ss-card ss-table-card">
+                <div className="pg-table-wrap">
+                  <table className="pg-table" data-testid="season-prize-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("season.rankCol")}</th>
+                        <th scope="col">{t("season.rewardsCol")}</th>
+                        <th scope="col" className="is-num">
+                          {t("season.gemsCol")}
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {RANKED_PRIZES.SEASON.map((tier) => (
+                        <tr key={tier.from}>
+                          <th scope="row">{tier.from === tier.to ? t("ranked.place", { n: tier.from }) : t("ranked.placeRange", { a: tier.from, b: tier.to })}</th>
+                          <td style={{ whiteSpace: "normal" }}>{tierExtras("SEASON", tier, t, locale).map((l) => l.replace(/^\+ /, "")).join(" · ") || t("ranked.setNone")}</td>
+                          <td className="is-num">{tier.freeGems.toLocaleString(locale)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="pg-note">{t("ranked.howNote", { gems: SEASON_PARTICIPATION_FREE_GEMS })}</p>
               </div>
-              <p className="pg-note">{t("ranked.howNote", { gems: SEASON_PARTICIPATION_FREE_GEMS })}</p>
-            </section>
+              <RankedPrizeCard board="SEASON" showcaseOnly />
+            </div>
+          </section>
 
-            <aside className="pg-aside">
-              <RankedPrizeCard board="SEASON" />
-              <div className="pg-block">
-                <h3>{t("season.bossesTitle")}</h3>
-                {bossRecords.length === 0 ? (
-                  <p>{t("season.bossesEmpty")}</p>
-                ) : (
-                  <ul style={{ margin: "10px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 6, fontSize: 14 }}>
-                    {bossRecords.map(([wave, assaults]) => (
-                      <li key={wave} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                        <span>{t(`bosses.${getMainBossForWave(Number(wave)).i18nKey}.name` as TranslationKey)} <span className="pg-muted">· {t("season.bossWave", { wave })}</span></span>
-                        <strong style={{ color: assaults === 1 ? "var(--gold-hi)" : "var(--bone)", whiteSpace: "nowrap" }}>{assaults === 1 ? t("season.bossFirst") : t("season.bossAssaults", { n: assaults })}</strong>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p>{t("season.bossesBody")}</p>
-              </div>
-              <div className="pg-block">
-                <h3>{t("season.standingTitle")}</h3>
-                <p>{t("season.standingBody")}</p>
-                <button className="pg-link" onClick={() => onNavigate("RANKING")}>
-                  {t("season.rankingCta")}
-                </button>
-              </div>
-              <div className="pg-block">
-                <h3>
-                  {t("season.prestigeTitle")}
-                  <span className="pg-pill" style={{ color: tier.color, borderColor: tier.color }}>
-                    {tierName}
-                  </span>
-                </h3>
-                <p>{t("prestige.levelPlain", { level: save.prestigeLevel })}</p>
-                <p>{goldBonus > 0 || shardBonus > 0 ? t("season.prestigeBonus", { gold: goldBonus, shards: shardBonus }) : t("season.prestigeNone")}</p>
-                <p>
-                  {canUnlockPrestige(save.bestWave)
-                    ? t("season.prestigeNext", { purchased: nextPrice.purchased.toLocaleString(locale), free: nextPrice.free.toLocaleString(locale) })
-                    : t("prestige.locked.requirement", { required: PRESTIGE_MIN_BEST_WAVE, bestWave: save.bestWave })}
-                </p>
-              </div>
-            </aside>
+          <div className="ss-notes">
+            <div className="ss-card">
+              <h3>{t("season.bossesTitle")}</h3>
+              {bossRecords.length === 0 ? (
+                <p>{t("season.bossesEmpty")}</p>
+              ) : (
+                <ul className="ss-boss-list">
+                  {bossRecords.map(([wave, assaults]) => (
+                    <li key={wave}>
+                      <span>
+                        {t(`bosses.${getMainBossForWave(Number(wave)).i18nKey}.name` as TranslationKey)} <span className="pg-muted">· {t("season.bossWave", { wave })}</span>
+                      </span>
+                      <strong className={assaults === 1 ? "is-first" : ""}>{assaults === 1 ? t("season.bossFirst") : t("season.bossAssaults", { n: assaults })}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="ss-fine">{t("season.bossesBody")}</p>
+            </div>
+            <div className="ss-card">
+              <h3>{t("season.standingTitle")}</h3>
+              <p>{t("season.standingBody")}</p>
+              <button className="ss-action" onClick={() => onNavigate("RANKING")}>
+                {t("season.rankingCta")}
+              </button>
+            </div>
+            <div className="ss-card">
+              <h3>
+                {t("season.prestigeTitle")}
+                <span className="pg-pill" style={{ color: tier.color, borderColor: tier.color }}>
+                  {tierName}
+                </span>
+              </h3>
+              <p className="ss-big">{t("prestige.levelPlain", { level: save.prestigeLevel })}</p>
+              <p>{goldBonus > 0 || shardBonus > 0 ? t("season.prestigeBonus", { gold: goldBonus, shards: shardBonus }) : t("season.prestigeNone")}</p>
+              <p className="ss-fine">
+                {canUnlockPrestige(save.bestWave)
+                  ? t("season.prestigeNext", { purchased: nextPrice.purchased.toLocaleString(locale), free: nextPrice.free.toLocaleString(locale) })
+                  : t("prestige.locked.requirement", { required: PRESTIGE_MIN_BEST_WAVE, bestWave: save.bestWave })}
+              </p>
+            </div>
           </div>
 
           {/* Tester-only full season reset, confirm-gated before any save write. */}
-          {SHOW_TESTING_TOOLS && <details className="pg-danger" style={{ marginBottom: 64 }}>
+          {SHOW_TESTING_TOOLS && <details className="pg-danger" style={{ marginBottom: 64, marginTop: 40 }}>
             <summary>{t("season.testingTitle")}</summary>
             <p>{t("season.testingReset.confirm")}</p>
             {confirmingReset ? (
@@ -414,6 +420,38 @@ const ETERNAL_CSS = `
 .sr-rule { display: grid; gap: 2px; margin: 6px 0 14px; padding: 8px 12px; border-left: 3px solid var(--gold-hi); background: rgba(0,0,0,0.3); border-radius: 0 8px 8px 0; max-width: 60ch; font-size: 14px; }
 .sr-rule strong { color: var(--gold-hi); }
 .sr-rule span { color: #d9cdb6; }
+
+/* the end of the Season page: prizes (table + the collection on show), then three equal notes */
+.ss-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: 14px; border: 1px solid rgba(255,236,200,0.12); background: #15100b; box-shadow: 0 14px 34px rgba(0,0,0,0.35); }
+.ss-card h3 { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: var(--display); font-weight: 600; font-size: 24px; line-height: 1.15; color: #fbefd6; }
+.ss-card p { margin: 0; font-size: 14.5px; line-height: 1.6; color: #d4c6ab; }
+.ss-card .ss-fine { font-size: 13px; color: var(--ash); }
+.ss-card .ss-big { font-family: var(--display); font-size: 22px; color: var(--gold-hi); }
+.ss-rewards { padding-top: 56px; }
+.ss-rewards .pg-sub { max-width: 72ch; }
+.ss-rewards-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin-top: 18px; }
+.ss-table-card { padding: 8px 24px 20px; }
+.ss-table-card .pg-table-wrap { border-top: 0; }
+.ss-table-card .pg-table tbody tr:last-child th, .ss-table-card .pg-table tbody tr:last-child td { border-bottom: 0; }
+.ss-table-card .pg-note { margin: 4px 0 0; max-width: none; padding-top: 14px; border-top: 1px solid rgba(255,236,200,0.08); }
+.ss-rewards-grid .rp-card { margin: 0; display: flex; flex-direction: column; border-radius: 14px; padding: 22px 24px; }
+.ss-rewards-grid .rp-card .rp-set { flex: 1; align-content: center; }
+.ss-table-card { justify-content: space-between; }
+.ss-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; padding: 20px 0 72px; }
+.ss-action { margin-top: auto; align-self: flex-start; padding: 11px 20px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 14.5px; color: #1a0f04 !important; border: 1px solid #f4cf7a; background: linear-gradient(180deg, #f4cf7a, #d9a441); }
+.ss-action:hover { filter: brightness(1.08); }
+.ss-boss-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.ss-boss-list li { display: flex; justify-content: space-between; gap: 12px; }
+.ss-boss-list strong { white-space: nowrap; color: var(--bone); }
+.ss-boss-list strong.is-first { color: var(--gold-hi); }
+@media (max-width: 1000px) {
+  .ss-rewards-grid { grid-template-columns: minmax(0, 1fr); }
+  .ss-notes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .ss-card, .ss-rewards-grid .rp-card { padding: 18px; }
+  .ss-table-card { padding: 4px 16px 16px; }
+}
 .du-card { border-color: rgba(224,100,75,0.45); background: linear-gradient(110deg, rgba(224,100,75,0.13), rgba(24,18,12,0.6) 60%); }
 .du-kicker { color: #ff9a85 !important; }
 .co-card { border-color: rgba(176,106,255,0.5); background: linear-gradient(110deg, rgba(176,106,255,0.16), rgba(24,18,12,0.6) 60%); }

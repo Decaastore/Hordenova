@@ -15,7 +15,8 @@ import type { TowerType } from "@/config/towerStats";
  * its Free Gems, the time left in the period, and an honest line on how
  * places are decided (only the online ranking places players).
  */
-export function RankedPrizeCard({ board, compact = false }: { board: RankedBoard; compact?: boolean }) {
+/** `showcaseOnly`: just the prize collection (title, period, the 3D set) — for pages that already list the prizes in a table. */
+export function RankedPrizeCard({ board, compact = false, showcaseOnly = false }: { board: RankedBoard; compact?: boolean; showcaseOnly?: boolean }) {
   const { t, language } = useLanguage();
   const locale = language === "ptBR" ? "pt-BR" : "en-US";
   const [now, setNow] = useState(() => Date.now());
@@ -58,6 +59,8 @@ export function RankedPrizeCard({ board, compact = false }: { board: RankedBoard
           )}
         </figure>
       )}
+      {!showcaseOnly && (
+      <>
       <ol className="rp-list">
         {RANKED_PRIZES[board].map((tier) => (
           <li key={tier.from} className={tier.from <= 3 ? `is-${tier.from}` : ""}>
@@ -75,6 +78,9 @@ export function RankedPrizeCard({ board, compact = false }: { board: RankedBoard
       </ol>
       <p className="rp-note">{t("ranked.setNote")}</p>
       <p className="rp-note">{t("ranked.howNote", { gems: SEASON_PARTICIPATION_FREE_GEMS })}</p>
+      </>
+      )}
+      {showcaseOnly && <p className="rp-note">{t("ranked.setNote")}</p>}
     </div>
   );
 }
