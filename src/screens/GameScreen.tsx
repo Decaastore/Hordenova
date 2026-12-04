@@ -30,6 +30,7 @@ import { HUD } from "@/ui/HUD";
 import { TowerPalette } from "@/ui/TowerPalette";
 import { TowerInfoPanel } from "@/ui/TowerInfoPanel";
 import { MapZoomControls } from "@/ui/MapZoomControls";
+import { TargetModeControl } from "@/ui/TargetModeControl";
 import { DailyMissionsPanel } from "@/ui/DailyMissionsPanel";
 import { getMainBossForWave } from "@/config/bossConfig";
 import { useTabPresence } from "@/hooks/useTabPresence";
@@ -571,6 +572,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
           }}
         />
         <MapZoomControls mapRef={mapAreaRef} />
+        <TargetModeControl engine={engine} mode={hud.targetMode} />
         {hud.blessingOffered && (
           <BlessingCard
             onChoose={(el) => engine.chooseBlessing(el)}

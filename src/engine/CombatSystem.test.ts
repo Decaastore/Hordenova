@@ -290,6 +290,55 @@ describe("target priority — a boss in range is never left unhurt", () => {
     expect(findPrimaryTarget({ x: 0, y: 0 }, 100, [behind, ahead])).toBe(ahead);
   });
 
+  it("Alvo das torres: each choice picks its own target, and only among what is in range", async () => {
+    const { findPrimaryTarget } = await import("./CombatSystem");
+    const ahead = createEnemyInstance("RUNNER", 10);
+    ahead.position = { x: 10, y: 0 };
+    ahead.distanceTraveled = 500;
+    ahead.hp = 50;
+    const mini = createEnemyInstance("BRUTE", 10);
+    mini.position = { x: 20, y: 0 };
+    mini.distanceTraveled = 100;
+    mini.hp = 3_000;
+    mini.boss = { isMainBoss: false } as never;
+    const main = createEnemyInstance("BRUTE", 10);
+    main.position = { x: 30, y: 0 };
+    main.distanceTraveled = 50;
+    main.hp = 2_000;
+    main.boss = { isMainBoss: true } as never;
+    const all = [ahead, mini, main];
+    const o = { x: 0, y: 0 };
+
+    expect(findPrimaryTarget(o, 100, all, "BOSS_FIRST")).toBe(main);
+    expect(findPrimaryTarget(o, 100, all, "MINIBOSS_FIRST")).toBe(mini);
+    expect(findPrimaryTarget(o, 100, [ahead, main], "MINIBOSS_FIRST")).toBe(main); // no mini-boss: the boss
+    expect(findPrimaryTarget(o, 100, all, "PROTECT_CASTLE")).toBe(ahead); // closest to the castle, bosses or not
+    expect(findPrimaryTarget(o, 100, all, "TOUGHEST")).toBe(mini); // most HP left
+    main.hp = 9_000;
+    expect(findPrimaryTarget(o, 100, all, "TOUGHEST")).toBe(main);
+    // range still rules every choice
+    expect(findPrimaryTarget(o, 15, all, "MINIBOSS_FIRST")).toBe(ahead);
+    expect(findPrimaryTarget(o, 15, all, "TOUGHEST")).toBe(ahead);
+  });
+
+  it("Alvo das torres: the whole tick follows the choice (Protect the castle leaves the boss for later)", () => {
+    const tower = createTowerInstance("slot", "IRONWOOD", { x: 0, y: 0 });
+    tower.cooldownRemainingMs = 0;
+    const runner = createEnemyInstance("RUNNER", 10);
+    runner.position = { x: 10, y: 0 };
+    runner.distanceTraveled = 500;
+    const boss = createEnemyInstance("BRUTE", 10);
+    boss.position = { x: 20, y: 0 };
+    boss.distanceTraveled = 10;
+    boss.boss = { isMainBoss: true, bossId: "x", shieldUntilMs: null, baseDamageReduction: 0 } as never;
+    const first = tickCombat([tower], [runner, boss], 16, 0, false, undefined, "PROTECT_CASTLE");
+    expect(first.damageEvents[0]?.enemyId).toBe(runner.id);
+    const t2 = createTowerInstance("slot", "IRONWOOD", { x: 0, y: 0 });
+    t2.cooldownRemainingMs = 0;
+    const second = tickCombat([t2], [runner, boss], 16, 0, false, undefined, "BOSS_FIRST");
+    expect(second.damageEvents[0]?.enemyId).toBe(boss.id);
+  });
+
   it("A Horda que aprende: the adaptation multiplier scales a tower's damage and Inferno's burn", () => {
     const hitWith = (mult: number) => {
       const tower = createTowerInstance("slot", "IRONWOOD", { x: 0, y: 0 });

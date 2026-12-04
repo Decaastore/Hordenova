@@ -1,3 +1,4 @@
+import type { TargetMode } from "@/config/targetMode";
 import { ITEM_CRIT_MULTIPLIER } from "@/config/itemRolls";
 import {
   disableTower,
@@ -57,30 +58,48 @@ export interface CombatTickResult {
   damageEvents: DamageEvent[];
 }
 
-/** The enemy furthest along the path within range — classic "first" TD targeting. */
 /**
- * Who a tower shoots: a boss or mini-boss in range comes first (main boss
- * over mini-boss), so it never goes unhurt while weaker creatures walk ahead
- * of it; otherwise the creature furthest along the road. Splash, chains and
- * specials still hit everything around the target.
+ * Who a tower shoots, by the player's target choice (config/targetMode.ts):
+ *  - BOSS_FIRST (default): the main boss, then a mini-boss, so neither goes
+ *    unhurt while weaker creatures walk ahead; otherwise the creature furthest
+ *    along the road.
+ *  - MINIBOSS_FIRST: a mini-boss, then the main boss, then the furthest along.
+ *  - PROTECT_CASTLE: whoever is furthest along the road (closest to the
+ *    castle), bosses included, no preference.
+ *  - TOUGHEST: the enemy with the most HP left; ties go to the furthest along.
+ * Splash, chains and specials still hit everything around the target.
  */
 export function findPrimaryTarget(
   origin: Vector2,
   range: number,
   enemies: readonly EnemyInstance[],
+  mode: TargetMode = "BOSS_FIRST",
 ): EnemyInstance | null {
   let best: EnemyInstance | null = null;
   let bestRank = -1;
   for (const enemy of enemies) {
     if (isEnemyDead(enemy)) continue;
     if (distance(origin, enemy.position) > range) continue;
-    const rank = enemy.boss ? (enemy.boss.isMainBoss ? 2 : 1) : 0;
+    const rank = targetRank(enemy, mode);
     if (!best || rank > bestRank || (rank === bestRank && enemy.distanceTraveled > best.distanceTraveled)) {
       best = enemy;
       bestRank = rank;
     }
   }
   return best;
+}
+
+function targetRank(enemy: EnemyInstance, mode: TargetMode): number {
+  switch (mode) {
+    case "MINIBOSS_FIRST":
+      return enemy.boss ? (enemy.boss.isMainBoss ? 1 : 2) : 0;
+    case "PROTECT_CASTLE":
+      return 0;
+    case "TOUGHEST":
+      return enemy.hp;
+    default:
+      return enemy.boss ? (enemy.boss.isMainBoss ? 2 : 1) : 0;
+  }
 }
 
 function findNearestUnhit(
@@ -157,6 +176,8 @@ export function tickCombat(
   specialsHeld = false,
   /** A HORDA QUE APRENDE — damage-taken multiplier per tower element (config/hordeAdaptation.ts); omitted = no adaptation. */
   damageTakenMultiplier?: Readonly<Record<TowerType, number>>,
+  /** ALVO DAS TORRES — who every tower aims at (config/targetMode.ts); omitted = the default, boss first. */
+  targetMode: TargetMode = "BOSS_FIRST",
 ): CombatTickResult {
   const projectiles: ProjectileInstance[] = [];
   const damageEvents: DamageEvent[] = [];
@@ -220,14 +241,14 @@ export function tickCombat(
     // even when the normal attack isn't ready or has nothing to hit.
     if (isTowerReadyToAttack(tower)) {
       // TOWER MANA — every normal attack that finds a target charges the special.
-      if (resolveNormalAttack(tower, enemies, dealDamage, projectiles)) {
+      if (resolveNormalAttack(tower, enemies, dealDamage, projectiles, targetMode)) {
         gainTowerMana(tower, manaForAttack(tower.type, tower.msSinceAttack, getTowerStats(tower).attackSpeed), specialsHeld);
         tower.msSinceAttack = 0;
       }
     }
 
     if (isTowerReadyForSpecial(tower, specialsHeld)) {
-      resolveSpecialAttack(tower, enemies, dealDamage, projectiles);
+      resolveSpecialAttack(tower, enemies, dealDamage, projectiles, targetMode);
     }
   }
 
@@ -239,9 +260,10 @@ function resolveNormalAttack(
   enemies: readonly EnemyInstance[],
   dealDamage: (tower: TowerInstance, enemy: EnemyInstance, rawDamage: number, armorPenetration?: number, isCrit?: boolean) => DamageEvent,
   projectiles: ProjectileInstance[],
+  targetMode: TargetMode = "BOSS_FIRST",
 ): boolean {
   const stats = getTowerStats(tower);
-  const target = findPrimaryTarget(tower.position, stats.range, enemies);
+  const target = findPrimaryTarget(tower.position, stats.range, enemies, targetMode);
   if (!target) return false;
 
   // TOWER PRESENTATION PASS — see getTowerMuzzleOffset's own doc comment.
@@ -400,9 +422,10 @@ function resolveSpecialAttack(
   enemies: readonly EnemyInstance[],
   dealDamage: (tower: TowerInstance, enemy: EnemyInstance, rawDamage: number, armorPenetration?: number, isCrit?: boolean) => DamageEvent,
   projectiles: ProjectileInstance[],
+  targetMode: TargetMode = "BOSS_FIRST",
 ): void {
   const stats = getTowerStats(tower);
-  const target = findPrimaryTarget(tower.position, stats.range, enemies);
+  const target = findPrimaryTarget(tower.position, stats.range, enemies, targetMode);
   if (!target) return;
 
   // TOWER PRESENTATION PASS — see getTowerMuzzleOffset's own doc comment.

@@ -233,6 +233,7 @@ export function GamepadCursor() {
       if (up.includes(BTN.A)) release();
       if (down.includes(BTN.B)) goBack();
       if (down.includes(BTN.Y)) pressKey("e", "KeyE");
+      if (down.includes(BTN.X)) pressKey("t", "KeyT");
 
       // right stick: scroll, or move the map when zoomed in
       const rx = deadzone(pad.axes[2] ?? 0);

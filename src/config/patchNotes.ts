@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v187",
+    dateIso: "2026-12-04",
+    category: "TOWERS",
+    title: {
+      en: "Choose Who Your Towers Shoot, and a New Specials Button",
+      ptBR: "Escolha em quem as torres atiram, e um botão de especial novo",
+    },
+    description: {
+      en: "A new button in the corner of the battlefield sets who every tower shoots first, and the specials button was redone with light and effects.",
+      ptBR: "Um botão novo no canto do campo de batalha escolhe em quem todas as torres atiram primeiro, e o botão de especial foi refeito com luz e efeitos.",
+    },
+    highlights: [
+      {
+        en: "Four choices for every tower at once: Boss first (how towers always played), Mini-boss first, Protect the castle and Most HP. Splash and chains still hit everything around the target.",
+        ptBR: "Quatro opções para todas as torres de uma vez: Chefe primeiro (como sempre foi), Mini-chefe primeiro, Proteger o castelo e Mais vida. Ataques em área e correntes continuam acertando tudo em volta do alvo.",
+      },
+      {
+        en: "Tap the button to see each choice explained; T on the keyboard or X on a controller switches to the next one. Your choice is kept for your next runs.",
+        ptBR: "Toque no botão para ver cada opção explicada; T no teclado ou X no controle passa para a próxima. A sua escolha fica salva para as próximas partidas.",
+      },
+      {
+        en: "The specials button fills with energy as towers charge, a ring of light runs round it when a special is ready, it burns gold while held and bursts with light when you let them all go.",
+        ptBR: "O botão de especial se enche de energia conforme as torres carregam, um anel de luz corre em volta quando há especial pronto, ele fica dourado enquanto você segura e solta um clarão quando você libera tudo.",
+      },
+    ],
+  },
+  {
     id: "v186",
     dateIso: "2026-12-03",
     category: "INTERFACE",

@@ -1594,6 +1594,16 @@ export const ptBR: TranslationSchema = {
     tryAgain: "TENTAR NOVAMENTE",
     mainMenu: "MENU PRINCIPAL",
   },
+  targetMode: {
+    label: "Alvo",
+    title: "Alvo das torres",
+    hint: "Em quem todas as torres atiram primeiro. Ataques em área e correntes continuam acertando tudo em volta.",
+    keys: "T no teclado · X no controle",
+    BOSS_FIRST: { name: "Chefe primeiro", desc: "O chefe, depois o mini-chefe, depois quem está mais perto do castelo." },
+    MINIBOSS_FIRST: { name: "Mini-chefe primeiro", desc: "Derruba o mini-chefe antes que ele recupere a vida, depois o chefe." },
+    PROTECT_CASTLE: { name: "Proteger o castelo", desc: "Quem está mais perto do castelo, seja chefe ou não." },
+    TOUGHEST: { name: "Mais vida", desc: "O inimigo com mais vida no alcance de cada torre." },
+  },
   specials: {
     title: "ESPECIAIS",
     ready: "{n}/{total} prontos",
@@ -3096,7 +3106,7 @@ export const ptBR: TranslationSchema = {
   },
   gamepad: {
     connected: "Controle conectado",
-    help: "Analógico esquerdo: mover a mira · A: clicar · B: voltar · Y: segurar os especiais · Analógico direito: rolar ou mover o mapa · Gatilhos: zoom",
+    help: "Analógico esquerdo: mover a mira · A: clicar · B: voltar · Y: segurar os especiais · X: trocar o alvo das torres · Analógico direito: rolar ou mover o mapa · Gatilhos: zoom",
   },
   director: {
     title: "Investida da Horda: nível {level}",

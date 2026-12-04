@@ -1593,6 +1593,16 @@ export const en = {
     tryAgain: "TRY AGAIN",
     mainMenu: "MAIN MENU",
   },
+  targetMode: {
+    label: "Target",
+    title: "Tower target",
+    hint: "Who every tower shoots first. Splash and chains still hit everything around it.",
+    keys: "T on the keyboard · X on a controller",
+    BOSS_FIRST: { name: "Boss first", desc: "The boss, then the mini-boss, then whoever is closest to the castle." },
+    MINIBOSS_FIRST: { name: "Mini-boss first", desc: "Takes the mini-boss down before it heals, then the boss." },
+    PROTECT_CASTLE: { name: "Protect the castle", desc: "Whoever is closest to the castle, boss or not." },
+    TOUGHEST: { name: "Most HP", desc: "The enemy with the most HP left in each tower's range." },
+  },
   specials: {
     title: "SPECIALS",
     ready: "{n}/{total} ready",
@@ -3095,7 +3105,7 @@ export const en = {
   },
   gamepad: {
     connected: "Controller connected",
-    help: "Left stick: move the cursor · A: click · B: back · Y: hold the specials · Right stick: scroll or move the map · Triggers: zoom",
+    help: "Left stick: move the cursor · A: click · B: back · Y: hold the specials · X: change the towers' target · Right stick: scroll or move the map · Triggers: zoom",
   },
   director: {
     title: "Horde Onslaught: level {level}",

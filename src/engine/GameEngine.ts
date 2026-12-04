@@ -119,6 +119,7 @@ import {
 } from "@/entities/Enemy";
 import { isProjectileExpired, tickProjectile, type ProjectileInstance } from "@/entities/Projectile";
 import { tickCombat, tickEnemyDisableAbilities } from "./CombatSystem";
+import { loadTargetMode, storeTargetMode, type TargetMode } from "@/config/targetMode";
 import {
   activateNextWave,
   createWaveManagerState,
@@ -264,6 +265,8 @@ export interface HudSnapshot {
   specialsHeld: boolean;
   /** Towers whose mana bar is full (their special is ready or held). */
   specialsReady: number;
+  /** ALVO DAS TORRES — who every tower aims at (config/targetMode.ts). */
+  targetMode: TargetMode;
   /** Towers of each type on the map + bench, for the per-type build limit (MAX_TOWERS_PER_TYPE). */
   towersByType: Record<TowerType, number>;
   /** BOSS SIEGE: about the main boss being announced/fought now — its weakness, which assault this is, and its state. Null outside a boss fight. */
@@ -450,6 +453,7 @@ function hudSnapshotsEqual(a: HudSnapshot, b: HudSnapshot): boolean {
     a.bossVictoryAssaults === b.bossVictoryAssaults &&
     a.specialsHeld === b.specialsHeld &&
     a.specialsReady === b.specialsReady &&
+    a.targetMode === b.targetMode &&
     TOWER_TYPES.every((type) => a.towersByType[type] === b.towersByType[type]) &&
     a.missionsKey === b.missionsKey &&
     a.horde.changeSeq === b.horde.changeSeq &&
@@ -622,6 +626,8 @@ export class GameEngine {
   private towerManaLevels: Partial<Record<TowerType, number>> = {};
   /** TOWER MANA — the player is holding every special; cleared when the wave it started in ends. */
   private specialsHeld = false;
+  /** ALVO DAS TORRES — the player's target choice for every tower, remembered on this device. */
+  private targetMode: TargetMode = loadTargetMode();
   /** A HORDA QUE APRENDE — see config/hordeAdaptation.ts. */
   private hordeAdaptation: HordeAdaptation = createHordeAdaptation();
   /** Damage each tower element dealt in the wave in progress (fed into the horde's memory when it ends). */
@@ -1572,6 +1578,18 @@ export class GameEngine {
     this.specialsHeldWave = this.wave.currentWave;
     this.notify();
     return true;
+  }
+
+  /** ALVO DAS TORRES — who every tower aims at from now on (kept for the next runs on this device). */
+  setTargetMode(mode: TargetMode): void {
+    if (mode === this.targetMode) return;
+    this.targetMode = mode;
+    storeTargetMode(mode);
+    this.notify();
+  }
+
+  getTargetMode(): TargetMode {
+    return this.targetMode;
   }
 
   isSpecialsHeld(): boolean {
@@ -3080,7 +3098,7 @@ export class GameEngine {
     if (this.specialsHeld && (this.wave.currentWave !== this.specialsHeldWave || this.phase === "WAVE_TRANSITION")) {
       this.specialsHeld = false;
     }
-    const { projectiles: newProjectiles, damageEvents } = tickCombat(this.towers, this.enemies, scaledDt, this.wave.currentWave, this.specialsHeld, this.combatMultipliers());
+    const { projectiles: newProjectiles, damageEvents } = tickCombat(this.towers, this.enemies, scaledDt, this.wave.currentWave, this.specialsHeld, this.combatMultipliers(), this.targetMode);
     this.projectiles.push(...newProjectiles);
     for (const e of damageEvents) {
       this.waveDamageByType[e.towerType] += e.amount;
@@ -3919,6 +3937,7 @@ export class GameEngine {
         ? { wave: this.bossSiege.wave, hpFraction: this.bossSiege.hpFraction, assaults: this.bossSiege.assaults, wavesUntilBoss: Math.max(0, this.bossSiege.wave - this.wave.currentWave) }
         : null,
       specialsHeld: this.specialsHeld,
+      targetMode: this.targetMode,
       specialsReady: this.towers.filter((t) => t.mana >= MANA_MAX).length,
       towersByType: Object.fromEntries(TOWER_TYPES.map((type) => [type, this.countTowersOfType(type)])) as Record<TowerType, number>,
       missionsKey: this.missionsKey(),

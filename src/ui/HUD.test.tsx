@@ -55,6 +55,7 @@ function makeHud(overrides: Partial<HudSnapshot> = {}): HudSnapshot {
     missionsKey: "",
     specialsHeld: false,
     specialsReady: 0,
+    targetMode: "BOSS_FIRST",
     towersByType: { IRONWOOD: 0, INFERNO: 0, FROSTBORN: 0, STORMCALLER: 0 },
     missionsClaimable: 0,
     horde: { multipliers: { IRONWOOD: 1, INFERNO: 1, FROSTBORN: 1, STORMCALLER: 1 }, changeSeq: 0 },
