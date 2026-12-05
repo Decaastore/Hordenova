@@ -52,6 +52,7 @@ function createFakeEnv() {
         if (visibilityListener === cb) visibilityListener = null;
       };
     },
+    minFrameMs: 0,
   };
 
   return {
@@ -136,6 +137,25 @@ describe("GameLoop — visible (foreground)", () => {
     // Only one rAF callback slot exists in the fake env at a time, and
     // firing it once still behaves like a single, well-formed loop.
     expect(fake.hasRaf()).toBe(true);
+    loop.stop();
+  });
+});
+
+describe("GameLoop — frame cap (phones)", () => {
+  it("with a 30 fps cap, frames in between are skipped and the next tick gets the whole elapsed time", () => {
+    const h = createFakeEnv();
+    const ticks: number[] = [];
+    const loop = new GameLoop((dt) => ticks.push(dt), { ...h.env, minFrameMs: 1000 / 30 });
+    loop.start();
+    h.setClock(1000);
+    h.fireRaf(); // first frame only anchors the clock
+    for (let i = 0; i < 12; i++) {
+      h.advanceClock(1000 / 120); // a 120 Hz screen
+      h.fireRaf();
+    }
+    // 100 ms of 120 Hz frames -> 3 ticks of ~33 ms, nothing lost
+    expect(ticks.length).toBe(3);
+    expect(ticks.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 5);
     loop.stop();
   });
 });

@@ -1,3 +1,4 @@
+import { useLandscapeFullscreen } from "@/hooks/useLandscapeFullscreen";
 import { BLESSING_WAVES, ELEMENT_OF_TOWER, type WaveElement } from "@/config/waveElements";
 import { trackFeature, trackMilestone } from "@/telemetry/gameSignals";
 import { BlessingCard } from "@/ui/BlessingCard";
@@ -514,8 +515,11 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
 
   const offlineSummary = hud.phase === "OFFLINE_RETURN" ? engine.getOfflineSummary() : null;
 
+  useLandscapeFullscreen();
+
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column" }}>
+    <div className="gs-root" style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column" }}>
+      <style>{GS_LANDSCAPE_CSS}</style>
       {hud.hunt && (
         <HuntBanner
           hunt={hud.hunt}
@@ -624,12 +628,12 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
         )}
 
         <AscensionHudBadge />
-        <div style={hordeStackStyle}>
+        <div className="gs-ov" style={hordeStackStyle}>
           <HordeAdaptationBadge multipliers={hud.horde.multipliers} changeSeq={hud.horde.changeSeq} />
           <HordeDirectorBadge director={hud.director} />
         </div>
         {cityNotice && (
-          <div style={{ ...cityNoticeStyle, top: hud.phase === "BOSS_INTRO" || hud.phase === "BOSS_BATTLE" || hud.phase === "VICTORY" ? 92 : 12 }} role="status" data-testid="city-notice">
+          <div className="gs-ov" style={{ ...cityNoticeStyle, top: hud.phase === "BOSS_INTRO" || hud.phase === "BOSS_BATTLE" || hud.phase === "VICTORY" ? 92 : 12 }} role="status" data-testid="city-notice">
             {cityNotice}
           </div>
         )}
@@ -968,6 +972,34 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
 }
 
 const NO_TARGETS: TutorialTarget[] = [];
+
+/**
+ * CELULAR DEITADO — a phone held sideways plays like a phone game: one slim
+ * strip of controls on top, the towers and the specials in a column on the
+ * right, and the map takes the rest (about 90% of the height instead of 60%).
+ * The safe-area padding keeps everything clear of a notch.
+ */
+const GS_LANDSCAPE_CSS = `
+@media (orientation: landscape) and (max-height: 520px) {
+  .gs-root { display: grid !important; grid-template-columns: minmax(0, 1fr) 172px; grid-template-rows: auto minmax(0, 1fr);
+    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); box-sizing: border-box; }
+  .gs-root > * { grid-column: 1 / -1; }
+  .gs-root > .gs-map { grid-column: 1; grid-row: 2; }
+  .gs-root > .tp-bar { grid-column: 2; grid-row: 2; flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important;
+    gap: 6px !important; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) 6px !important; overflow-y: auto; min-height: 0;
+    border-top: 0 !important; border-left: 1px solid rgba(255,214,140,0.22); background: linear-gradient(90deg, rgba(20,13,8,0.98), rgba(28,18,10,0.97)) !important; }
+  .gs-root > .tp-bar > .tp-card { flex: 0 0 auto !important; min-height: 40px; }
+  .gs-root > .tp-bar > [data-testid=specials-panel] { margin-top: auto !important; margin-left: 0 !important; width: auto !important; height: auto !important;
+    flex: 0 0 auto !important; flex-direction: column; align-items: stretch !important; gap: 5px !important; padding: 6px !important; }
+  .gs-root > .tp-bar > [data-testid=specials-panel] .spx-btn-wrap, .gs-root > .tp-bar > [data-testid=specials-panel] .spx-btn { width: 100% !important; }
+  .gs-root > .tp-bar > [data-testid=specials-panel] > div > div:first-child > span:last-child { display: inline !important; }
+  /* the notices over the map shrink so they don't cover the road on a short screen */
+  .gs-map .gs-ov, .gs-map [data-testid=target-mode], .gs-map [data-testid=map-zoom] { zoom: 0.8; }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .gs-map .gs-ov, .gs-map [data-testid=target-mode], .gs-map [data-testid=map-zoom] { zoom: 0.7; }
+}
+`;
 
 /** i18n block (tutorial.<key>) for each card. */
 function tutorialCopyKey(step: TutorialStep | "BOSS"): string {

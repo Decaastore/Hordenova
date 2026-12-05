@@ -61,6 +61,11 @@ export interface GameLoopEnv {
   isHidden: () => boolean;
   /** Subscribes to visibility changes; returns an unsubscribe function. */
   onVisibilityChange: (cb: () => void) => () => void;
+  /**
+   * DESEMPENHO NO CELULAR — the shortest gap between two visible ticks (0 = every
+   * frame). Skipped frames are not lost: the next tick gets the whole elapsed time.
+   */
+  minFrameMs: number;
 }
 
 function defaultEnv(): GameLoopEnv {
@@ -75,6 +80,7 @@ function defaultEnv(): GameLoopEnv {
       document.addEventListener("visibilitychange", cb);
       return () => document.removeEventListener("visibilitychange", cb);
     },
+    minFrameMs: 0,
   };
 }
 
@@ -155,6 +161,10 @@ export class GameLoop {
   }
 
   private rafStep = (timestamp: number): void => {
+    if (this.lastTickAtMs !== null && this.env.minFrameMs > 0 && timestamp - this.lastTickAtMs < this.env.minFrameMs - 4) {
+      this.rafId = this.env.requestAnimationFrame(this.rafStep);
+      return;
+    }
     if (this.lastTickAtMs !== null) {
       const rawDt = timestamp - this.lastTickAtMs;
       this.onTick(Math.min(rawDt, MAX_STEP_MS));

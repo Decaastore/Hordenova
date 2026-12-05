@@ -27,7 +27,7 @@ export function EnemyDiscoveryBanner({ enemyType, onAcknowledge }: EnemyDiscover
   }, [enemyType, onAcknowledge]);
 
   return (
-    <div style={containerStyle}>
+    <div className="gs-ov" style={containerStyle}>
       <div style={eyebrowStyle}>{t("discovery.newEnemy")}</div>
       <div style={nameStyle}>{t(`enemies.${enemyType}.name` as TranslationKey)}</div>
       <div style={descriptionStyle}>{t(`enemies.${enemyType}.description` as TranslationKey)}</div>

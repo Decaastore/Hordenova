@@ -1,3 +1,5 @@
+import { RENDER_PROFILE } from "@/rendering/performanceProfile";
+import { FrameCap } from "@/rendering3d/FrameCap";
 import { buildLavaPool, buildTorch, PROPS_3D, type LiveProp } from "./mapProps3d";
 import { getMapDecorations } from "@/rendering/mapDecorations";
 import { getTowerSkinDefinition } from "@/config/towerSkins";
@@ -2246,10 +2248,11 @@ export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engin
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }} data-testid="hybrid-3d">
       <Canvas
         orthographic
-        shadows="soft"
-        dpr={[1, 2]}
+        shadows={RENDER_PROFILE.softShadows ? "soft" : true}
+        dpr={RENDER_PROFILE.glDpr}
+        frameloop={RENDER_PROFILE.maxFps > 0 ? "demand" : "always"}
         camera={{ near: 0.1, far: 6000 }}
-        gl={{ alpha: true, antialias: true, localClippingEnabled: true } as THREE.WebGLRendererParameters & { localClippingEnabled: boolean }}
+        gl={{ alpha: true, antialias: RENDER_PROFILE.antialias, localClippingEnabled: true, powerPreference: RENDER_PROFILE.lowPower ? "low-power" : "default" } as THREE.WebGLRendererParameters & { localClippingEnabled: boolean }}
         onCreated={({ gl }) => {
           tuneRenderer(gl);
           gl.localClippingEnabled = true;
@@ -2258,6 +2261,7 @@ export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engin
         }}
         style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none" }}
       >
+        <FrameCap fps={RENDER_PROFILE.maxFps} />
         <CameraRig />
         <Scene engine={engine} hiddenIds={hiddenIds} hiddenTowerIds={hiddenTowerIds} ui={ui} />
       </Canvas>

@@ -716,6 +716,22 @@ div.hh-brand { cursor: default; }
   .hh-controls::-webkit-scrollbar { display: none; }
   .hh-btn { height: 30px; }
 }
+/* CELULAR DEITADO — the whole HUD becomes one slim strip: where you are, the castle and the wallet, then the buttons scrolling sideways */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hh { display: flex; flex-direction: row; align-items: center; padding-left: env(safe-area-inset-left); }
+  .hh-main { flex: 0 0 auto; gap: 12px; padding: 3px 8px 3px 10px; border-bottom: 0; }
+  .hh-castle { flex: 0 0 120px; }
+  .hh-castle .hh-lbl { display: none; }
+  .hh-wave { flex: 0 0 auto; }
+  .hh-wave .hh-wave-onda { font-size: 12px; }
+  .hh-wallet { gap: 8px; }
+  .hh-sub { flex: 1 1 0; min-width: 0; padding: 3px 8px 3px 0; border-top: 0; }
+  /* the combat status rides on the map's upper-right corner, next to the tower column */
+  .hh-status { position: absolute; top: calc(100% + 6px); right: calc(172px + 8px + env(safe-area-inset-right)); max-width: 46vw; z-index: 3; pointer-events: none;
+    padding: 3px 9px; border-radius: 999px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: rgba(18,12,7,0.82); border: 1px solid rgba(255,214,140,0.22); }
+  .hh-btn { height: 28px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .hh-castle-fill, .hh-tick, .hh-speed-btn, .hh-btn { transition: none; }
   .hh-btn, .hh-btn:hover, .hh-emb, .hh-btn:hover .hh-emb { transform: none !important; }

@@ -17,7 +17,7 @@ export function AscensionHudBadge() {
   const status = getAscensionStatus();
 
   return (
-    <div style={containerStyle}>
+    <div className="gs-ov" style={containerStyle}>
       <div style={labelStyle}>🏆 {t(`ascension.seasonThemes.${status.themeNameKey}` as TranslationKey)}</div>
       <div style={timerStyle}>{t("ascension.hudBadge.endsIn", { time: formatDurationShort(status.timeRemainingMs) })}</div>
     </div>

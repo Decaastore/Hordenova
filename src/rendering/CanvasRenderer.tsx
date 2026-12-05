@@ -1,3 +1,4 @@
+import { canvasDpr, frameDue, minFrameMs } from "./performanceProfile";
 import { PROPS_3D } from "@/hybrid3d/mapProps3d";
 import { drawSkinImpacts } from "@/rendering/skinShotFx";
 import { footprints } from "./footprints";
@@ -303,7 +304,7 @@ export function CanvasRenderer({
     const resize = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = canvasDpr();
       const cssWidth = parent.clientWidth;
       const cssHeight = parent.clientHeight;
 
@@ -317,7 +318,7 @@ export function CanvasRenderer({
     };
     // ZOOM — the world→screen transform comes from the shared view camera (fit-the-map at zoom 1)
     const applyView = () => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = canvasDpr();
       const v = getViewTransform(cssSizeRef.current.w, cssSizeRef.current.h);
       transformRef.current = { scale: v.scale * dpr, offsetX: v.offsetX * dpr, offsetY: v.offsetY * dpr };
     };
@@ -330,7 +331,15 @@ export function CanvasRenderer({
     // O CASTELO VIRA CIDADE — remembers which buildings already stood, so only a newly raised one plays its rise.
     let cityKnown: Set<CityBuildingId> | null = null;
     const cityRaisedAt = new Map<CityBuildingId, number>();
+    // DESEMPENHO NO CELULAR — on phones the battle is drawn at most 30 times a second
+    const frameGapMs = minFrameMs();
+    let lastDrawnAt: number | null = null;
     const draw = (timestamp: number) => {
+      if (!frameDue(timestamp, lastDrawnAt, frameGapMs)) {
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
+      lastDrawnAt = timestamp;
       const frameDt = lastFrameTimestamp === null ? 16 : Math.min(timestamp - lastFrameTimestamp, 100);
       lastFrameTimestamp = timestamp;
 

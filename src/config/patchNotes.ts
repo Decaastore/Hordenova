@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v188",
+    dateIso: "2026-12-04",
+    category: "INTERFACE",
+    title: {
+      en: "Cooler Phones and a Landscape Battle Layout",
+      ptBR: "Celular mais frio e partida com o celular deitado",
+    },
+    description: {
+      en: "Battles now ask much less of phones and tablets, so they stay cooler, and turning the phone sideways gives you a real phone-game layout in full screen.",
+      ptBR: "As partidas agora pedem bem menos do celular e do tablet, que esquentam menos, e virar o celular deixa a partida com cara de jogo de celular, em tela cheia.",
+    },
+    highlights: [
+      {
+        en: "On phones and tablets the battlefield is drawn at a lighter resolution and up to 30 frames a second, without the heavy edge-smoothing and soft shadows. The game plays exactly the same; computers keep full quality.",
+        ptBR: "No celular e no tablet o campo de batalha é desenhado numa resolução mais leve e a até 30 quadros por segundo, sem a suavização de bordas e as sombras suaves pesadas. O jogo funciona igualzinho; no computador a qualidade continua máxima.",
+      },
+      {
+        en: "Phone sideways: one slim strip of controls on top, the towers and specials in a column on the right, and the map fills almost the whole screen.",
+        ptBR: "Celular deitado: uma faixa fina de controles em cima, as torres e o especial numa coluna à direita, e o mapa ocupa quase a tela toda.",
+      },
+      {
+        en: "Turning the phone sideways during a battle goes full screen on your next tap, and turning it back upright leaves it. On iPhone, add the game to your home screen to play in full screen.",
+        ptBR: "Ao virar o celular durante a partida, o próximo toque coloca o jogo em tela cheia, e voltar o celular em pé sai dela. No iPhone, adicione o jogo à tela inicial para jogar em tela cheia.",
+      },
+    ],
+  },
+  {
     id: "v187",
     dateIso: "2026-12-04",
     category: "TOWERS",
