@@ -22,6 +22,13 @@ export interface RenderProfile {
   softShadows: boolean;
   /** Frames per second cap for the battle (0 = the screen's own rate). */
   maxFps: number;
+  /**
+   * The live 3D layers over the map (3D castle, 3D creatures, 3D terrain).
+   * Off on phones: each is its own transparent WebGL canvas composited over
+   * the map every frame, which is what made iPhones stutter; the game draws
+   * the same castle, creatures and ground in 2D instead.
+   */
+  webglLayers: boolean;
 }
 
 function detectLowPower(): boolean {
@@ -40,16 +47,75 @@ function detectLowPower(): boolean {
 
 export function makeRenderProfile(lowPower: boolean): RenderProfile {
   return lowPower
-    ? { lowPower, canvasMaxDpr: 1.5, glDpr: [1, 1.25], antialias: false, softShadows: false, maxFps: 30 }
-    : { lowPower, canvasMaxDpr: 2, glDpr: [1, 2], antialias: true, softShadows: true, maxFps: 0 };
+    ? { lowPower, canvasMaxDpr: 1.5, glDpr: [1, 1.25], antialias: false, softShadows: false, maxFps: 30, webglLayers: false }
+    : { lowPower, canvasMaxDpr: 2, glDpr: [1, 2], antialias: true, softShadows: true, maxFps: 0, webglLayers: true };
 }
 
 export const RENDER_PROFILE: RenderProfile = makeRenderProfile(detectLowPower());
 
+/**
+ * QUALIDADE AUTOMÁTICA — on a phone that can't keep up, the map's pixel
+ * density steps down (1.5x → 1.25x → 1x) until the battle runs smoothly.
+ * It only ever steps down during a session, so it never flickers back and forth.
+ */
+export const LITE_DPR_STEPS: readonly number[] = [1.5, 1.25, 1];
+let liteStep = 0;
+
+export function liteQualityStep(): number {
+  return liteStep;
+}
+
+/** For tests. */
+export function resetLiteQuality(): void {
+  liteStep = 0;
+}
+
 /** The pixel density the 2D battle canvas should use right now. */
 export function canvasDpr(profile: RenderProfile = RENDER_PROFILE): number {
   const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
-  return Math.min(dpr, profile.canvasMaxDpr);
+  const cap = profile.lowPower ? Math.min(profile.canvasMaxDpr, LITE_DPR_STEPS[liteStep]!) : profile.canvasMaxDpr;
+  return Math.min(dpr, cap);
+}
+
+/**
+ * Watches the gaps between drawn frames; when they stay long (below ~22 fps
+ * for a couple of seconds) it lowers the quality one step and calls `onLower`
+ * so the canvas can resize. Long pauses (a hidden tab, a pause menu) don't count.
+ */
+export function createFrameGovernor(onLower: () => void, profile: RenderProfile = RENDER_PROFILE) {
+  const WINDOW_MS = 2500;
+  const SLOW_GAP_MS = 1000 / 22;
+  const COOLDOWN_MS = 3000;
+  let last: number | null = null;
+  let sum = 0;
+  let n = 0;
+  let quietUntil = 0;
+  return {
+    sample(now: number): void {
+      if (!profile.lowPower || liteStep >= LITE_DPR_STEPS.length - 1) return;
+      if (last === null || now - last > 250) {
+        last = now;
+        return;
+      }
+      sum += now - last;
+      n += 1;
+      last = now;
+      if (now < quietUntil) {
+        sum = 0;
+        n = 0;
+        return;
+      }
+      if (sum < WINDOW_MS) return;
+      const avg = sum / n;
+      sum = 0;
+      n = 0;
+      if (avg > SLOW_GAP_MS) {
+        liteStep += 1;
+        quietUntil = now + COOLDOWN_MS;
+        onLower();
+      }
+    },
+  };
 }
 
 /** Minimum time between two battle frames, in ms (0 = no cap). */

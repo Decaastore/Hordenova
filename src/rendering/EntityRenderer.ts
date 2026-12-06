@@ -1,3 +1,4 @@
+import { RENDER_PROFILE } from "./performanceProfile";
 import { drawFusionOver, drawFusionUnder } from "./fusionFx";
 import { drawSkinTrail } from "./skinShotFx";
 import { lookSkinId } from "./duelLooks";
@@ -445,7 +446,7 @@ function drawTowerManaBar(ctx: CanvasRenderingContext2D, tower: TowerInstance, v
   ctx.globalAlpha = selected || full ? 1 : 0.8;
   ctx.fillStyle = "rgba(10,8,20,0.75)";
   ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
-  if (full) {
+  if (full && !RENDER_PROFILE.lowPower) {
     const pulse = 0.5 + 0.5 * Math.sin(timeMs / 180);
     ctx.shadowColor = over > 0 ? "rgba(255,214,90,0.95)" : "rgba(150,130,255,0.95)";
     ctx.shadowBlur = 4 + 4 * pulse;
@@ -3186,7 +3187,8 @@ export function drawEnemy(
   if (hitReact > 0) {
     ctx.translate(-hitReactProfile.recoilPx * hitReact, 0);
     ctx.scale(1 - hitReactProfile.squash * hitReact, 1 + hitReactProfile.squash * 0.6 * hitReact);
-    ctx.filter = `brightness(${(1 + hitReact * hitReactProfile.brightness).toFixed(2)})`;
+    // the hit flash brightness is a canvas filter, slow on phones: there the recoil and squash carry the hit alone
+    if (!RENDER_PROFILE.lowPower) ctx.filter = `brightness(${(1 + hitReact * hitReactProfile.brightness).toFixed(2)})`;
   }
 
   if (enemy.boss) {
@@ -3209,7 +3211,7 @@ export function drawEnemy(
       });
     }
   }
-  if (hitReact > 0) ctx.filter = "none";
+  if (hitReact > 0 && !RENDER_PROFILE.lowPower) ctx.filter = "none";
   ctx.restore();
 
   // Sheet-drawn creatures carry their freeze/burn tint on the body itself.

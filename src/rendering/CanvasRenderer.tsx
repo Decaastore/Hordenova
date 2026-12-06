@@ -1,4 +1,4 @@
-import { canvasDpr, frameDue, minFrameMs } from "./performanceProfile";
+import { canvasDpr, createFrameGovernor, frameDue, minFrameMs, RENDER_PROFILE } from "./performanceProfile";
 import { PROPS_3D } from "@/hybrid3d/mapProps3d";
 import { drawSkinImpacts } from "@/rendering/skinShotFx";
 import { footprints } from "./footprints";
@@ -333,6 +333,7 @@ export function CanvasRenderer({
     const cityRaisedAt = new Map<CityBuildingId, number>();
     // DESEMPENHO NO CELULAR — on phones the battle is drawn at most 30 times a second
     const frameGapMs = minFrameMs();
+    const governor = createFrameGovernor(() => resize());
     let lastDrawnAt: number | null = null;
     const draw = (timestamp: number) => {
       if (!frameDue(timestamp, lastDrawnAt, frameGapMs)) {
@@ -340,6 +341,7 @@ export function CanvasRenderer({
         return;
       }
       lastDrawnAt = timestamp;
+      governor.sample(timestamp);
       const frameDt = lastFrameTimestamp === null ? 16 : Math.min(timestamp - lastFrameTimestamp, 100);
       lastFrameTimestamp = timestamp;
 
@@ -795,7 +797,8 @@ export function CanvasRenderer({
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
+    // the canvas's own pixel density (it can be lower than the screen's on phones)
+    const dpr = rect.width > 0 ? canvas.width / rect.width : 1;
     const { scale, offsetX, offsetY } = transformRef.current;
     return { x: ((event.clientX - rect.left) * dpr - offsetX) / scale, y: ((event.clientY - rect.top) * dpr - offsetY) / scale };
   };
@@ -1111,8 +1114,10 @@ function drawPlacementPreview(
     ctx.translate(site.position.x, site.position.y - 30);
     ctx.globalAlpha = 0.85 * pulse + 0.15;
     ctx.fillStyle = color;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 8;
+    if (!RENDER_PROFILE.lowPower) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 8;
+    }
     ctx.beginPath();
     if (site.trait === "HIGH_GROUND") {
       ctx.moveTo(0, -5);

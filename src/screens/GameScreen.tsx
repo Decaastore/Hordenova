@@ -1,3 +1,4 @@
+import { RENDER_PROFILE } from "@/rendering/performanceProfile";
 import { useLandscapeFullscreen } from "@/hooks/useLandscapeFullscreen";
 import { BLESSING_WAVES, ELEMENT_OF_TOWER, type WaveElement } from "@/config/waveElements";
 import { trackFeature, trackMilestone } from "@/telemetry/gameSignals";
@@ -95,7 +96,7 @@ const PREVIEW_3D = typeof window !== "undefined" && new URLSearchParams(window.l
  * full-3D preview (`?view=3d`) replaces it.
  */
 const VIEW_PARAM = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("view") : null;
-const HYBRID_DEFAULT = VIEW_PARAM !== "2d" && VIEW_PARAM !== "3d" && isWebGLAvailable();
+const HYBRID_DEFAULT = VIEW_PARAM !== "2d" && VIEW_PARAM !== "3d" && RENDER_PROFILE.webglLayers && isWebGLAvailable();
 const HybridOverlay = lazy(() => import("@/hybrid3d/HybridOverlay").then((m) => ({ default: m.HybridOverlay })));
 const Enemy3DOverlay = lazy(() => import("@/rendering3d/Enemy3DOverlay").then((m) => ({ default: m.Enemy3DOverlay })));
 
@@ -171,7 +172,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
   // this session, 2D enemy rendering (already the default when this ref
   // stays empty) takes over permanently instead of retrying.
   const [hybridOn, setHybridOn] = useState(HYBRID_DEFAULT);
-  const [enable3DEnemies, setEnable3DEnemies] = useState(() => isWebGLAvailable());
+  const [enable3DEnemies, setEnable3DEnemies] = useState(() => RENDER_PROFILE.webglLayers && isWebGLAvailable());
   const hidden3DEnemyIdsRef = useRef<Set<string>>(new Set());
 
   // MUNDO 3D — FASE 1: background terrain/atmosphere layer, independent
@@ -180,7 +181,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
   // one-way "never re-enable" fallback contract: once a load/runtime
   // error flips this to false, CanvasRenderer's `worldLayerActive` prop
   // follows it and the existing 2D drawBackground fill resumes instantly.
-  const [enableWorldLayer, setEnableWorldLayer] = useState(() => isWebGLAvailable());
+  const [enableWorldLayer, setEnableWorldLayer] = useState(() => RENDER_PROFILE.webglLayers && isWebGLAvailable());
   // MUNDO 3D — FASE 3 gameplay-integration test: same hidden-ids-ref
   // pattern as `hidden3DEnemyIdsRef` above, for the ONE tower type
   // (IRONWOOD) `WorldGameplayTestLayer.tsx`'s `TestTowerLayer` currently

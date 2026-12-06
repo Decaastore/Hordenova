@@ -71,20 +71,24 @@ export interface PatchNoteEntry {
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
     id: "v188",
-    dateIso: "2026-12-04",
+    dateIso: "2026-12-06",
     category: "INTERFACE",
     title: {
-      en: "Cooler Phones and a Landscape Battle Layout",
-      ptBR: "Celular mais frio e partida com o celular deitado",
+      en: "Smooth, Cooler Phones and a Landscape Battle Layout",
+      ptBR: "Partida lisa no celular, sem esquentar, e com o celular deitado",
     },
     description: {
-      en: "Battles now ask much less of phones and tablets, so they stay cooler, and turning the phone sideways gives you a real phone-game layout in full screen.",
-      ptBR: "As partidas agora pedem bem menos do celular e do tablet, que esquentam menos, e virar o celular deixa a partida com cara de jogo de celular, em tela cheia.",
+      en: "Battles now ask much less of phones and tablets, so they run smoothly and stay cooler, and turning the phone sideways gives you a real phone-game layout in full screen.",
+      ptBR: "As partidas agora pedem bem menos do celular e do tablet, que rodam liso e esquentam menos, e virar o celular deixa a partida com cara de jogo de celular, em tela cheia.",
     },
     highlights: [
       {
-        en: "On phones and tablets the battlefield is drawn at a lighter resolution and up to 30 frames a second, without the heavy edge-smoothing and soft shadows. The game plays exactly the same; computers keep full quality.",
-        ptBR: "No celular e no tablet o campo de batalha é desenhado numa resolução mais leve e a até 30 quadros por segundo, sem a suavização de bordas e as sombras suaves pesadas. O jogo funciona igualzinho; no computador a qualidade continua máxima.",
+        en: "On phones and tablets the battle now runs in a light mode built to stay smooth: the map is drawn in 2D only (the live 3D layers stay on computers), at a lighter resolution and up to 30 frames a second, the map's ground is prepared once instead of every frame, and slow glow effects are left out. The game plays exactly the same.",
+        ptBR: "No celular e no tablet a partida agora roda num modo leve feito para ficar liso: o mapa é desenhado só em 2D (as camadas 3D ao vivo ficam no computador), numa resolução mais leve e a até 30 quadros por segundo, o chão do mapa é preparado uma vez só em vez de a cada quadro, e efeitos de brilho lentos ficam de fora. O jogo funciona igualzinho.",
+      },
+      {
+        en: "Automatic quality: if a phone still can't keep up, the game lowers the map's resolution on its own, step by step, until the battle runs smoothly.",
+        ptBR: "Qualidade automática: se o celular ainda não der conta, o jogo baixa sozinho a resolução do mapa, aos poucos, até a partida rodar lisa.",
       },
       {
         en: "Phone sideways: one slim strip of controls on top, the towers and specials in a column on the right, and the map fills almost the whole screen.",

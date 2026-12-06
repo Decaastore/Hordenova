@@ -1,3 +1,4 @@
+import { RENDER_PROFILE } from "./performanceProfile";
 import type { BiomeDefinition } from "./biomes";
 import type { DecorationKind } from "./mapDecorations";
 import { drawnRadius, getMapDecorations, getStrayBakedDecorations } from "./mapDecorations";
@@ -459,7 +460,30 @@ export function withoutRoadPastGate(bake: LoadedGroundBake, biome: BiomeDefiniti
   return out;
 }
 
-const cache = new Map<string, { ground: HTMLImageElement; emissive: HTMLImageElement | null; ready: boolean; skip: ReadonlySet<DecorationKind> }>();
+type BakeImage = HTMLImageElement | HTMLCanvasElement;
+const cache = new Map<string, { ground: BakeImage; emissive: BakeImage | null; ready: boolean; skip: ReadonlySet<DecorationKind> }>();
+
+/**
+ * DESEMPENHO NO CELULAR — the baked grounds are 2800 px wide and were being
+ * shrunk to the screen on every frame (twice, with the glow layer), which is
+ * slow on phones and very slow in Safari. In the light profile each image is
+ * shrunk once, when it loads, to a size a phone screen can actually show.
+ */
+const LITE_BAKE_MAX_W = 1400;
+function shrinkOnce(img: BakeImage): BakeImage {
+  const w = imgW(img);
+  const h = imgH(img);
+  if (!RENDER_PROFILE.lowPower || w <= LITE_BAKE_MAX_W || typeof document === "undefined") return img;
+  const k = LITE_BAKE_MAX_W / w;
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * k);
+  c.height = Math.round(h * k);
+  const g = c.getContext("2d");
+  if (!g) return img;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
 
 function loadImage(src: string, onLoad: () => void): HTMLImageElement {
   const img = new Image();
@@ -483,7 +507,11 @@ export function getGroundBake(biomeId: string): LoadedGroundBake | null {
     let pending = def.emissive ? 2 : 1;
     const done = () => {
       pending -= 1;
-      if (pending === 0 && entry) entry.ready = true;
+      if (pending === 0 && entry) {
+        entry.ground = shrinkOnce(entry.ground);
+        if (entry.emissive) entry.emissive = shrinkOnce(entry.emissive);
+        entry.ready = true;
+      }
     };
     entry = {
       ground: loadImage(def.ground, done),

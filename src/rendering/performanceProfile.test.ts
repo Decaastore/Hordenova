@@ -1,0 +1,50 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { canvasDpr, createFrameGovernor, frameDue, liteQualityStep, makeRenderProfile, resetLiteQuality } from "./performanceProfile";
+
+const lite = makeRenderProfile(true);
+const full = makeRenderProfile(false);
+
+describe("DESEMPENHO NO CELULAR — render profile", () => {
+  afterEach(() => resetLiteQuality());
+
+  it("phones get the light profile: no 3D layers, 30 fps, lighter pixels; computers keep everything", () => {
+    expect(lite).toMatchObject({ webglLayers: false, maxFps: 30, antialias: false, canvasMaxDpr: 1.5 });
+    expect(full).toMatchObject({ webglLayers: true, maxFps: 0, antialias: true });
+  });
+
+  it("frames at 30 fps land on every 2nd frame of a 60 Hz screen", () => {
+    expect(frameDue(1016.7, 1000, 1000 / 30)).toBe(false);
+    expect(frameDue(1033.4, 1000, 1000 / 30)).toBe(true);
+    expect(frameDue(5, null, 1000 / 30)).toBe(true);
+    expect(frameDue(1001, 1000, 0)).toBe(true);
+  });
+
+  it("a phone that can't keep up steps its map quality down, one step at a time, never below 1x", () => {
+    vi.stubGlobal("devicePixelRatio", 3);
+    const lowered = vi.fn();
+    const gov = createFrameGovernor(lowered, lite);
+    expect(canvasDpr(lite)).toBe(1.5);
+    let t = 0;
+    for (let i = 0; i < 80; i++) gov.sample((t += 60)); // ~16 fps for ~5 s
+    expect(lowered).toHaveBeenCalledTimes(1);
+    expect(liteQualityStep()).toBe(1);
+    expect(canvasDpr(lite)).toBe(1.25);
+    for (let i = 0; i < 200; i++) gov.sample((t += 60));
+    expect(canvasDpr(lite)).toBe(1);
+    for (let i = 0; i < 200; i++) gov.sample((t += 60));
+    expect(lowered).toHaveBeenCalledTimes(2);
+    expect(canvasDpr(full)).toBe(2); // a computer is never touched
+    vi.unstubAllGlobals();
+  });
+
+  it("a phone running smoothly, or one coming back from a pause, keeps its quality", () => {
+    const lowered = vi.fn();
+    const gov = createFrameGovernor(lowered, lite);
+    let t = 0;
+    for (let i = 0; i < 300; i++) gov.sample((t += 33.4)); // a steady 30 fps
+    gov.sample((t += 5000)); // hidden tab / pause
+    for (let i = 0; i < 100; i++) gov.sample((t += 33.4));
+    expect(lowered).not.toHaveBeenCalled();
+    expect(createFrameGovernor(lowered, full)).toBeTruthy();
+  });
+});

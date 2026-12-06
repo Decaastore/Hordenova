@@ -1,3 +1,4 @@
+import { RENDER_PROFILE } from "./performanceProfile";
 import type { Vector2 } from "@/utils/geometry";
 import { drawMagicCore } from "./lighting";
 import type { CastleHpTier } from "@/config/castleConfig";
@@ -767,7 +768,7 @@ export class VfxManager {
       ctx.lineWidth = t.kind === "DOT" ? 2.2 : t.isCrit ? 3.4 : 2.8;
       ctx.strokeStyle = "rgba(8,5,3,0.92)";
       ctx.strokeText(t.text, 0, 0);
-      if (t.isCrit && t.kind === "HIT") {
+      if (t.isCrit && t.kind === "HIT" && !RENDER_PROFILE.lowPower) {
         ctx.shadowColor = "rgba(255,190,60,0.85)";
         ctx.shadowBlur = 5;
       }
