@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { RENDER_PROFILE } from "@/rendering/performanceProfile";
+import { isImmersive } from "@/ui/immersiveMode";
 
 /**
  * CELULAR DEITADO — like other phone games, turning the phone sideways during
@@ -19,12 +20,15 @@ export function useLandscapeFullscreen(enabled = RENDER_PROFILE.lowPower): void 
     let ours = false; // we put the page in full screen
     let playerLeft = false; // the player left it on purpose (until the phone turns again)
 
-    const onTap = () => {
+    const onTap = (event: Event) => {
       if (!landscape.matches || playerLeft || document.fullscreenElement) return;
+      // the full-screen button handles its own taps (it may be turning full screen off)
+      if ((event.target as Element | null)?.closest?.("[data-testid=immersive-toggle]")) return;
       root
         .requestFullscreen({ navigationUI: "hide" })
         .then(() => {
           ours = true;
+          if (!isImmersive()) document.exitFullscreen().catch(() => {});
         })
         .catch(() => {
           /* not allowed here: keep playing as is */

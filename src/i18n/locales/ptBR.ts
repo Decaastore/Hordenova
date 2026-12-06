@@ -1594,6 +1594,11 @@ export const ptBR: TranslationSchema = {
     tryAgain: "TENTAR NOVAMENTE",
     mainMenu: "MENU PRINCIPAL",
   },
+  immersive: {
+    enter: "Tela cheia",
+    exit: "Sair da tela cheia",
+    iphoneTip: "No iPhone, para esconder as barras do Safari: toque em Compartilhar e depois em \"Adicionar à Tela de Início\". Abrindo o jogo por lá, ele fica em tela cheia.",
+  },
   targetMode: {
     label: "Alvo",
     title: "Alvo das torres",

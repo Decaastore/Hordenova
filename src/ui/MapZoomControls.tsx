@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { ImmersiveToggle } from "./ImmersiveToggle";
 import { getZoom, MAX_ZOOM, MIN_ZOOM, onViewChange, resetView, zoomAt } from "@/rendering/viewCamera";
 
 /**
@@ -46,8 +47,9 @@ export function MapZoomControls({ mapRef }: { mapRef: React.RefObject<HTMLElemen
   return (
     <div
       data-testid="map-zoom"
-      style={{ position: "absolute", left: 14, bottom: 76, zIndex: 5, display: "flex", flexDirection: "column", gap: 6, pointerEvents: "auto" }}
+      style={{ position: "absolute", left: 14, bottom: 76, zIndex: 5, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6, pointerEvents: "auto" }}
     >
+      <ImmersiveToggle />
       <button type="button" style={{ ...btn, opacity: zoom >= MAX_ZOOM ? 0.45 : 1 }} aria-label={t("mapView.zoomIn")} title={`${t("mapView.zoomIn")} (+)`} onClick={() => step(1.25)}>
         +
       </button>

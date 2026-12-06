@@ -7,9 +7,9 @@ const full = makeRenderProfile(false);
 describe("DESEMPENHO NO CELULAR — render profile", () => {
   afterEach(() => resetLiteQuality());
 
-  it("phones get the light profile: no 3D layers, 30 fps, lighter pixels; computers keep everything", () => {
-    expect(lite).toMatchObject({ webglLayers: false, maxFps: 30, antialias: false, canvasMaxDpr: 1.5 });
-    expect(full).toMatchObject({ webglLayers: true, maxFps: 0, antialias: true });
+  it("phones keep the 3D but light: one 3D layer, no real-time shadows, 30 fps, lighter pixels; computers keep everything", () => {
+    expect(lite).toMatchObject({ extraWebglLayers: false, shadows: false, maxFps: 30, antialias: false, canvasMaxDpr: 1.5, glDpr: [1, 1], max3dCreatures: 40 });
+    expect(full).toMatchObject({ extraWebglLayers: true, shadows: true, maxFps: 0, antialias: true, max3dCreatures: 90 });
   });
 
   it("frames at 30 fps land on every 2nd frame of a 60 Hz screen", () => {

@@ -23,12 +23,17 @@ export interface RenderProfile {
   /** Frames per second cap for the battle (0 = the screen's own rate). */
   maxFps: number;
   /**
-   * The live 3D layers over the map (3D castle, 3D creatures, 3D terrain).
-   * Off on phones: each is its own transparent WebGL canvas composited over
-   * the map every frame, which is what made iPhones stutter; the game draws
-   * the same castle, creatures and ground in 2D instead.
+   * The extra 3D layers that a phone can do without: the live 3D terrain
+   * (the baked ground image already shows it) and the 3D-enemies pilot layer
+   * (it currently draws nothing but still costs a full transparent WebGL
+   * canvas every frame). The main 3D layer — castle, towers, creatures —
+   * always stays.
    */
-  webglLayers: boolean;
+  extraWebglLayers: boolean;
+  /** Real-time shadows in the 3D layer (a second render pass every frame). */
+  shadows: boolean;
+  /** Most creatures drawn in 3D at once; the rest of a huge wave stays in 2D. */
+  max3dCreatures: number;
 }
 
 function detectLowPower(): boolean {
@@ -47,8 +52,8 @@ function detectLowPower(): boolean {
 
 export function makeRenderProfile(lowPower: boolean): RenderProfile {
   return lowPower
-    ? { lowPower, canvasMaxDpr: 1.5, glDpr: [1, 1.25], antialias: false, softShadows: false, maxFps: 30, webglLayers: false }
-    : { lowPower, canvasMaxDpr: 2, glDpr: [1, 2], antialias: true, softShadows: true, maxFps: 0, webglLayers: true };
+    ? { lowPower, canvasMaxDpr: 1.5, glDpr: [1, 1], antialias: false, softShadows: false, maxFps: 30, extraWebglLayers: false, shadows: false, max3dCreatures: 40 }
+    : { lowPower, canvasMaxDpr: 2, glDpr: [1, 2], antialias: true, softShadows: true, maxFps: 0, extraWebglLayers: true, shadows: true, max3dCreatures: 90 };
 }
 
 export const RENDER_PROFILE: RenderProfile = makeRenderProfile(detectLowPower());

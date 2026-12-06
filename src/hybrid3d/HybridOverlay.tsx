@@ -838,8 +838,6 @@ function stampLocal(x: number, z: number, yaw: number, length: number, left: boo
 
 /** Footprint length (world units) of each ordinary 2D enemy, roughly its foot size. */
 const ORDINARY_PRINT: Record<string, number> = { CRAWLER: 9, SWARMLING: 7, RUNNER: 9.5, BRUTE: 14, SHIELDBEARER: 11, REGENERATOR: 10, IRONCLAD: 12.5, DISABLER: 9.5 };
-/** Most creatures drawn in 3D at once; beyond that the extra ones keep their 2D sprite. */
-const MAX_3D_CREATURES = 90;
 /** How far before the castle (along the road, world units) a creature turns off for the gate. */
 const APPROACH_LEAD = 170;
 
@@ -1201,7 +1199,7 @@ function Creatures({
       let e = live.current.get(en.id);
       const tier = rankScale(!!en.elite, en.boss);
       if (!e) {
-        if (live.current.size >= MAX_3D_CREATURES) continue; // a huge wave: the rest stay as 2D sprites
+        if (live.current.size >= RENDER_PROFILE.max3dCreatures) continue; // a huge wave: the rest stay as 2D sprites
         const cid = creatureFor(en.type, !!en.boss, !!en.boss?.isMainBoss, en.boss?.bossId);
         const h = ENEMY_HEIGHT * tier * RANKED_SIZE * heightFactor(en.type);
         const fresh = Math.hypot(en.position.x - portal.x, en.position.y - portal.y) < 90;
@@ -2248,7 +2246,7 @@ export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engin
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }} data-testid="hybrid-3d">
       <Canvas
         orthographic
-        shadows={RENDER_PROFILE.softShadows ? "soft" : true}
+        shadows={RENDER_PROFILE.shadows ? (RENDER_PROFILE.softShadows ? "soft" : true) : false}
         dpr={RENDER_PROFILE.glDpr}
         frameloop={RENDER_PROFILE.maxFps > 0 ? "demand" : "always"}
         camera={{ near: 0.1, far: 6000 }}

@@ -74,29 +74,29 @@ export const PATCH_NOTES: readonly PatchNoteEntry[] = [
     dateIso: "2026-12-06",
     category: "INTERFACE",
     title: {
-      en: "Smooth, Cooler Phones and a Landscape Battle Layout",
-      ptBR: "Partida lisa no celular, sem esquentar, e com o celular deitado",
+      en: "Smooth Phones, Still in 3D, and Full Screen Sideways",
+      ptBR: "Partida lisa no celular, ainda em 3D, e tela cheia deitado",
     },
     description: {
-      en: "Battles now ask much less of phones and tablets, so they run smoothly and stay cooler, and turning the phone sideways gives you a real phone-game layout in full screen.",
-      ptBR: "As partidas agora pedem bem menos do celular e do tablet, que rodam liso e esquentam menos, e virar o celular deixa a partida com cara de jogo de celular, em tela cheia.",
+      en: "Battles now ask much less of phones and tablets, so they run smoothly and stay cooler, and with the phone sideways the game goes full screen, with a button to turn it off and on.",
+      ptBR: "As partidas agora pedem bem menos do celular e do tablet, que rodam liso e esquentam menos, e com o celular deitado o jogo fica em tela cheia, com um botão para ligar e desligar.",
     },
     highlights: [
       {
-        en: "On phones and tablets the battle now runs in a light mode built to stay smooth: the map is drawn in 2D only (the live 3D layers stay on computers), at a lighter resolution and up to 30 frames a second, the map's ground is prepared once instead of every frame, and slow glow effects are left out. The game plays exactly the same.",
-        ptBR: "No celular e no tablet a partida agora roda num modo leve feito para ficar liso: o mapa é desenhado só em 2D (as camadas 3D ao vivo ficam no computador), numa resolução mais leve e a até 30 quadros por segundo, o chão do mapa é preparado uma vez só em vez de a cada quadro, e efeitos de brilho lentos ficam de fora. O jogo funciona igualzinho.",
+        en: "On phones and tablets the battle runs in a light mode built to stay smooth, still in 3D: the 3D castle, towers and creatures are drawn without real-time shadows or heavy edge-smoothing, the map at a lighter resolution, everything at up to 30 frames a second, and the map's ground is prepared once instead of every frame. The game plays exactly the same; computers keep full quality.",
+        ptBR: "No celular e no tablet a partida roda num modo leve feito para ficar liso, continuando em 3D: o castelo, as torres e as criaturas em 3D são desenhados sem sombras em tempo real e sem a suavização de bordas pesada, o mapa numa resolução mais leve, tudo a até 30 quadros por segundo, e o chão do mapa é preparado uma vez só em vez de a cada quadro. O jogo funciona igualzinho; no computador a qualidade continua máxima.",
       },
       {
         en: "Automatic quality: if a phone still can't keep up, the game lowers the map's resolution on its own, step by step, until the battle runs smoothly.",
         ptBR: "Qualidade automática: se o celular ainda não der conta, o jogo baixa sozinho a resolução do mapa, aos poucos, até a partida rodar lisa.",
       },
       {
-        en: "Phone sideways: one slim strip of controls on top, the towers and specials in a column on the right, and the map fills almost the whole screen.",
-        ptBR: "Celular deitado: uma faixa fina de controles em cima, as torres e o especial numa coluna à direita, e o mapa ocupa quase a tela toda.",
+        en: "Full screen with the phone sideways: the map fills the screen from top to bottom, the controls float over its top edge and the towers sit in a slim column. A button on the map turns full screen off and on, and your choice is remembered.",
+        ptBR: "Tela cheia com o celular deitado: o mapa ocupa a tela de cima a baixo, os controles ficam por cima da borda de cima e as torres numa coluna estreita. Um botão no mapa liga e desliga a tela cheia, e a sua escolha fica salva.",
       },
       {
-        en: "Turning the phone sideways during a battle goes full screen on your next tap, and turning it back upright leaves it. On iPhone, add the game to your home screen to play in full screen.",
-        ptBR: "Ao virar o celular durante a partida, o próximo toque coloca o jogo em tela cheia, e voltar o celular em pé sai dela. No iPhone, adicione o jogo à tela inicial para jogar em tela cheia.",
+        en: "Where the browser allows it (Android, iPad, computers) the browser bars disappear too. On iPhone, Safari doesn't allow that for websites: add the game to your home screen to play without the bars — the game shows how, once.",
+        ptBR: "Onde o navegador permite (Android, iPad, computador) as barras do navegador também somem. No iPhone o Safari não permite isso para sites: adicione o jogo à Tela de Início para jogar sem as barras — o jogo mostra como, uma vez.",
       },
     ],
   },

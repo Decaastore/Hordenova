@@ -1,3 +1,4 @@
+import { useImmersive } from "@/ui/immersiveMode";
 import { RENDER_PROFILE } from "@/rendering/performanceProfile";
 import { useLandscapeFullscreen } from "@/hooks/useLandscapeFullscreen";
 import { BLESSING_WAVES, ELEMENT_OF_TOWER, type WaveElement } from "@/config/waveElements";
@@ -96,7 +97,7 @@ const PREVIEW_3D = typeof window !== "undefined" && new URLSearchParams(window.l
  * full-3D preview (`?view=3d`) replaces it.
  */
 const VIEW_PARAM = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("view") : null;
-const HYBRID_DEFAULT = VIEW_PARAM !== "2d" && VIEW_PARAM !== "3d" && RENDER_PROFILE.webglLayers && isWebGLAvailable();
+const HYBRID_DEFAULT = VIEW_PARAM !== "2d" && VIEW_PARAM !== "3d" && isWebGLAvailable();
 const HybridOverlay = lazy(() => import("@/hybrid3d/HybridOverlay").then((m) => ({ default: m.HybridOverlay })));
 const Enemy3DOverlay = lazy(() => import("@/rendering3d/Enemy3DOverlay").then((m) => ({ default: m.Enemy3DOverlay })));
 
@@ -172,7 +173,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
   // this session, 2D enemy rendering (already the default when this ref
   // stays empty) takes over permanently instead of retrying.
   const [hybridOn, setHybridOn] = useState(HYBRID_DEFAULT);
-  const [enable3DEnemies, setEnable3DEnemies] = useState(() => RENDER_PROFILE.webglLayers && isWebGLAvailable());
+  const [enable3DEnemies, setEnable3DEnemies] = useState(() => RENDER_PROFILE.extraWebglLayers && isWebGLAvailable());
   const hidden3DEnemyIdsRef = useRef<Set<string>>(new Set());
 
   // MUNDO 3D — FASE 1: background terrain/atmosphere layer, independent
@@ -181,7 +182,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
   // one-way "never re-enable" fallback contract: once a load/runtime
   // error flips this to false, CanvasRenderer's `worldLayerActive` prop
   // follows it and the existing 2D drawBackground fill resumes instantly.
-  const [enableWorldLayer, setEnableWorldLayer] = useState(() => RENDER_PROFILE.webglLayers && isWebGLAvailable());
+  const [enableWorldLayer, setEnableWorldLayer] = useState(() => RENDER_PROFILE.extraWebglLayers && isWebGLAvailable());
   // MUNDO 3D — FASE 3 gameplay-integration test: same hidden-ids-ref
   // pattern as `hidden3DEnemyIdsRef` above, for the ONE tower type
   // (IRONWOOD) `WorldGameplayTestLayer.tsx`'s `TestTowerLayer` currently
@@ -516,10 +517,12 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
 
   const offlineSummary = hud.phase === "OFFLINE_RETURN" ? engine.getOfflineSummary() : null;
 
-  useLandscapeFullscreen();
+  // TELA CHEIA DO JOGO — big layout + hidden browser bars on a phone held sideways (toggle on the map)
+  const immersive = useImmersive();
+  useLandscapeFullscreen(RENDER_PROFILE.lowPower && immersive);
 
   return (
-    <div className="gs-root" style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column" }}>
+    <div className={`gs-root${immersive ? " gs-immersive" : ""}`} style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column" }}>
       <style>{GS_LANDSCAPE_CSS}</style>
       {hud.hunt && (
         <HuntBanner
@@ -629,12 +632,12 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
         )}
 
         <AscensionHudBadge />
-        <div className="gs-ov" style={hordeStackStyle}>
+        <div className="gs-ov gs-ov-top" style={hordeStackStyle}>
           <HordeAdaptationBadge multipliers={hud.horde.multipliers} changeSeq={hud.horde.changeSeq} />
           <HordeDirectorBadge director={hud.director} />
         </div>
         {cityNotice && (
-          <div className="gs-ov" style={{ ...cityNoticeStyle, top: hud.phase === "BOSS_INTRO" || hud.phase === "BOSS_BATTLE" || hud.phase === "VICTORY" ? 92 : 12 }} role="status" data-testid="city-notice">
+          <div className="gs-ov gs-ov-top" style={{ ...cityNoticeStyle, top: hud.phase === "BOSS_INTRO" || hud.phase === "BOSS_BATTLE" || hud.phase === "VICTORY" ? 92 : 12 }} role="status" data-testid="city-notice">
             {cityNotice}
           </div>
         )}
@@ -996,6 +999,31 @@ const GS_LANDSCAPE_CSS = `
   .gs-root > .tp-bar > [data-testid=specials-panel] > div > div:first-child > span:last-child { display: inline !important; }
   /* the notices over the map shrink so they don't cover the road on a short screen */
   .gs-map .gs-ov, .gs-map [data-testid=target-mode], .gs-map [data-testid=map-zoom] { zoom: 0.8; }
+}
+/* TELA CHEIA DO JOGO — the map takes the whole screen: the controls float over its top edge and the towers shrink to a slim column */
+@media (orientation: landscape) and (max-height: 520px) {
+  .gs-root.gs-immersive { grid-template-columns: minmax(0, 1fr) 84px; grid-template-rows: minmax(0, 1fr); background: #0b0805; }
+  .gs-root.gs-immersive > * { grid-column: 1; grid-row: 1; }
+  .gs-root.gs-immersive > .gs-map { grid-column: 1; grid-row: 1; }
+  .gs-root.gs-immersive > .hh { align-self: start; z-index: 4; padding-bottom: 10px; border-bottom: 0 !important; box-shadow: none !important;
+    background: linear-gradient(180deg, rgba(14,9,5,0.9) 0%, rgba(14,9,5,0.7) 60%, rgba(14,9,5,0) 100%) !important; }
+  .gs-root.gs-immersive > .hh .hh-brand { transform: scale(0.78); transform-origin: left center; margin-right: -22px; }
+  .gs-root.gs-immersive > .hh .hh-status { right: calc(84px + 8px + env(safe-area-inset-right)); top: calc(100% - 4px); }
+  .gs-root.gs-immersive .gs-map .gs-ov-top { translate: 0 40px; }
+  .gs-root.gs-immersive > .tp-bar { grid-column: 2; grid-row: 1; padding: 6px 5px calc(6px + env(safe-area-inset-bottom)) 5px !important; gap: 5px !important; }
+  .gs-root.gs-immersive > .tp-bar > .tp-card { flex-direction: row !important; align-items: center !important; gap: 6px !important;
+    padding: 4px 6px !important; min-height: 0 !important; height: auto !important; flex: 1 1 0 !important; max-height: 46px; }
+  .gs-root.gs-immersive > .tp-bar > .tp-card .tp-name, .gs-root.gs-immersive > .tp-bar > .tp-card .tp-role { display: none !important; }
+  .gs-root.gs-immersive > .tp-bar > .tp-card .tp-swatch { width: 18px !important; height: 18px !important; margin: 0 !important; flex: none; }
+  .gs-root.gs-immersive > .tp-bar > .tp-card > div:last-child > div:last-child { display: grid !important; grid-template-columns: auto auto; justify-content: start; align-items: center !important; column-gap: 3px !important; row-gap: 0 !important; margin-top: 0 !important; }
+  .gs-root.gs-immersive > .tp-bar > .tp-card [data-testid^=tower-count-] { margin-left: 0 !important; grid-column: 1 / -1; }
+  .gs-root.gs-immersive > .tp-bar > [data-testid=specials-panel] { padding: 5px !important; gap: 4px !important; margin-top: 0 !important; flex: none !important; }
+  .gs-root.gs-immersive > .tp-bar > [data-testid=specials-panel] .spx-head { display: none; }
+  .gs-root.gs-immersive > .tp-bar > [data-testid=specials-panel] .spx-pips { height: 10px; gap: 2px; }
+  .gs-root.gs-immersive > .tp-bar > [data-testid=specials-panel] .spx-btn { height: 40px; }
+  .gs-root.gs-immersive > .tp-bar > [data-testid=specials-panel] .spx-face { flex-direction: column; gap: 1px; padding: 0 2px; }
+  .gs-root.gs-immersive > .tp-bar > [data-testid=specials-panel] .spx-icon { width: 14px; height: 14px; }
+  .gs-root.gs-immersive > .tp-bar > [data-testid=specials-panel] .spx-label { font-size: 8.5px; letter-spacing: 0.02em; }
 }
 @media (orientation: landscape) and (max-height: 400px) {
   .gs-map .gs-ov, .gs-map [data-testid=target-mode], .gs-map [data-testid=map-zoom] { zoom: 0.7; }

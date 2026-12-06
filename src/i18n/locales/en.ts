@@ -1593,6 +1593,11 @@ export const en = {
     tryAgain: "TRY AGAIN",
     mainMenu: "MAIN MENU",
   },
+  immersive: {
+    enter: "Full screen",
+    exit: "Exit full screen",
+    iphoneTip: "On iPhone, to hide Safari's bars: tap Share, then \"Add to Home Screen\". Opened from there, the game plays in full screen.",
+  },
   targetMode: {
     label: "Target",
     title: "Tower target",
