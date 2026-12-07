@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v191",
+    dateIso: "2026-12-07",
+    category: "INTERFACE",
+    title: {
+      en: "A Notice When the Game Is Updated",
+      ptBR: "Aviso quando o jogo é atualizado",
+    },
+    description: {
+      en: "When a new version comes out while you are playing, a notice at the top of the screen tells you, with a button to load it, so the game never breaks on an old version.",
+      ptBR: "Quando sai uma versão nova enquanto você está jogando, um aviso no topo da tela avisa, com um botão para carregar a versão nova, e o jogo não quebra numa versão antiga.",
+    },
+    highlights: [
+      {
+        en: "The game checks for new versions every few minutes and whenever you come back to its tab; the notice shows on every screen, battles included.",
+        ptBR: "O jogo confere se saiu versão nova a cada poucos minutos e sempre que você volta para a aba dele; o aviso aparece em qualquer tela, inclusive na partida.",
+      },
+      {
+        en: "\"Update now\" loads the new version with your progress saved; \"Later\" hides the notice for a few minutes.",
+        ptBR: "\"Atualizar agora\" carrega a versão nova com o seu progresso salvo; \"Depois\" esconde o aviso por alguns minutos.",
+      },
+      {
+        en: "If a screen can't open because it belonged to the old version, you get the same notice instead of a broken screen.",
+        ptBR: "Se uma tela não conseguir abrir por ser da versão antiga, aparece o mesmo aviso em vez de uma tela quebrada.",
+      },
+    ],
+  },
+  {
     id: "v190",
     dateIso: "2026-12-06",
     category: "INTERFACE",

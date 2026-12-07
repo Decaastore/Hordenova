@@ -1594,6 +1594,13 @@ export const ptBR: TranslationSchema = {
     tryAgain: "TENTAR NOVAMENTE",
     mainMenu: "MENU PRINCIPAL",
   },
+  update: {
+    title: "O HORDE NOVA foi atualizado!",
+    body: "Saiu uma versão nova do jogo. Atualize agora para continuar jogando sem problemas.",
+    bodyBattle: "Saiu uma versão nova do jogo. Atualize para continuar sem problemas: seu progresso fica salvo e a onda atual recomeça do início.",
+    now: "Atualizar agora",
+    later: "Depois",
+  },
   immersive: {
     enter: "Tela cheia",
     exit: "Sair da tela cheia",

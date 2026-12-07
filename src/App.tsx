@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazyScreen } from "./app/lazyScreen";
+import { UpdateNotice } from "./ui/UpdateNotice";
+import { Suspense, useEffect, useState } from "react";
 import { startTelemetry, trackView } from "./telemetry/gameTelemetry";
 import { GamepadCursor } from "./ui/GamepadCursor";
 import { startScrollReveal } from "./ui/scrollReveal";
@@ -17,21 +19,21 @@ import type { NavView } from "./ui/TopNav";
  * page and the battle are fetched in the background right after the Home
  * settles, so "Jogar" opens at once.
  */
-const AccountScreen = lazy(() => import("./screens/AccountScreen").then((m) => ({ default: m.AccountScreen })));
-const DuelScreen = lazy(() => import("./screens/DuelScreen").then((m) => ({ default: m.DuelScreen })));
-const ColossusScreen = lazy(() => import("./screens/ColossusScreen").then((m) => ({ default: m.ColossusScreen })));
-const GameScreen = lazy(() => import("./screens/GameScreen").then((m) => ({ default: m.GameScreen })));
-const SeasonScreen = lazy(() => import("./screens/SeasonScreen").then((m) => ({ default: m.SeasonScreen })));
-const RankingScreen = lazy(() => import("./screens/RankingScreen").then((m) => ({ default: m.RankingScreen })));
-const WikiScreen = lazy(() => import("./screens/WikiScreen").then((m) => ({ default: m.WikiScreen })));
-const NovidadesScreen = lazy(() => import("./screens/NovidadesScreen").then((m) => ({ default: m.NovidadesScreen })));
-const SupportScreen = lazy(() => import("./screens/SupportScreen").then((m) => ({ default: m.SupportScreen })));
-const BossesScreen = lazy(() => import("./screens/BossesScreen").then((m) => ({ default: m.BossesScreen })));
-const FaqScreen = lazy(() => import("./screens/FaqScreen").then((m) => ({ default: m.FaqScreen })));
-const MarketplaceScreen = lazy(() => import("./screens/MarketplaceScreen").then((m) => ({ default: m.MarketplaceScreen })));
-const StoreScreen = lazy(() => import("./screens/StoreScreen").then((m) => ({ default: m.StoreScreen })));
-const AdminScreen = lazy(() => import("./screens/AdminScreen").then((m) => ({ default: m.AdminScreen })));
-const PassScreen = lazy(() => import("./screens/PassScreen").then((m) => ({ default: m.PassScreen })));
+const AccountScreen = lazyScreen(() => import("./screens/AccountScreen").then((m) => ({ default: m.AccountScreen })));
+const DuelScreen = lazyScreen(() => import("./screens/DuelScreen").then((m) => ({ default: m.DuelScreen })));
+const ColossusScreen = lazyScreen(() => import("./screens/ColossusScreen").then((m) => ({ default: m.ColossusScreen })));
+const GameScreen = lazyScreen(() => import("./screens/GameScreen").then((m) => ({ default: m.GameScreen })));
+const SeasonScreen = lazyScreen(() => import("./screens/SeasonScreen").then((m) => ({ default: m.SeasonScreen })));
+const RankingScreen = lazyScreen(() => import("./screens/RankingScreen").then((m) => ({ default: m.RankingScreen })));
+const WikiScreen = lazyScreen(() => import("./screens/WikiScreen").then((m) => ({ default: m.WikiScreen })));
+const NovidadesScreen = lazyScreen(() => import("./screens/NovidadesScreen").then((m) => ({ default: m.NovidadesScreen })));
+const SupportScreen = lazyScreen(() => import("./screens/SupportScreen").then((m) => ({ default: m.SupportScreen })));
+const BossesScreen = lazyScreen(() => import("./screens/BossesScreen").then((m) => ({ default: m.BossesScreen })));
+const FaqScreen = lazyScreen(() => import("./screens/FaqScreen").then((m) => ({ default: m.FaqScreen })));
+const MarketplaceScreen = lazyScreen(() => import("./screens/MarketplaceScreen").then((m) => ({ default: m.MarketplaceScreen })));
+const StoreScreen = lazyScreen(() => import("./screens/StoreScreen").then((m) => ({ default: m.StoreScreen })));
+const AdminScreen = lazyScreen(() => import("./screens/AdminScreen").then((m) => ({ default: m.AdminScreen })));
+const PassScreen = lazyScreen(() => import("./screens/PassScreen").then((m) => ({ default: m.PassScreen })));
 
 /** Fetches the Play page and the battle once the Home is up, so opening them doesn't wait for a download. */
 function prefetchPlay(): void {
@@ -124,6 +126,7 @@ export default function App() {
   return (
     <LanguageProvider>
       <GamepadCursor />
+      <UpdateNotice inBattle={view === "GAME"} />
       <Suspense fallback={<div className="screen-loading" aria-busy="true" />}>
       {view === "GAME" ? (
         <GameScreen

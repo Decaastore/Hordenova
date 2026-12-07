@@ -1593,6 +1593,13 @@ export const en = {
     tryAgain: "TRY AGAIN",
     mainMenu: "MAIN MENU",
   },
+  update: {
+    title: "HORDE NOVA has been updated!",
+    body: "A new version of the game is out. Update now to keep playing without problems.",
+    bodyBattle: "A new version of the game is out. Update to keep playing without problems: your progress is saved and the current wave starts over.",
+    now: "Update now",
+    later: "Later",
+  },
   immersive: {
     enter: "Full screen",
     exit: "Exit full screen",
