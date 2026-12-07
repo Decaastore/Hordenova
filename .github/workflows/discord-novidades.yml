@@ -1,0 +1,50 @@
+# Posts new Novidades to the Discord #novidades channel once a Production
+# deploy is live. Does nothing until the DISCORD_WEBHOOK_URL secret exists.
+name: Novidades no Discord
+
+on: deployment_status
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  post:
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Find the previous Production deploy
+        id: prev
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUR_SHA: ${{ github.event.deployment.sha }}
+          CUR_ID: ${{ github.event.deployment.id }}
+        run: |
+          deps=$(gh api "repos/${{ github.repository }}/deployments?environment=Production&per_page=50")
+          # The same commit can get more than one Production deploy: only the first one posts.
+          earlier_same=$(echo "$deps" | jq --arg s "$CUR_SHA" --argjson id "$CUR_ID" '[.[] | select(.sha == $s and .id < $id)] | length')
+          if [ "$earlier_same" != "0" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          prev=""
+          for row in $(echo "$deps" | jq -r --arg s "$CUR_SHA" --argjson id "$CUR_ID" '.[] | select(.sha != $s and .id < $id) | "\(.id):\(.sha)"'); do
+            id=${row%%:*}; sha=${row#*:}
+            state=$(gh api "repos/${{ github.repository }}/deployments/$id/statuses" --jq '.[0].state')
+            if [ "$state" = "success" ]; then prev=$sha; break; fi
+          done
+          echo "sha=$prev" >> "$GITHUB_OUTPUT"
+
+      - name: Post to Discord
+        if: steps.prev.outputs.skip != '1'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node --experimental-strip-types scripts/postDiscordNews.mjs "${{ github.event.deployment.sha }}" "${{ steps.prev.outputs.sha }}"

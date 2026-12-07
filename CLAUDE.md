@@ -3,7 +3,10 @@
 A browser tower-defense game (Vite + React + TypeScript). This repo is the
 whole product — game engine, rendering, UI, and the game's own website
 (Home/Season/Ranking/Wiki/Novidades screens) all live here; there is no
-separate site repo and no CI/CD pipeline.
+separate site repo and no CI/CD pipeline (the one GitHub Action,
+`.github/workflows/discord-novidades.yml`, only posts each newly deployed
+Novidades entry to the game's Discord via the `DISCORD_WEBHOOK_URL` secret —
+another reason every `patchNotes.ts` entry must be honest and finished).
 
 Validate before calling any change done: `npx tsc --noEmit`, `npx vitest run`,
 `npm run build`. For a UI/gameplay change, also verify it live (dev server +
