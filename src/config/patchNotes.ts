@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v189",
+    dateIso: "2026-12-07",
+    category: "ITEMS",
+    title: {
+      en: "Bought Items Are for Equipping, Not for Fusion",
+      ptBR: "Itens comprados são para equipar, não para a Fusão",
+    },
+    description: {
+      en: "Items that come from a purchase with real money can be equipped on your towers but no longer go into the Item Fusion, so money never buys a chance at a better item.",
+      ptBR: "Itens que vêm de uma compra com dinheiro podem ser equipados nas torres, mas não entram mais na Fusão de itens, para que dinheiro nunca compre uma chance de ganhar um item melhor.",
+    },
+    highlights: [
+      {
+        en: "Store bundle items, the starter pack's item and the items of the paid Season Passes are for equipping only: they can't be fused, sold or traded. The inventory marks them as purchased and the Fusion bench doesn't let you pick them.",
+        ptBR: "Os itens dos pacotes da Loja, o item do pacote inicial e os itens dos Passes pagos são só para equipar: não podem ser fundidos, vendidos nem trocados. O inventário marca esses itens como comprados e a bancada da Fusão não deixa escolhê-los.",
+      },
+      {
+        en: "Fusion works exactly as before with every item earned by playing, including the free Season Pass track.",
+        ptBR: "A Fusão continua igual com todo item ganho jogando, inclusive os da trilha grátis do Passe da Season.",
+      },
+      {
+        en: "The Store and Pass descriptions were updated to say exactly this.",
+        ptBR: "As descrições da Loja e do Passe foram atualizadas para dizer exatamente isso.",
+      },
+    ],
+  },
+  {
     id: "v188",
     dateIso: "2026-12-06",
     category: "INTERFACE",

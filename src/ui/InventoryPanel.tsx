@@ -10,7 +10,7 @@ import type { DualGemPrice } from "@/config/gemsEconomy";
 import { FUSION_ITEM_COUNT, getFusionSuccessChance, getNextRarity } from "@/config/itemFusion";
 import { itemRollQuality } from "@/config/itemRolls";
 import type { TowerType } from "@/config/towerStats";
-import type { ItemInstance } from "@/entities/Item";
+import { isPurchasedItem, type ItemInstance } from "@/entities/Item";
 import type { FusionEligibility, FusionOutcome } from "@/engine/ItemFusion";
 import { RarityBadge } from "./RarityBadge";
 import { ItemDetailsBody, ItemDetailsModal } from "./ItemDetailsModal";
@@ -89,7 +89,7 @@ function rarityRank(item: ItemInstance): number {
 /** Can this copy go into a fusion at all right now (UI hint only — the engine re-checks)? */
 function fusable(item: ItemInstance): boolean {
   const r = rarityOf(item);
-  return !!r && !!getNextRarity(r) && !item.pendingTrade && !item.pendingAuction;
+  return !!r && !!getNextRarity(r) && !item.pendingTrade && !item.pendingAuction && !isPurchasedItem(item);
 }
 
 const CSS = `
@@ -840,6 +840,8 @@ function fusionBlockedReasonKey(reason: FusionEligibility["reason"]): Translatio
       return "inventory.fusion.blockedNotOwned";
     case "NOT_ELIGIBLE":
       return "inventory.fusion.blockedNotEligible";
+    case "PURCHASED_ITEM":
+      return "inventory.fusion.blockedPurchased";
     case "MIXED_RARITY":
       return "inventory.fusion.blockedMixedRarity";
     case "MAX_RARITY":

@@ -66,11 +66,29 @@ export function isPassItem(item: { source?: ItemAcquiredFrom }): boolean {
 }
 
 /**
+ * Items that came from a purchase with real money: Store bundles and the
+ * starter pack (source STORE, except the free creator-live rewards whose
+ * refId starts with "live:") and the paid Season Pass tracks (refId
+ * "premium:<level>" / "supreme:<level>"). Owner's call (Dec 2026, ECA
+ * Digital): a purchased item can be equipped but NEVER goes into the
+ * chance-based Item Fusion — paying real money must never buy a roll at a
+ * better, sellable item. engine/ItemFusion.ts's checkFusionEligibility
+ * enforces it; the UI only mirrors it.
+ */
+export function isPurchasedItem(item: { source?: ItemAcquiredFrom }): boolean {
+  const src = item.source;
+  if (!src) return false;
+  if (src.type === "STORE") return !src.refId.startsWith("live:");
+  if (src.type === "SEASON_PASS") return src.refId.startsWith("premium:") || src.refId.startsWith("supreme:");
+  return false;
+}
+
+/**
  * Items that arrive account-bound to be FORGED: the Season Pass's and the
  * Store's (bundles, starter pack). They can't be sold or traded, but they
  * can be equipped and fused — and a successful Fusion's result is a normal
  * item, free to sell and trade.
  */
 export function isForgeFeedItem(item: { source?: ItemAcquiredFrom }): boolean {
-  return item.source?.type === "SEASON_PASS" || item.source?.type === "STORE";
+  return (item.source?.type === "SEASON_PASS" || item.source?.type === "STORE") && !isPurchasedItem(item);
 }

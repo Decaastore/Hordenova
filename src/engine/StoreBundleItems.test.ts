@@ -3,10 +3,9 @@ import { GameEngine } from "./GameEngine";
 import { loadSave, updateSave } from "./SaveSystem";
 import { applyRewardParts, rewardItemDefinitionId } from "./RewardGrant";
 import { SKIN_BUNDLES } from "@/config/store";
-import { getItemDefinition } from "@/config/itemDefinitions";
 import { createItemInstance } from "@/entities/Item";
 
-describe("Store bundles: items to forge", () => {
+describe("Store bundles: items to equip", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("every bundle brings Normal items in trios (one Forge each), and the bigger ones bring Rare ones too", () => {
@@ -28,7 +27,7 @@ describe("Store bundles: items to forge", () => {
     expect(items.every((i) => i.tradable === false)).toBe(true);
   });
 
-  it("forging three of them gives a normal item that can be sold", () => {
+  it("bought items never go into a Fusion: the attempt is blocked and nothing is consumed", () => {
     const defId = rewardItemDefinitionId("UNCOMMON")!;
     const owner = loadSave().playerId;
     const storeItems = [0, 1, 2].map(() => {
@@ -42,9 +41,7 @@ describe("Store bundles: items to forge", () => {
     const spy = vi.spyOn(Math, "random").mockReturnValue(0);
     const out = engine.attemptFusion(storeItems.map((i) => i.instanceId));
     spy.mockRestore();
-    expect(out.status).toBe("SUCCESS");
-    const result = loadSave().inventory.find((i) => i.source.type === "FUSION")!;
-    expect(result.tradable).toBe(getItemDefinition(result.itemDefinitionId)!.tradable);
-    expect(result.tradable).toBe(true);
+    expect(out).toEqual({ status: "BLOCKED", reason: "PURCHASED_ITEM" });
+    expect(loadSave().inventory.map((i) => i.instanceId).sort()).toEqual(storeItems.map((i) => i.instanceId).sort());
   });
 });

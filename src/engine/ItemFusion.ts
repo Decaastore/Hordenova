@@ -1,7 +1,7 @@
 import { getItemDefinition, getItemDefinitionsByRarity } from "@/config/itemDefinitions";
 import { FUSION_ITEM_COUNT, getFusionSuccessChance, getNextRarity } from "@/config/itemFusion";
 import type { Rarity } from "@/config/rarity";
-import type { ItemInstance } from "@/entities/Item";
+import { isPurchasedItem, type ItemInstance } from "@/entities/Item";
 import { findItem } from "./InventoryManager";
 
 /**
@@ -17,6 +17,7 @@ export type FusionBlockReason =
   | "ITEM_NOT_FOUND"
   | "NOT_OWNED"
   | "NOT_ELIGIBLE"
+  | "PURCHASED_ITEM"
   | "MIXED_RARITY"
   | "MAX_RARITY";
 
@@ -66,6 +67,8 @@ export function checkFusionEligibility(
   // mid-trade or listed in an active auction must never be consumed out
   // from under that exchange.
   if (items.some((item) => item.pendingTrade || item.pendingAuction)) return { ok: false, reason: "NOT_ELIGIBLE" };
+  // Items bought with real money never go into a chance-based fusion (see entities/Item.ts's isPurchasedItem).
+  if (items.some(isPurchasedItem)) return { ok: false, reason: "PURCHASED_ITEM" };
 
   const defs = items.map((item) => getItemDefinition(item.itemDefinitionId));
   if (defs.some((def) => !def)) return { ok: false, reason: "ITEM_NOT_FOUND" };

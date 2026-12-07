@@ -17,6 +17,22 @@ describe("engine/ItemFusion.ts — checkFusionEligibility (SISTEMA DE FUSÃO DE 
     expect(result.nextRarity).toBe("UNCOMMON");
   });
 
+  it("an item bought with real money never goes into a fusion (PURCHASED_ITEM)", () => {
+    const store = makeItem("warden_fragment", { source: { type: "STORE", refId: "BUNDLE_EMBER" } });
+    const premium = makeItem("warden_fragment", { source: { type: "SEASON_PASS", refId: "premium:10" } });
+    for (const bought of [store, premium]) {
+      const items = [bought, makeItem("warden_fragment"), makeItem("warden_fragment")];
+      expect(checkFusionEligibility(items, items.map((i) => i.instanceId), OWNER)).toEqual({ ok: false, reason: "PURCHASED_ITEM" });
+    }
+  });
+
+  it("free Season Pass items and free creator-live rewards can still be fused", () => {
+    const pass = makeItem("warden_fragment", { source: { type: "SEASON_PASS", refId: "free:5" } });
+    const live = makeItem("warden_fragment", { source: { type: "STORE", refId: "live:LIVE_ITEM" } });
+    const items = [pass, live, makeItem("warden_fragment")];
+    expect(checkFusionEligibility(items, items.map((i) => i.instanceId), OWNER).ok).toBe(true);
+  });
+
   it("fewer than 3 selected items is blocked (WRONG_COUNT)", () => {
     const items = [makeItem("warden_fragment"), makeItem("warden_fragment")];
     const result = checkFusionEligibility(items, items.map((i) => i.instanceId), OWNER);
