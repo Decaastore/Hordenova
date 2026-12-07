@@ -332,11 +332,10 @@ export function CanvasRenderer({
     let cityKnown: Set<CityBuildingId> | null = null;
     const cityRaisedAt = new Map<CityBuildingId, number>();
     // DESEMPENHO NO CELULAR — on phones the battle is drawn at most 30 times a second
-    const frameGapMs = minFrameMs();
     const governor = createFrameGovernor(() => resize());
     let lastDrawnAt: number | null = null;
     const draw = (timestamp: number) => {
-      if (!frameDue(timestamp, lastDrawnAt, frameGapMs)) {
+      if (!frameDue(timestamp, lastDrawnAt, minFrameMs())) {
         rafId = requestAnimationFrame(draw);
         return;
       }

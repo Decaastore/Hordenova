@@ -20,7 +20,7 @@ export interface RenderProfile {
   antialias: boolean;
   /** Soft (PCF soft) shadows; plain shadows when false. */
   softShadows: boolean;
-  /** Frames per second cap for the battle (0 = the screen's own rate). */
+  /** Frames per second cap for the battle at full quality (phones 30, computers 60). */
   maxFps: number;
   /**
    * The extra 3D layers that a phone can do without: the live 3D terrain
@@ -34,6 +34,37 @@ export interface RenderProfile {
   shadows: boolean;
   /** Most creatures drawn in 3D at once; the rest of a huge wave stays in 2D. */
   max3dCreatures: number;
+  /** Size of the sun's shadow map (px per side). */
+  shadowMapSize: number;
+  /** A computer with a modest (integrated) graphics chip — most notebooks. */
+  modestGpu: boolean;
+}
+
+/**
+ * NOTEBOOKS — most notebooks draw with the processor's own graphics chip
+ * (Intel UHD/Iris, AMD Radeon Graphics…), several times weaker than a gaming
+ * card. Recognised by the name the browser reports for the graphics chip,
+ * they start on a lighter setting instead of waiting for automatic quality
+ * to notice the stutter.
+ */
+const MODEST_GPU = /intel|uhd|iris|hd graphics|radeon\(tm\) graphics|radeon graphics|vega \d|mali|adreno|powervr|swiftshader|llvmpipe|basic render|software/i;
+
+function detectModestGpu(): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const forced = new URLSearchParams(window.location.search).get("perf");
+    if (forced === "full") return false;
+    if (forced === "modest") return true;
+    const canvas = document.createElement("canvas");
+    const gl = (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")) as WebGLRenderingContext | null;
+    if (!gl) return false; // no WebGL: the 3D layer does not run at all
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return MODEST_GPU.test(name);
+  } catch {
+    return false;
+  }
 }
 
 function detectLowPower(): boolean {
@@ -50,54 +81,114 @@ function detectLowPower(): boolean {
   return coarse && touch;
 }
 
-export function makeRenderProfile(lowPower: boolean): RenderProfile {
-  return lowPower
-    ? { lowPower, canvasMaxDpr: 1.5, glDpr: [1, 1], antialias: false, softShadows: false, maxFps: 30, extraWebglLayers: false, shadows: false, max3dCreatures: 40 }
-    : { lowPower, canvasMaxDpr: 2, glDpr: [1, 2], antialias: true, softShadows: true, maxFps: 0, extraWebglLayers: true, shadows: true, max3dCreatures: 90 };
+export function makeRenderProfile(lowPower: boolean, modestGpu = false): RenderProfile {
+  if (lowPower)
+    return { lowPower, modestGpu, canvasMaxDpr: 1.5, glDpr: [1, 1], antialias: false, softShadows: false, maxFps: 30, extraWebglLayers: false, shadows: false, max3dCreatures: 40, shadowMapSize: 512 };
+  if (modestGpu)
+    // notebook: plain (not soft) shadows on a smaller map, 1.5x at most, fewer 3D creatures at once
+    return { lowPower, modestGpu, canvasMaxDpr: 1.5, glDpr: [1, 1.5], antialias: true, softShadows: false, maxFps: 60, extraWebglLayers: true, shadows: true, max3dCreatures: 60, shadowMapSize: 1024 };
+  return { lowPower, modestGpu, canvasMaxDpr: 2, glDpr: [1, 2], antialias: true, softShadows: true, maxFps: 60, extraWebglLayers: true, shadows: true, max3dCreatures: 90, shadowMapSize: 2048 };
 }
 
-export const RENDER_PROFILE: RenderProfile = makeRenderProfile(detectLowPower());
+const LOW_POWER = detectLowPower();
+export const RENDER_PROFILE: RenderProfile = makeRenderProfile(LOW_POWER, !LOW_POWER && detectModestGpu());
 
 /**
- * QUALIDADE AUTOMÁTICA — on a phone that can't keep up, the map's pixel
- * density steps down (1.5x → 1.25x → 1x) until the battle runs smoothly.
- * It only ever steps down during a session, so it never flickers back and forth.
+ * QUALIDADE AUTOMÁTICA — on any device that can't keep up (a phone, or a
+ * notebook with a modest graphics chip), the battle steps its quality down
+ * until it runs smoothly: first the pixel density of the map and the 3D,
+ * then the live 3D terrain, and last (computers) the frame rate. It only ever
+ * steps down during a session, so it never flickers back and forth.
  */
-export const LITE_DPR_STEPS: readonly number[] = [1.5, 1.25, 1];
-let liteStep = 0;
+export interface QualityStep {
+  /** Highest pixel density for the 2D map canvas. */
+  canvasDpr: number;
+  /** Pixel density range for the 3D layer. */
+  glDpr: [number, number];
+  /** Frames per second cap (0 = none). */
+  maxFps: number;
+  /** The live 3D terrain layer (the baked ground image shows the same ground). */
+  extraLayers: boolean;
+}
 
+export const LITE_STEPS: readonly QualityStep[] = [
+  { canvasDpr: 1.5, glDpr: [1, 1], maxFps: 30, extraLayers: false },
+  { canvasDpr: 1.25, glDpr: [1, 1], maxFps: 30, extraLayers: false },
+  { canvasDpr: 1, glDpr: [1, 1], maxFps: 30, extraLayers: false },
+];
+
+/** Computers: 60 fps at most (a 120–144 Hz screen no longer draws twice as often), then lighter steps. */
+export const FULL_STEPS: readonly QualityStep[] = [
+  { canvasDpr: 2, glDpr: [1, 2], maxFps: 60, extraLayers: true },
+  { canvasDpr: 1.5, glDpr: [1, 1.5], maxFps: 60, extraLayers: true },
+  { canvasDpr: 1.25, glDpr: [1, 1.25], maxFps: 60, extraLayers: false },
+  { canvasDpr: 1, glDpr: [1, 1], maxFps: 30, extraLayers: false },
+];
+
+/** @deprecated kept for older call sites/tests: the phone steps' map densities. */
+export const LITE_DPR_STEPS: readonly number[] = LITE_STEPS.map((q) => q.canvasDpr);
+
+let level = 0;
+const qualityListeners = new Set<() => void>();
+
+function stepsFor(profile: RenderProfile): readonly QualityStep[] {
+  return profile.lowPower ? LITE_STEPS : FULL_STEPS;
+}
+
+export function qualityStep(profile: RenderProfile = RENDER_PROFILE): QualityStep {
+  const steps = stepsFor(profile);
+  const step = steps[Math.min(level, steps.length - 1)]!;
+  // a profile's own ceiling (a notebook starts at 1.5x) always applies
+  return {
+    ...step,
+    canvasDpr: Math.min(step.canvasDpr, profile.canvasMaxDpr),
+    glDpr: [step.glDpr[0], Math.min(step.glDpr[1], profile.glDpr[1])],
+  };
+}
+
+export function qualityLevel(): number {
+  return level;
+}
+
+export function subscribeQuality(cb: () => void): () => void {
+  qualityListeners.add(cb);
+  return () => qualityListeners.delete(cb);
+}
+
+/** @deprecated use qualityLevel(). */
 export function liteQualityStep(): number {
-  return liteStep;
+  return level;
 }
 
 /** For tests. */
 export function resetLiteQuality(): void {
-  liteStep = 0;
+  level = 0;
 }
 
 /** The pixel density the 2D battle canvas should use right now. */
 export function canvasDpr(profile: RenderProfile = RENDER_PROFILE): number {
   const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
-  const cap = profile.lowPower ? Math.min(profile.canvasMaxDpr, LITE_DPR_STEPS[liteStep]!) : profile.canvasMaxDpr;
-  return Math.min(dpr, cap);
+  return Math.min(dpr, qualityStep(profile).canvasDpr);
 }
 
 /**
- * Watches the gaps between drawn frames; when they stay long (below ~22 fps
- * for a couple of seconds) it lowers the quality one step and calls `onLower`
- * so the canvas can resize. Long pauses (a hidden tab, a pause menu) don't count.
+ * Watches the gaps between drawn frames; when they stay long for a couple of
+ * seconds (below ~22 fps on a phone, which aims for 30; below ~40 fps on a
+ * computer, which aims for 60) it lowers the quality one step and calls
+ * `onLower` so the canvas can resize. Long pauses (a hidden tab, a pause
+ * menu) don't count.
  */
 export function createFrameGovernor(onLower: () => void, profile: RenderProfile = RENDER_PROFILE) {
   const WINDOW_MS = 2500;
-  const SLOW_GAP_MS = 1000 / 22;
   const COOLDOWN_MS = 3000;
+  const steps = stepsFor(profile);
   let last: number | null = null;
   let sum = 0;
   let n = 0;
   let quietUntil = 0;
   return {
     sample(now: number): void {
-      if (!profile.lowPower || liteStep >= LITE_DPR_STEPS.length - 1) return;
+      if (level >= steps.length - 1) return;
       if (last === null || now - last > 250) {
         last = now;
         return;
@@ -114,18 +205,22 @@ export function createFrameGovernor(onLower: () => void, profile: RenderProfile 
       const avg = sum / n;
       sum = 0;
       n = 0;
-      if (avg > SLOW_GAP_MS) {
-        liteStep += 1;
+      const target = qualityStep(profile).maxFps || 60;
+      const slowGap = target >= 60 ? 1000 / 40 : 1000 / 22;
+      if (avg > slowGap) {
+        level += 1;
         quietUntil = now + COOLDOWN_MS;
         onLower();
+        qualityListeners.forEach((l) => l());
       }
     },
   };
 }
 
-/** Minimum time between two battle frames, in ms (0 = no cap). */
+/** Minimum time between two battle frames right now, in ms (0 = no cap). */
 export function minFrameMs(profile: RenderProfile = RENDER_PROFILE): number {
-  return profile.maxFps > 0 ? 1000 / profile.maxFps : 0;
+  const fps = qualityStep(profile).maxFps;
+  return fps > 0 ? 1000 / fps : 0;
 }
 
 /**

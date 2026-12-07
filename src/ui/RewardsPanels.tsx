@@ -321,7 +321,7 @@ const REWARDS_CSS = `
 .rw-miles li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rw-miles strong { min-width: 28px; color: #ffd36b; }
 .rw-miles li.is-claimed { opacity: 0.55; }
-.rw-overlay { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 16px; background: rgba(4,2,8,0.72); backdrop-filter: blur(3px); }
+.rw-overlay { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 16px; background: rgba(4,2,8,0.82); }
 .rw-modal { width: min(760px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 22px; border-radius: 18px; background: #140e08; border: 1px solid rgba(255,211,107,0.6); box-shadow: 0 0 70px rgba(255,190,90,0.3); color: var(--bone, #efe4cf); }
 .rw-modal h2 { margin: 0; font-family: var(--display, Georgia, serif); color: #ffd36b; font-size: clamp(24px, 4vw, 32px); }
 .rw-modal p { margin: 6px 0 0; color: #d8ccb8; }

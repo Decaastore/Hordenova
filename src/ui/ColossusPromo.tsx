@@ -214,7 +214,7 @@ export function ColossusAlert({ onOpen }: { onOpen: () => void }) {
 }
 
 const PROMO_CSS = `
-.cp-card { width: 300px; border-radius: 16px; overflow: hidden; background: rgba(14,8,26,0.82); border: 1px solid rgba(199,155,255,0.55); box-shadow: 0 0 0 1px rgba(255,211,107,0.12), 0 18px 50px rgba(80,30,160,0.55), 0 0 40px rgba(176,106,255,0.35); backdrop-filter: blur(8px); animation: cp-glow 2.6s ease-in-out infinite alternate; color: #efe4cf; }
+.cp-card { width: 300px; border-radius: 16px; overflow: hidden; background: rgba(14,8,26,0.92); border: 1px solid rgba(199,155,255,0.55); box-shadow: 0 0 0 1px rgba(255,211,107,0.12), 0 18px 50px rgba(80,30,160,0.55), 0 0 40px rgba(176,106,255,0.35); animation: cp-glow 2.6s ease-in-out infinite alternate; color: #efe4cf; }
 @keyframes cp-glow { to { box-shadow: 0 0 0 1px rgba(255,211,107,0.3), 0 18px 50px rgba(80,30,160,0.65), 0 0 64px rgba(176,106,255,0.6); } }
 .cp-live { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; color: #ffd36b; background: linear-gradient(90deg, rgba(120,40,200,0.65), rgba(14,8,26,0.2)); }
 .cp-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff5a6a; box-shadow: 0 0 0 0 rgba(255,90,106,0.7); animation: cp-pulse 1.4s infinite; }
@@ -230,7 +230,7 @@ const PROMO_CSS = `
 .cp-btn:hover { filter: brightness(1.1); }
 .cp-btn:focus-visible, .cp-later:focus-visible, .cp-art:focus-visible { outline: 2px solid #ffd36b; outline-offset: 2px; }
 .cp-card.is-compact { width: auto; }
-.cp-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(4,2,8,0.72); backdrop-filter: blur(3px); animation: cp-fade 0.3s ease-out; }
+.cp-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(4,2,8,0.82); animation: cp-fade 0.3s ease-out; }
 @keyframes cp-fade { from { opacity: 0; } }
 .cp-modal { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; border-radius: 18px; background: #0e0818; border: 1px solid rgba(199,155,255,0.6); box-shadow: 0 0 80px rgba(150,80,255,0.45); color: #efe4cf; animation: cp-rise 0.45s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes cp-rise { from { transform: translateY(24px) scale(0.96); opacity: 0; } }

@@ -69,7 +69,7 @@ export function Enemy3DOverlay({ engine, hiddenIdsRef }: { engine: GameEngine; h
         orthographic
         camera={{ near: 0.1, far: 4000 }}
         dpr={RENDER_PROFILE.glDpr}
-        frameloop={RENDER_PROFILE.maxFps > 0 ? "demand" : "always"}
+        frameloop="demand"
         gl={{ alpha: true, antialias: RENDER_PROFILE.antialias, preserveDrawingBuffer: true, powerPreference: RENDER_PROFILE.lowPower ? "low-power" : "default" }}
         // react-three-fiber sets its own canvas element's pointer-events to
         // "auto" by default (for its internal raycasting), which OVERRIDES
@@ -82,7 +82,7 @@ export function Enemy3DOverlay({ engine, hiddenIdsRef }: { engine: GameEngine; h
         // alone was not enough.
         style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none" }}
        onCreated={({ gl }) => tuneRenderer(gl)}>
-        <FrameCap fps={RENDER_PROFILE.maxFps} />
+        <FrameCap />
         <CameraRig />
         <ambientLight intensity={0.75} />
         <hemisphereLight args={[0xdfe8c8, 0x231a12, 0.5]} />

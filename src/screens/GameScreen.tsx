@@ -1,5 +1,6 @@
 import { useImmersive } from "@/ui/immersiveMode";
 import { RENDER_PROFILE } from "@/rendering/performanceProfile";
+import { useQualityStep } from "@/rendering/useQualityStep";
 import { useLandscapeFullscreen } from "@/hooks/useLandscapeFullscreen";
 import { BLESSING_WAVES, ELEMENT_OF_TOWER, type WaveElement } from "@/config/waveElements";
 import { trackFeature, trackMilestone } from "@/telemetry/gameSignals";
@@ -97,6 +98,7 @@ const PREVIEW_3D = typeof window !== "undefined" && new URLSearchParams(window.l
  * full-3D preview (`?view=3d`) replaces it.
  */
 const VIEW_PARAM = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("view") : null;
+const ENEMIES_3D_PILOT = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("enemies3d") === "1";
 const HYBRID_DEFAULT = VIEW_PARAM !== "2d" && VIEW_PARAM !== "3d" && isWebGLAvailable();
 const HybridOverlay = lazy(() => import("@/hybrid3d/HybridOverlay").then((m) => ({ default: m.HybridOverlay })));
 const Enemy3DOverlay = lazy(() => import("@/rendering3d/Enemy3DOverlay").then((m) => ({ default: m.Enemy3DOverlay })));
@@ -173,7 +175,9 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
   // this session, 2D enemy rendering (already the default when this ref
   // stays empty) takes over permanently instead of retrying.
   const [hybridOn, setHybridOn] = useState(HYBRID_DEFAULT);
-  const [enable3DEnemies, setEnable3DEnemies] = useState(() => RENDER_PROFILE.extraWebglLayers && isWebGLAvailable());
+  // the 3D-enemies pilot layer draws nothing yet (every pilot is off in creatureRegistry) but still cost a full
+  // transparent WebGL canvas every frame: it only mounts when asked for (?enemies3d=1)
+  const [enable3DEnemies, setEnable3DEnemies] = useState(() => ENEMIES_3D_PILOT && isWebGLAvailable());
   const hidden3DEnemyIdsRef = useRef<Set<string>>(new Set());
 
   // MUNDO 3D — FASE 1: background terrain/atmosphere layer, independent
@@ -183,6 +187,8 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
   // error flips this to false, CanvasRenderer's `worldLayerActive` prop
   // follows it and the existing 2D drawBackground fill resumes instantly.
   const [enableWorldLayer, setEnableWorldLayer] = useState(() => RENDER_PROFILE.extraWebglLayers && isWebGLAvailable());
+  // QUALIDADE AUTOMÁTICA — a machine that can't keep up drops the live 3D terrain (the baked ground shows it)
+  const quality = useQualityStep();
   // MUNDO 3D — FASE 3 gameplay-integration test: same hidden-ids-ref
   // pattern as `hidden3DEnemyIdsRef` above, for the ONE tower type
   // (IRONWOOD) `WorldGameplayTestLayer.tsx`'s `TestTowerLayer` currently
@@ -550,7 +556,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
         DOM order exactly as before — this changes nothing for them.
       */}
       <div ref={mapAreaRef} className="gs-map" style={{ position: "relative", flex: 1, minHeight: 0, zIndex: 0 }}>
-        {enableWorldLayer && (
+        {enableWorldLayer && quality.extraLayers && (
           <Enemy3DErrorBoundary
             onError={() => {
               hidden3DTowerIdsRef.current.clear();
@@ -570,7 +576,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
           onBackgroundClick={handleBackgroundClick}
           hidden3DEnemyIds={hidden3DEnemyIdsRef}
           hidden3DTowerIds={hidden3DTowerIdsRef}
-          worldLayerActive={enableWorldLayer}
+          worldLayerActive={enableWorldLayer && quality.extraLayers}
           pointerBridge={mapPointerBridgeRef}
           hideCastle={hybridOn}
           placingTower={placingTower}

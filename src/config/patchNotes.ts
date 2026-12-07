@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v190",
+    dateIso: "2026-12-06",
+    category: "INTERFACE",
+    title: {
+      en: "Lighter on Notebooks",
+      ptBR: "Mais leve no notebook",
+    },
+    description: {
+      en: "The site and the battles now ask much less of computers with a modest graphics chip, like most notebooks.",
+      ptBR: "O site e as partidas agora pedem bem menos de computadores com placa de vídeo simples, como a maioria dos notebooks.",
+    },
+    highlights: [
+      {
+        en: "Notebooks are recognised by their graphics chip and start on a lighter setting: plain shadows instead of soft ones, a sharper limit on resolution and fewer creatures drawn in 3D at once.",
+        ptBR: "O notebook é reconhecido pela placa de vídeo e já começa numa configuração mais leve: sombras simples em vez de suaves, um limite de resolução e menos criaturas desenhadas em 3D ao mesmo tempo.",
+      },
+      {
+        en: "Battles on computers run at up to 60 frames a second (a 120–144 Hz screen no longer draws twice as often), and automatic quality now works on computers too: if it still can't keep up, the game lowers its resolution, then the live 3D terrain, then the frame rate.",
+        ptBR: "No computador a partida roda a até 60 quadros por segundo (uma tela de 120–144 Hz não desenha mais o dobro de vezes), e a qualidade automática agora vale também no computador: se ainda não der conta, o jogo baixa a resolução, depois o terreno 3D ao vivo, depois os quadros por segundo.",
+      },
+      {
+        en: "An empty 3D layer that was drawn over every battle is gone, the Home's live battle in the background runs at 30 frames a second, and the blurred-glass effects over animated backgrounds were replaced by solid panels that look the same.",
+        ptBR: "Uma camada 3D vazia que era desenhada em toda partida saiu, a batalha ao vivo no fundo da Home roda a 30 quadros por segundo, e os efeitos de vidro desfocado sobre fundos animados viraram painéis sólidos com o mesmo visual.",
+      },
+    ],
+  },
+  {
     id: "v189",
     dateIso: "2026-12-07",
     category: "ITEMS",

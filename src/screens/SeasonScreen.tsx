@@ -445,7 +445,7 @@ const ETERNAL_CSS = `
 .ss-hero-boss video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
 .ss-hero-boss::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px rgba(0,0,0,0.75); }
 .ss-hero-boss figcaption { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 30px 18px 14px; font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.2; color: #fff1dc; background: linear-gradient(180deg, transparent, rgba(0,0,0,0.9)); }
-.ss-score { text-align: left; padding: 16px 20px; border-radius: 14px; border: 1px solid rgba(232,176,75,0.35); background: rgba(20,14,8,0.78); backdrop-filter: blur(6px); }
+.ss-score { text-align: left; padding: 16px 20px; border-radius: 14px; border: 1px solid rgba(232,176,75,0.35); background: rgba(20,14,8,0.88); }
 .ss-score p { margin-left: 0; max-width: none; }
 @media (max-width: 900px) {
   .ss-hero-inner { grid-template-columns: minmax(0, 1fr); }

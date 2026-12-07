@@ -1,17 +1,27 @@
 import { useEffect } from "react";
 import { useThree } from "@react-three/fiber";
+import { frameDue, minFrameMs } from "@/rendering/performanceProfile";
 
 /**
- * DESEMPENHO NO CELULAR — for a <Canvas frameloop="demand">: asks for a new
- * frame `fps` times a second, so a 3D layer draws at that rate instead of on
- * every screen refresh (60–120 Hz). useFrame still gets the real elapsed time.
+ * DESEMPENHO — for a <Canvas frameloop="demand">: asks for a new frame on the
+ * screen's own refresh, but no more often than the current quality allows
+ * (30 fps on phones, 60 on computers — a 120–144 Hz screen no longer draws the
+ * 3D twice as often). useFrame still gets the real elapsed time.
  */
-export function FrameCap({ fps }: { fps: number }) {
+export function FrameCap() {
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
-    if (fps <= 0) return;
-    const id = window.setInterval(() => invalidate(), 1000 / fps);
-    return () => window.clearInterval(id);
-  }, [fps, invalidate]);
+    let raf = 0;
+    let last: number | null = null;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (document.hidden) return;
+      if (!frameDue(now, last, minFrameMs())) return;
+      last = now;
+      invalidate();
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [invalidate]);
   return null;
 }

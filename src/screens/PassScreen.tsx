@@ -203,7 +203,7 @@ const PASS_PAGE_CSS = `
 .ps-hero-inner { align-items: center; gap: 28px; }
 .ps-ends { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; color: var(--bone); background: rgba(0,0,0,0.4); border: 1px solid var(--line); }
 .ps-status { display: flex; align-items: center; gap: 20px; padding: 16px 22px 16px 16px; border-radius: 20px; min-width: min(100%, 470px);
-  background: linear-gradient(160deg, rgba(58,40,20,0.85), rgba(16,11,7,0.92)); border: 1px solid rgba(232,176,75,0.45); box-shadow: inset 0 1px 0 rgba(255,236,190,0.15), 0 18px 40px rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+  background: linear-gradient(160deg, rgba(58,40,20,0.85), rgba(16,11,7,0.92)); border: 1px solid rgba(232,176,75,0.45); box-shadow: inset 0 1px 0 rgba(255,236,190,0.15), 0 18px 40px rgba(0,0,0,0.5); }
 .ps-medal { position: relative; flex: none; width: 140px; height: 140px; }
 .pa-medal { width: 100%; height: 100%; animation: ps-turn 60s linear infinite; }
 .pa-medal .pa-medal-ring { animation: hn-fade 900ms ease-out backwards; }

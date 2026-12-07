@@ -51,10 +51,14 @@ export function HomeDiorama({ sceneIndex, entering }: HomeDioramaProps) {
 
     let raf = 0;
     let last: number | null = null;
-    // LIGHT ON ANY PC: the scene measures its own cost and steps down
+    // LIGHT ON ANY PC: a background scene never needs more than 30 fps (a
+    // 120–144 Hz notebook screen used to draw it up to 144 times a second).
+    // It measures its own cost — the drawing code AND the real gap between
+    // frames, which also catches a slow graphics chip — and steps down
     // (resolution, then frame rate) on a machine that can't keep up.
-    let tier = LOW_END ? 1 : 0; // 0 full · 1 = 1× and 30 fps · 2 = 1× and 20 fps
+    let tier = LOW_END ? 1 : 0; // 0 = up to 1.5×, 30 fps · 1 = 1×, 30 fps · 2 = 1×, 20 fps
     let costAvg = 0;
+    let gapAvg = 33;
     let lastDrawn = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -62,7 +66,8 @@ export function HomeDiorama({ sceneIndex, entering }: HomeDioramaProps) {
         last = null;
         return;
       }
-      if (tier > 0 && now - lastDrawn < (tier === 1 ? 32 : 48)) return;
+      if (now - lastDrawn < (tier === 2 ? 46 : 30)) return;
+      if (lastDrawn > 0 && now - lastDrawn < 250) gapAvg = gapAvg * 0.92 + (now - lastDrawn) * 0.08;
       lastDrawn = now;
       const dt = last === null ? 16 : Math.min(now - last, 100);
       last = now;
@@ -111,9 +116,10 @@ export function HomeDiorama({ sceneIndex, entering }: HomeDioramaProps) {
       const bounds = { x0: cx - viewW / 2, y0: cy - viewH / 2, x1: cx + viewW / 2, y1: cy + viewH / 2 };
       scene.draw(ctx, now, bounds);
       costAvg = costAvg * 0.9 + (performance.now() - t0) * 0.1;
-      if (tier < 2 && costAvg > (tier === 0 ? 14 : 24)) {
+      if (tier < 2 && (costAvg > (tier === 0 ? 14 : 24) || gapAvg > (tier === 2 ? 70 : 52))) {
         tier++;
         costAvg = 0;
+        gapAvg = tier === 2 ? 50 : 33;
       }
     };
     raf = requestAnimationFrame(frame);

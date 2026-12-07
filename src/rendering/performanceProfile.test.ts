@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { canvasDpr, createFrameGovernor, frameDue, liteQualityStep, makeRenderProfile, resetLiteQuality } from "./performanceProfile";
+import { canvasDpr, createFrameGovernor, frameDue, liteQualityStep, makeRenderProfile, minFrameMs, qualityStep, resetLiteQuality } from "./performanceProfile";
 
 const lite = makeRenderProfile(true);
 const full = makeRenderProfile(false);
@@ -9,7 +9,7 @@ describe("DESEMPENHO NO CELULAR — render profile", () => {
 
   it("phones keep the 3D but light: one 3D layer, no real-time shadows, 30 fps, lighter pixels; computers keep everything", () => {
     expect(lite).toMatchObject({ extraWebglLayers: false, shadows: false, maxFps: 30, antialias: false, canvasMaxDpr: 1.5, glDpr: [1, 1], max3dCreatures: 40 });
-    expect(full).toMatchObject({ extraWebglLayers: true, shadows: true, maxFps: 0, antialias: true, max3dCreatures: 90 });
+    expect(full).toMatchObject({ extraWebglLayers: true, shadows: true, maxFps: 60, antialias: true, max3dCreatures: 90 });
   });
 
   it("frames at 30 fps land on every 2nd frame of a 60 Hz screen", () => {
@@ -33,8 +33,38 @@ describe("DESEMPENHO NO CELULAR — render profile", () => {
     expect(canvasDpr(lite)).toBe(1);
     for (let i = 0; i < 200; i++) gov.sample((t += 60));
     expect(lowered).toHaveBeenCalledTimes(2);
-    expect(canvasDpr(full)).toBe(2); // a computer is never touched
     vi.unstubAllGlobals();
+  });
+
+  it("a notebook that can't hold 40 fps steps down too: density, then the 3D terrain, last the frame rate", () => {
+    vi.stubGlobal("devicePixelRatio", 2);
+    const lowered = vi.fn();
+    const gov = createFrameGovernor(lowered, full);
+    expect(canvasDpr(full)).toBe(2);
+    expect(qualityStep(full)).toMatchObject({ maxFps: 60, extraLayers: true });
+    let t = 0;
+    for (let i = 0; i < 90; i++) gov.sample((t += 33)); // ~30 fps on a computer: too slow
+    expect(canvasDpr(full)).toBe(1.5);
+    for (let i = 0; i < 600; i++) gov.sample((t += 33));
+    expect(qualityStep(full)).toMatchObject({ canvasDpr: 1, maxFps: 30, extraLayers: false });
+    expect(minFrameMs(full)).toBeCloseTo(1000 / 30);
+    vi.unstubAllGlobals();
+  });
+
+  it("a notebook graphics chip starts lighter: 1.5x at most, plain shadows on a smaller map", () => {
+    const nb = makeRenderProfile(false, true);
+    expect(nb).toMatchObject({ modestGpu: true, canvasMaxDpr: 1.5, softShadows: false, shadows: true, shadowMapSize: 1024, max3dCreatures: 60 });
+    expect(qualityStep(nb)).toMatchObject({ canvasDpr: 1.5, glDpr: [1, 1.5], maxFps: 60 });
+    expect(full.shadowMapSize).toBe(2048);
+  });
+
+  it("a computer at a steady 60 fps keeps full quality", () => {
+    const lowered = vi.fn();
+    const gov = createFrameGovernor(lowered, full);
+    let t = 0;
+    for (let i = 0; i < 600; i++) gov.sample((t += 16.7));
+    expect(lowered).not.toHaveBeenCalled();
+    expect(minFrameMs(full)).toBeCloseTo(1000 / 60);
   });
 
   it("a phone running smoothly, or one coming back from a pause, keeps its quality", () => {

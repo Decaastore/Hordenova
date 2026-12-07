@@ -148,7 +148,6 @@ const triggerStyle: CSSProperties = {
   fontWeight: 700,
   letterSpacing: 0.5,
   cursor: "pointer",
-  backdropFilter: "blur(2px)",
 };
 
 const caretStyle: CSSProperties = {

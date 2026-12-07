@@ -1,5 +1,6 @@
 import { RENDER_PROFILE } from "@/rendering/performanceProfile";
 import { FrameCap } from "@/rendering3d/FrameCap";
+import { useQualityStep } from "@/rendering/useQualityStep";
 import { buildLavaPool, buildTorch, PROPS_3D, type LiveProp } from "./mapProps3d";
 import { getMapDecorations } from "@/rendering/mapDecorations";
 import { getTowerSkinDefinition } from "@/config/towerSkins";
@@ -142,8 +143,8 @@ function Lights() {
         intensity={1.9}
         position={[420, 520, 40]}
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={RENDER_PROFILE.shadowMapSize}
+        shadow-mapSize-height={RENDER_PROFILE.shadowMapSize}
         shadow-camera-left={-620}
         shadow-camera-right={620}
         shadow-camera-top={520}
@@ -2242,13 +2243,14 @@ function GatePath({ castle, from, biomeId }: { castle: React.MutableRefObject<Ca
 }
 
 export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engine: GameEngine; hiddenIds: RefObject<Set<string>>; hiddenTowerIds?: RefObject<Set<string>>; ui?: React.MutableRefObject<Battlefield3DUiState> }) {
+  const quality = useQualityStep();
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }} data-testid="hybrid-3d">
       <Canvas
         orthographic
         shadows={RENDER_PROFILE.shadows ? (RENDER_PROFILE.softShadows ? "soft" : true) : false}
-        dpr={RENDER_PROFILE.glDpr}
-        frameloop={RENDER_PROFILE.maxFps > 0 ? "demand" : "always"}
+        dpr={quality.glDpr}
+        frameloop="demand"
         camera={{ near: 0.1, far: 6000 }}
         gl={{ alpha: true, antialias: RENDER_PROFILE.antialias, localClippingEnabled: true, powerPreference: RENDER_PROFILE.lowPower ? "low-power" : "default" } as THREE.WebGLRendererParameters & { localClippingEnabled: boolean }}
         onCreated={({ gl }) => {
@@ -2259,7 +2261,7 @@ export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engin
         }}
         style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none" }}
       >
-        <FrameCap fps={RENDER_PROFILE.maxFps} />
+        <FrameCap />
         <CameraRig />
         <Scene engine={engine} hiddenIds={hiddenIds} hiddenTowerIds={hiddenTowerIds} ui={ui} />
       </Canvas>
