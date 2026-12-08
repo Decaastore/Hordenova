@@ -1,4 +1,5 @@
 import { WORLD_SIZE } from "@/config/gameBalance";
+import { RENDER_PROFILE } from "./performanceProfile";
 import type { BiomeDefinition } from "./biomes";
 import type { VisibleBounds } from "./MapRenderer";
 
@@ -493,8 +494,11 @@ function drawParticles(ctx: CanvasRenderingContext2D, kind: ParticleKind, timeMs
 export function drawRealisticAtmosphere(ctx: CanvasRenderingContext2D, biome: BiomeDefinition, timeMs: number, bounds: VisibleBounds): boolean {
   const style = STYLES[biome.id];
   if (!style || !ensureTextures()) return false;
-  drawCloudShadows(ctx, style, timeMs, bounds);
-  drawEdgeMist(ctx, style, timeMs, bounds);
+  // PHONES — the two full-screen textured passes are the costly part of the atmosphere; the drifting particles stay.
+  if (!RENDER_PROFILE.lowPower) {
+    drawCloudShadows(ctx, style, timeMs, bounds);
+    drawEdgeMist(ctx, style, timeMs, bounds);
+  }
   for (const kind of style.particles) drawParticles(ctx, kind, timeMs);
   return true;
 }

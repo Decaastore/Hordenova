@@ -405,6 +405,8 @@ export interface RenderSnapshot {
   depth: number;
   /** GUARNIÇÃO — the castle's soldiers: level, whether a boss blow has them down, and the latest volleys (seq bumps per volley). */
   garrison?: { level: number; soldiers: number; stunned: boolean; volley: { seq: number; targetId: string } | null };
+  /** BÊNÇÃO ELEMENTAL — the blessed element while a blessing lasts: every tower without a purchased skin fires in it (rendering only). */
+  blessingElement?: WaveElement | null;
 }
 
 function hudSnapshotsEqual(a: HudSnapshot, b: HudSnapshot): boolean {
@@ -4022,6 +4024,7 @@ export class GameEngine {
       lootDrops: this.lootDrops,
       depth: this.isEternal ? depthOfWave(this.wave.currentWave) : 0,
       garrison: { level: this.garrisonLevel, soldiers: garrisonSoldiers(this.garrisonLevel), stunned: this.garrisonStunMs > 0, volley: this.garrisonVolley },
+      blessingElement: this.blessing?.element ?? null,
     };
   }
 }

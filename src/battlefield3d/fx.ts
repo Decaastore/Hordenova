@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RENDER_PROFILE } from "@/rendering/performanceProfile";
 
 /**
  * CAMPO DE BATALHA 3D — combat and ambience effects drawn in the 3D scene:
@@ -8,7 +9,9 @@ import * as THREE from "three";
  * whole thing is three draw calls.
  */
 
-const MAX_PARTICLES = 4000;
+/** PHONES — a smaller pool (less to upload each frame) and about half the particles per effect (less overdraw, the main GPU cost). */
+const MAX_PARTICLES = RENDER_PROFILE.lowPower ? 1500 : 4000;
+const EMIT_SHARE = RENDER_PROFILE.lowPower ? 0.5 : 1;
 const MAX_BOLT_SEGMENTS = 600;
 const MAX_RINGS = 48;
 /** Effects are authored a little large; this brings them to the size of the units on the board. */
@@ -131,7 +134,8 @@ class ParticlePool {
     const spread = o.spread ?? 1;
     const dir = o.dir ?? new THREE.Vector3(0, 1, 0);
     const v = new THREE.Vector3();
-    for (let n = 0; n < o.count; n++) {
+    const count = EMIT_SHARE >= 1 ? o.count : Math.floor(o.count * EMIT_SHARE + Math.random());
+    for (let n = 0; n < count; n++) {
       const i = this.next;
       this.next = (this.next + 1) % MAX_PARTICLES;
       const r = (o.radius ?? 0) * Math.cbrt(Math.random());
@@ -650,6 +654,61 @@ export class Effects {
   smokePuff(at: THREE.Vector3, scale = 1) {
     this.smoke.emit(at, { count: 1, color: "#3a3330", colorEnd: "#121010", size: 10 * scale, life: 2.6, speed: 4, up: 18, grow: 3, alpha: 0.45, drag: 0.6, radius: 3 * scale });
   }
+  /**
+   * ATAQUES CONTRA AS TORRES — one frame of the warning on a tower about to be
+   * hit (call every frame while it lasts; `progress` 0 → 1). Each style
+   * gathers its own matter around the tower and gets denser and faster as
+   * the blow nears, so the player reads WHAT is coming, not just "something":
+   *  CRUSH  — the ground trembles: dust and pebbles jump around the base, red sparks.
+   *  FREEZE — frost spirals in and ice shards climb the tower, cold mist pools.
+   *  BURN   — embers whirl up around it and the base starts to glow and smoke.
+   *  CURSE  — violet smoke coils round it and dark motes spiral inward.
+   */
+  siegeTelegraph(style: "CRUSH" | "FREEZE" | "BURN" | "CURSE", at: THREE.Vector3, progress: number, timeS: number) {
+    const k = 0.4 + progress * 1.1;
+    const n = Math.random() < k ? (progress > 0.7 ? 3 : 2) : 1;
+    for (let i = 0; i < n; i++) {
+      const a = timeS * (2.5 + progress * 6) + i * 2.1 + Math.random() * 0.6;
+      const r = 30 - progress * 12 + Math.random() * 6;
+      const p = new THREE.Vector3(at.x + Math.cos(a) * r, at.y + 2, at.z + Math.sin(a) * r);
+      const inward = new THREE.Vector3(at.x - p.x, 0, at.z - p.z).normalize();
+      if (style === "CRUSH") {
+        this.smoke.emit(p, { count: 1, color: "#6a5440", colorEnd: "#1a140e", size: 6 + progress * 6, life: 0.9, speed: 8, up: 10 + progress * 18, grow: 2, alpha: 0.5, radius: 2 });
+        this.glow.emit(p, { count: 1, color: "#d8b890", colorEnd: "#4a3020", size: 1.6, life: 0.6, speed: 18 + progress * 30, up: 30, gravity: 120, spread: 0.4, dir: inward, radius: 1 });
+        if (progress > 0.5) this.glow.emit(p.clone().setY(at.y + 4), { count: 1, color: "#ffffff", colorEnd: "#ff2a10", size: 2.4, life: 0.35, speed: 24, dir: inward, spread: 0.2 });
+      } else if (style === "FREEZE") {
+        this.glow.emit(p, { count: 1, color: "#ffffff", colorEnd: "#5ab8ff", size: 2.2 + progress * 2, life: 0.8, speed: 14 + progress * 22, up: 14, dir: inward, spread: 0.25, drag: 0.6 });
+        this.smoke.emit(p, { count: 1, color: "#e8f6ff", colorEnd: "#8ab8e8", size: 9, life: 1.2, speed: 4, up: 1, grow: 2.2, alpha: 0.25, radius: 3 });
+        if (progress > 0.4) this.glow.emit(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 16, 4 + Math.random() * 30 * progress, (Math.random() - 0.5) * 16)), { count: 1, color: "#ffffff", colorEnd: "#9fdcff", size: 2.6, life: 0.5, speed: 1 });
+      } else if (style === "BURN") {
+        this.glow.emit(p, { count: 1, color: "#fff2b0", colorEnd: "#ff3a0a", size: 2 + progress * 2.5, life: 0.9, speed: 10 + progress * 16, up: 26 + progress * 26, dir: inward, spread: 0.35, drag: 0.8 });
+        if (progress > 0.35) this.flame(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 22, 1, (Math.random() - 0.5) * 22)), 0.5 + progress * 0.7, "#ff5a14");
+        if (Math.random() < 0.3) this.smoke.emit(p, { count: 1, color: "#3a2018", colorEnd: "#0e0806", size: 7, life: 1.4, speed: 4, up: 16, grow: 2.4, alpha: 0.35 });
+      } else {
+        this.smoke.emit(p, { count: 1, color: "#5a1a9a", colorEnd: "#12061e", size: 8 + progress * 5, life: 1.3, speed: 10, up: 6 + progress * 10, grow: 2, alpha: 0.45, dir: inward, spread: 0.3, radius: 2 });
+        this.glow.emit(p, { count: 1, color: "#f0d8ff", colorEnd: "#7a2cff", size: 2 + progress * 1.5, life: 0.9, speed: 16 + progress * 18, up: 8, dir: inward, spread: 0.2, drag: 0.4 });
+      }
+    }
+  }
+
+  /** A tower brought back to full: a golden column of sparks rising out of it, two bright rings and a flash. */
+  towerRepaired(at: THREE.Vector3) {
+    const mid = at.clone().add(new THREE.Vector3(0, 18, 0));
+    this.glow.emit(mid, { count: 3, color: "#ffffff", colorEnd: "#ffd27a", size: 26, life: 0.3, speed: 0, grow: 1.6 });
+    this.glow.emit(at.clone().add(new THREE.Vector3(0, 4, 0)), { count: 46, color: "#fff6d0", colorEnd: "#e8a020", size: 2.6, life: 1.4, speed: 18, up: 60, drag: 1.2, radius: 14 });
+    this.glow.emit(mid, { count: 20, color: "#ffffff", colorEnd: "#8fe0ff", size: 1.8, life: 1, speed: 50, drag: 2, radius: 4 });
+    this.rings.ring(at.clone().setY(at.y + 1.5), "#ffd27a", 4, 46, 0.7);
+    this.rings.ring(at.clone().setY(at.y + 12), "#ffffff", 2, 28, 0.5);
+  }
+
+  /** One frame of a broken tower: smoke pouring out, sparks spitting and the odd chip of stone falling off. */
+  brokenTower(at: THREE.Vector3, height: number) {
+    this.smoke.emit(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 10, height * 0.7, (Math.random() - 0.5) * 10)), { count: Math.random() < 0.5 ? 2 : 1, color: "#2e2824", colorEnd: "#0c0a08", size: 14, life: 2.6, speed: 5, up: 24, grow: 3, alpha: 0.6, drag: 0.5, radius: 4 });
+    if (Math.random() < 0.3) this.glow.emit(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 12, height * (0.4 + Math.random() * 0.5), (Math.random() - 0.5) * 12)), { count: 5, color: "#ffffff", colorEnd: "#ff8a2a", size: 1.5, life: 0.55, speed: 40, up: 20, gravity: 140, drag: 0.8, spread: 1 });
+    if (Math.random() < 0.08) this.glow.emit(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 8, height * 0.8, (Math.random() - 0.5) * 8)), { count: 2, color: "#8a7a6a", colorEnd: "#3a3028", size: 2.6, life: 0.9, speed: 16, up: 10, gravity: 160 });
+    if (Math.random() < 0.3) this.flame(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 12, height * 0.35, (Math.random() - 0.5) * 12)), 0.8, "#ff5a14");
+  }
+
   /**
    * ATAQUES CONTRA AS TORRES — a landed hit on a tower, in its attacker's style.
    * `from` set: a boulder/bolt arcs in from the attacker first (drawn as a fast

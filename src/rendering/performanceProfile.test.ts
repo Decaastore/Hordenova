@@ -8,7 +8,7 @@ describe("DESEMPENHO NO CELULAR — render profile", () => {
   afterEach(() => resetLiteQuality());
 
   it("phones keep the 3D but light: one 3D layer, no real-time shadows, 30 fps, lighter pixels; computers keep everything", () => {
-    expect(lite).toMatchObject({ extraWebglLayers: false, shadows: false, maxFps: 30, antialias: false, canvasMaxDpr: 1.5, glDpr: [1, 1], max3dCreatures: 40 });
+    expect(lite).toMatchObject({ extraWebglLayers: false, shadows: false, maxFps: 30, antialias: false, canvasMaxDpr: 1.25, glDpr: [1, 1], max3dCreatures: 24 });
     expect(full).toMatchObject({ extraWebglLayers: true, shadows: true, maxFps: 60, antialias: true, max3dCreatures: 90 });
   });
 
@@ -23,12 +23,12 @@ describe("DESEMPENHO NO CELULAR — render profile", () => {
     vi.stubGlobal("devicePixelRatio", 3);
     const lowered = vi.fn();
     const gov = createFrameGovernor(lowered, lite);
-    expect(canvasDpr(lite)).toBe(1.5);
+    expect(canvasDpr(lite)).toBe(1.25);
     let t = 0;
     for (let i = 0; i < 80; i++) gov.sample((t += 60)); // ~16 fps for ~5 s
     expect(lowered).toHaveBeenCalledTimes(1);
     expect(liteQualityStep()).toBe(1);
-    expect(canvasDpr(lite)).toBe(1.25);
+    expect(canvasDpr(lite)).toBe(1.1);
     for (let i = 0; i < 200; i++) gov.sample((t += 60));
     expect(canvasDpr(lite)).toBe(1);
     for (let i = 0; i < 200; i++) gov.sample((t += 60));
@@ -76,5 +76,20 @@ describe("DESEMPENHO NO CELULAR — render profile", () => {
     for (let i = 0; i < 100; i++) gov.sample((t += 33.4));
     expect(lowered).not.toHaveBeenCalled();
     expect(createFrameGovernor(lowered, full)).toBeTruthy();
+  });
+});
+
+describe("CALMA — nothing moving, draw less", () => {
+  it("stretches the frame gap while the scene is calm, and any input brings the full rate back", async () => {
+    const m = await import("./performanceProfile");
+    const lite = m.makeRenderProfile(true);
+    m.setSceneCalm(false);
+    expect(m.renderFrameMs(100_000, lite)).toBe(m.minFrameMs(lite));
+    m.setSceneCalm(true);
+    expect(m.renderFrameMs(100_000, lite)).toBe(m.CALM_FRAME_MS.phone);
+    m.noteUserInteraction(99_000);
+    expect(m.renderFrameMs(100_000, lite)).toBe(m.minFrameMs(lite));
+    expect(m.renderFrameMs(103_500, lite)).toBe(m.CALM_FRAME_MS.phone);
+    m.setSceneCalm(false);
   });
 });

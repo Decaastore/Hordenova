@@ -83,7 +83,7 @@ function detectLowPower(): boolean {
 
 export function makeRenderProfile(lowPower: boolean, modestGpu = false): RenderProfile {
   if (lowPower)
-    return { lowPower, modestGpu, canvasMaxDpr: 1.5, glDpr: [1, 1], antialias: false, softShadows: false, maxFps: 30, extraWebglLayers: false, shadows: false, max3dCreatures: 40, shadowMapSize: 512 };
+    return { lowPower, modestGpu, canvasMaxDpr: 1.25, glDpr: [1, 1], antialias: false, softShadows: false, maxFps: 30, extraWebglLayers: false, shadows: false, max3dCreatures: 24, shadowMapSize: 512 };
   if (modestGpu)
     // notebook: plain (not soft) shadows on a smaller map, 1.5x at most, fewer 3D creatures at once
     return { lowPower, modestGpu, canvasMaxDpr: 1.5, glDpr: [1, 1.5], antialias: true, softShadows: false, maxFps: 60, extraWebglLayers: true, shadows: true, max3dCreatures: 60, shadowMapSize: 1024 };
@@ -112,8 +112,9 @@ export interface QualityStep {
 }
 
 export const LITE_STEPS: readonly QualityStep[] = [
-  { canvasDpr: 1.5, glDpr: [1, 1], maxFps: 30, extraLayers: false },
+  // Dec 2026 (phones still ran hot): the map starts at 1.25× instead of 1.5× — ~30% fewer pixels to fill every frame.
   { canvasDpr: 1.25, glDpr: [1, 1], maxFps: 30, extraLayers: false },
+  { canvasDpr: 1.1, glDpr: [1, 1], maxFps: 30, extraLayers: false },
   { canvasDpr: 1, glDpr: [1, 1], maxFps: 30, extraLayers: false },
 ];
 
@@ -218,6 +219,36 @@ export function createFrameGovernor(onLower: () => void, profile: RenderProfile 
 }
 
 /** Minimum time between two battle frames right now, in ms (0 = no cap). */
+/**
+ * CALMA (Dec 2026 — phones ran hot left open like an idle game): between
+ * waves, with nothing moving on the map, the map and the 3D layer draw far
+ * less often (10 fps on phones, 30 on computers). Any touch, click or key
+ * brings the full rate back at once, for a few seconds.
+ */
+let sceneCalm = false;
+let lastInteractionAt = -Infinity;
+const CALM_AFTER_INPUT_MS = 3000;
+export const CALM_FRAME_MS = { phone: 100, computer: 1000 / 30 } as const;
+
+// any touch, click, key or scroll anywhere on the page wakes the renderers up
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  const wake = () => noteUserInteraction();
+  for (const ev of ["pointerdown", "keydown", "wheel"]) window.addEventListener(ev, wake, { capture: true, passive: true });
+}
+
+export function setSceneCalm(calm: boolean): void {
+  sceneCalm = calm;
+}
+export function noteUserInteraction(nowMs: number = performance.now()): void {
+  lastInteractionAt = nowMs;
+}
+/** The frame gap the renderers use: minFrameMs, stretched while the scene is calm. */
+export function renderFrameMs(nowMs: number = performance.now(), profile: RenderProfile = RENDER_PROFILE): number {
+  const base = minFrameMs(profile);
+  if (!sceneCalm || nowMs - lastInteractionAt < CALM_AFTER_INPUT_MS) return base;
+  return Math.max(base, profile.lowPower ? CALM_FRAME_MS.phone : CALM_FRAME_MS.computer);
+}
+
 export function minFrameMs(profile: RenderProfile = RENDER_PROFILE): number {
   const fps = qualityStep(profile).maxFps;
   return fps > 0 ? 1000 / fps : 0;

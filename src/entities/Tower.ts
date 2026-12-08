@@ -95,6 +95,8 @@ export interface TowerInstance {
   /** The style and origin of the last landed hit, for that impact's look (a boulder arc from where an Elite threw it, ice, fire, curse). */
   lastSiegeStyle?: SiegeStyle;
   lastSiegeFrom?: Vector2;
+  /** Bumped by every paid repair — the renderers diff it to play the "restored" effect once. */
+  repairSeq?: number;
 
   /**
    * BALANCEAMENTO DEFINITIVO spec section 7 — Tower Equipment Slots.
@@ -277,6 +279,7 @@ export function tickTowerAssaultEffects(tower: TowerInstance, dtMs: number, disa
 
 /** Paid repair (GameEngine.repairTower): full HP, and fire, curse and ice are gone. */
 export function repairTowerState(tower: TowerInstance): void {
+  tower.repairSeq = (tower.repairSeq ?? 0) + 1;
   tower.hp = tower.maxHp;
   tower.siegeBurn = null;
   tower.cursedRemainingMs = 0;

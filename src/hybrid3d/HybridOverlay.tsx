@@ -11,6 +11,9 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { GameEngine } from "@/engine/GameEngine";
 import { collectSiegeWarnings, type SiegeWarning } from "@/engine/BossManager";
+import { blessedShotType } from "@/config/waveElements";
+import { isPurchasedSkinLook } from "@/config/towerSkins";
+import { TOWER_THEME } from "@/rendering/theme";
 import type { EnemyInstance } from "@/entities/Enemy";
 import { getMapLayout } from "@/data/mapLayouts";
 import { getBiome } from "@/rendering/biomes";
@@ -1527,9 +1530,9 @@ function towerKit(type: string, stage: number, skin: string, fused: string | nul
 interface LiveTower {
   /** ATAQUES CONTRA AS TORRES — last hit counter played, and the warning-ring timer. */
   siegeSeq?: number;
-  warnT?: number;
-  /** The red/blue/orange/purple target ring drawn on the ground while a hit is coming. */
-  warnMesh?: THREE.Mesh;
+  /** 0 → 1 how "broken" the tower currently looks (eased), and the last repair counter played. */
+  brokenK?: number;
+  repairSeq?: number;
   key: string;
   stage: number;
   obj: THREE.Group;
@@ -1556,8 +1559,8 @@ interface LiveTower {
   boltT: number;
 }
 
-/** ATAQUES CONTRA AS TORRES — warning colour per hit style. */
-const SIEGE_WARN_COLOR = { CRUSH: "#ff4a2a", FREEZE: "#6fd0ff", BURN: "#ff8a1a", CURSE: "#b06cff" } as const;
+/** A tower at or under this share of its HP looks broken (and is worth repairing). */
+const TOWER_BROKEN_HP = 0.35;
 
 function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: RefObject<Set<string>>; fx: Effects }) {
   const group = useRef<THREE.Group>(null);
@@ -1798,7 +1801,6 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
         if (e) {
           g.remove(e.obj);
           if (e.stars) g.remove(e.stars);
-          if (e.warnMesh) g.remove(e.warnMesh);
         }
         const kit = towerKit(tw.type, stage, skin, fusedType);
         const obj = kit.root.clone(true);
@@ -1927,33 +1929,27 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
       {
         const base = e.obj.position;
         const w = warns.get(tw.id);
-        if (w) {
-          const col = SIEGE_WARN_COLOR[w.style];
-          e.warnT = (e.warnT ?? 0) - dt;
-          if (e.warnT <= 0) {
-            e.warnT = 0.34 - w.progress * 0.2;
-            fx.rings.ring(base.clone().setY(base.y + 1.5), col, 40, 9, 0.42);
-          }
-          const top = base.y + 46 * TOWER_PRESENTATION_SCALE;
-          fx.glow.emit(new THREE.Vector3(base.x, top + Math.sin(t * 10) * 1.5, base.z), { count: 1, color: "#ffffff", colorEnd: col, size: 5 + w.progress * 5, life: 0.1, speed: 0, radius: 0.2 });
-          if (!e.warnMesh) {
-            e.warnMesh = new THREE.Mesh(
-              new THREE.RingGeometry(0.82, 1, 48),
-              new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
-            );
-            e.warnMesh.rotation.x = -Math.PI / 2;
-            e.warnMesh.renderOrder = 5;
-            g.add(e.warnMesh);
-          }
-          const mat = e.warnMesh.material as THREE.MeshBasicMaterial;
-          mat.color.set(col);
-          mat.opacity = 0.55 + 0.45 * Math.abs(Math.sin(t * (6 + w.progress * 14)));
-          e.warnMesh.visible = true;
-          e.warnMesh.position.set(base.x, base.y + 3, base.z);
-          e.warnMesh.scale.setScalar(30 - w.progress * 12);
-        } else {
-          e.warnT = 0;
-          if (e.warnMesh) e.warnMesh.visible = false;
+        if (w) fx.siegeTelegraph(w.style, base.clone(), w.progress, t);
+        // BROKEN — a badly hurt tower (needs repair) leans over, goes dark and smokes; a paid repair snaps it back with a golden burst
+        const broken = tw.hp <= tw.maxHp * TOWER_BROKEN_HP;
+        e.brokenK = Math.max(0, Math.min(1, (e.brokenK ?? 0) + (broken ? dt * 3 : -dt * 4)));
+        if (e.brokenK > 0) {
+          const bk = e.brokenK;
+          e.obj.rotation.x = 0.26 * bk;
+          e.obj.rotation.z = (e.obj.rotation.z || 0) - 0.12 * bk;
+          e.obj.position.y -= 6 * bk;
+          for (const gl of e.glows) gl.mat.emissiveIntensity *= 1 - 0.85 * bk;
+          for (const h of e.halos) (h.sprite.material as THREE.SpriteMaterial).opacity *= 1 - 0.9 * bk;
+          if (broken) fx.brokenTower(base.clone(), 40 * TOWER_PRESENTATION_SCALE);
+        } else if (e.obj.rotation.x) e.obj.rotation.x = 0;
+        const rseq = tw.repairSeq ?? 0;
+        if (e.repairSeq === undefined) e.repairSeq = rseq;
+        else if (rseq > e.repairSeq) {
+          e.repairSeq = rseq;
+          e.brokenK = 0;
+          e.obj.rotation.x = 0;
+          e.flash = 2;
+          fx.towerRepaired(base.clone());
         }
         const seq = tw.siegeHitSeq ?? 0;
         if (e.siegeSeq === undefined) e.siegeSeq = seq;
@@ -2014,13 +2010,17 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
         holder.updateMatrixWorld(true);
         holder.localToWorld(tmp.copy(a));
         g.parent.worldToLocal(tmp);
-        fx.muzzle(tmp.clone(), e.fxc.col, p.isSpecial);
+        // BÊNÇÃO ELEMENTAL — the flash takes the blessed element's colour (purchased skins keep their own)
+        const blessedType = p.isSpecial ? p.towerType : blessedShotType(p.towerType, isPurchasedSkinLook(p.skinId), snap.blessingElement);
+        fx.muzzle(tmp.clone(), blessedType === p.towerType ? e.fxc.col : TOWER_THEME[blessedType].accent, p.isSpecial);
       }
     }
     seenShots.current = now;
     // PACOTES — bundle-exclusive skins fire real 3D effects over the map: a trail while the shot flies, and their own impact where it lands
     for (const p of snap.projectiles) {
       if (!hasSkinShotFx(p.skinId)) continue;
+      // BÊNÇÃO ELEMENTAL — an earned skin's own shot effect gives way to the blessed element while it lasts
+      if (snap.blessingElement && !p.isSpecial && !isPurchasedSkinLook(p.skinId)) continue;
       const t = 1 - Math.max(0, Math.min(1, p.remainingMs / p.totalMs));
       const arc = p.towerType === "INFERNO" ? Math.sin(t * Math.PI) * 26 : p.towerType === "IRONWOOD" ? Math.sin(t * Math.PI) * 16 : 0;
       const pos = loc({ x: p.from.x + (p.to.x - p.from.x) * t, y: p.from.y + (p.to.y - p.from.y) * t }, 22 * (1 - t) + 8 * t + arc);
@@ -2050,7 +2050,6 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
       if (!seen.has(id)) {
         g.remove(e.obj);
         if (e.stars) g.remove(e.stars);
-        if (e.warnMesh) g.remove(e.warnMesh);
         for (const gl of e.glows) gl.mat.dispose();
         for (const h of e.halos) h.sprite.material.dispose();
         live.current.delete(id);

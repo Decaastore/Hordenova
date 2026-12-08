@@ -26,6 +26,18 @@ export const ELEMENT_OF_TOWER: Record<TowerType, WaveElement> = {
   IRONWOOD: "NATURE",
 };
 
+/** The tower whose element is `el` — e.g. the look every shot takes during a Blessing of `el`. */
+export const TOWER_OF_ELEMENT: Record<WaveElement, TowerType> = { FIRE: "INFERNO", ICE: "FROSTBORN", STORM: "STORMCALLER", NATURE: "IRONWOOD" };
+
+/**
+ * BÊNÇÃO ELEMENTAL (visual) — while a blessing lasts, every tower fires in the
+ * blessed element's look, except towers wearing a skin the player bought,
+ * which keep their own. Rendering only: damage is unchanged.
+ */
+export function blessedShotType(towerType: TowerType, skinPurchased: boolean, blessed: WaveElement | null | undefined): TowerType {
+  return blessed && !skinPurchased ? TOWER_OF_ELEMENT[blessed] : towerType;
+}
+
 /** X beats BEATS[X]. */
 export const BEATS: Record<WaveElement, WaveElement> = { FIRE: "NATURE", NATURE: "STORM", STORM: "ICE", ICE: "FIRE" };
 

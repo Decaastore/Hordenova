@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useThree } from "@react-three/fiber";
-import { frameDue, minFrameMs } from "@/rendering/performanceProfile";
+import { frameDue, renderFrameMs } from "@/rendering/performanceProfile";
 
 /**
  * DESEMPENHO — for a <Canvas frameloop="demand">: asks for a new frame on the
@@ -16,7 +16,7 @@ export function FrameCap() {
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       if (document.hidden) return;
-      if (!frameDue(now, last, minFrameMs())) return;
+      if (!frameDue(now, last, renderFrameMs(now))) return;
       last = now;
       invalidate();
     };

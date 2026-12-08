@@ -244,6 +244,13 @@ export function isGemPurchasableSkin(def: Pick<TowerSkinDefinition, "tier">): bo
   return def.tier === "ENTRY" || def.tier === "INTERMEDIATE" || def.tier === "PREMIUM";
 }
 
+/** A skin the player paid for (Gems or a real-money bundle): its shots keep their own look even during a Blessing. Earned skins (Season, Duel, ranking, Prestige) and the default look take the blessed element. */
+export function isPurchasedSkinLook(skinId: string | null | undefined): boolean {
+  if (!skinId) return false;
+  const def = getTowerSkinDefinition(skinId);
+  return !!def && (isGemPurchasableSkin(def) || def.tier === "PACK");
+}
+
 export function canEvolveSkin(def: Pick<TowerSkinDefinition, "tier">): boolean {
   return def.tier === "PREMIUM";
 }

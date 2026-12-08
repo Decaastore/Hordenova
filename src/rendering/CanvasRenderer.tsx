@@ -1,4 +1,4 @@
-import { canvasDpr, createFrameGovernor, frameDue, minFrameMs, RENDER_PROFILE } from "./performanceProfile";
+import { canvasDpr, createFrameGovernor, frameDue, minFrameMs, noteUserInteraction, RENDER_PROFILE, renderFrameMs, setSceneCalm } from "./performanceProfile";
 import { PROPS_3D } from "@/hybrid3d/mapProps3d";
 import { drawSkinImpacts } from "@/rendering/skinShotFx";
 import { footprints } from "./footprints";
@@ -29,6 +29,9 @@ import { getBiome } from "./biomes";
 import { drawGarrison2D } from "./garrison2d";
 import { getActiveMapLayout } from "@/data/mapLayouts";
 import { collectSiegeWarnings } from "@/engine/BossManager";
+import { getMapBrightness } from "./mapBrightness";
+import { blessedShotType, type WaveElement } from "@/config/waveElements";
+import { isPurchasedSkinLook } from "@/config/towerSkins";
 import { drawBakedGround, drawGroundEmissive, getGroundBake, hasGroundBake, withoutLavaPools, withoutRoadPastGate, withoutStrayScenery } from "./groundBakes";
 import { drawRealisticAtmosphere } from "./atmosphere";
 import { emergenceProgress } from "./riftPortal";
@@ -336,16 +339,19 @@ export function CanvasRenderer({
     const governor = createFrameGovernor(() => resize());
     let lastDrawnAt: number | null = null;
     const draw = (timestamp: number) => {
-      if (!frameDue(timestamp, lastDrawnAt, minFrameMs())) {
+      if (!frameDue(timestamp, lastDrawnAt, renderFrameMs(timestamp))) {
         rafId = requestAnimationFrame(draw);
         return;
       }
       lastDrawnAt = timestamp;
-      governor.sample(timestamp);
+      // a calm scene draws slowly on purpose — that must never read as "this device can't keep up"
+      if (renderFrameMs(timestamp) === minFrameMs()) governor.sample(timestamp);
       const frameDt = lastFrameTimestamp === null ? 16 : Math.min(timestamp - lastFrameTimestamp, 100);
       lastFrameTimestamp = timestamp;
 
       const snapshot = engine.getRenderSnapshot();
+      // CALMA — nothing on the road and nothing in the air: draw less often until something moves (performanceProfile.ts)
+      setSceneCalm(snapshot.enemies.length === 0 && snapshot.projectiles.length === 0 && pendingTowerTypeRef.current === null && placingTowerRef.current === null);
       const hud = engine.getHudSnapshot();
       // MAP LAYOUTS — road and build sites come from the map being played.
       const layout = getMapLayout(snapshot.mapLayoutId);
@@ -426,11 +432,12 @@ export function CanvasRenderer({
           if (now.has(id) || impacts >= 30) continue;
           if (p.isSpecial && (p.towerType === "INFERNO" || p.towerType === "FROSTBORN")) continue; // their special has its own sequence
           impacts += 1;
-          combatFx.impact(p.towerType, p.from, p.to, p.chainTargets, p.isSpecial);
+          const vp = blessedShot(p, snapshot.blessingElement);
+          combatFx.impact(vp.towerType, p.from, p.to, p.chainTargets, p.isSpecial);
         }
         for (const p of snapshot.projectiles) {
           const k = p.totalMs > 0 ? 1 - p.remainingMs / p.totalMs : 1;
-          combatFx.trail(p.towerType, { x: p.from.x + (p.to.x - p.from.x) * k, y: p.from.y + (p.to.y - p.from.y) * k });
+          combatFx.trail(blessedShot(p, snapshot.blessingElement).towerType, { x: p.from.x + (p.to.x - p.from.x) * k, y: p.from.y + (p.to.y - p.from.y) * k });
         }
         flyingProjectiles = now;
       }
@@ -502,7 +509,35 @@ export function CanvasRenderer({
       // the hybrid 3D layer builds the light towers and lava pools itself: leave the flat ones out
       const with3dProps = (base: ReadonlySet<DecorationKind> | undefined) =>
         PROPS_3D.active ? new Set<DecorationKind>([...(base ?? []), "TORCH", ...(biome.liquidGlows ? (["WATER"] as const) : [])]) : base;
-      if (groundBake) {
+      if (groundBake && LITE_GROUND) {
+        // PHONES — the ground, its scenery and the cold colour grade don't move: draw them once into a
+        // screen-sized image and blit it every frame (refreshed when the view changes, and every few
+        // seconds so lava/crystal glows still breathe). Saves ~6 full-screen blend passes a frame.
+        const key = `${biome.id}|${scale.toFixed(4)}|${offsetX.toFixed(1)}|${offsetY.toFixed(1)}|${canvas.width}x${canvas.height}|${snapshot.depth}|${PROPS_3D.active}|${getMapBrightness()}`;
+        if (!groundCache) groundCache = document.createElement("canvas");
+        if (key !== groundCacheKey || timestamp - groundCacheAt > 2500) {
+          if (groundCache.width !== canvas.width || groundCache.height !== canvas.height) {
+            groundCache.width = canvas.width;
+            groundCache.height = canvas.height;
+          }
+          const gc = groundCache.getContext("2d");
+          if (gc) {
+            gc.setTransform(1, 0, 0, 1, 0, 0);
+            gc.clearRect(0, 0, groundCache.width, groundCache.height);
+            gc.setTransform(scale, 0, 0, scale, offsetX, offsetY);
+            drawBakedGround(gc, groundBake, biome, visibleBounds, timestamp);
+            drawDecorations(gc, biome, timestamp, with3dProps(groundBake.skipKinds));
+            drawGrimGrade(gc, biome, visibleBounds);
+            drawCorruption(gc, visibleBounds, snapshot.depth, timestamp);
+          }
+          groundCacheKey = key;
+          groundCacheAt = timestamp;
+        }
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, shake.x * scale, shake.y * scale);
+        ctx.drawImage(groundCache, 0, 0);
+        ctx.restore();
+      } else if (groundBake) {
         drawBakedGround(ctx, groundBake, biome, visibleBounds, timestamp);
         drawDecorations(ctx, biome, timestamp, with3dProps(groundBake.skipKinds));
       } else {
@@ -600,7 +635,7 @@ export function CanvasRenderer({
 
       deathImpact.drawGround(ctx, timestamp);
       // footprints lie on the ground, under every creature
-      footprints.draw(ctx, biome.id);
+      if (!LITE_GROUND) footprints.draw(ctx, biome.id); // PHONES: trails are two full-screen blend passes a frame
       // HÍBRIDO — with the 3D castle standing on the road, a creature that has reached the castle is
       // inside it: it is no longer drawn (nor its health bar), instead of walking on out the far side.
       const castleEndLeft = hideCastleRef.current ? Math.hypot(roadPath[roadPath.length - 1]!.x - getFortressAnchor(roadPath).position.x, roadPath[roadPath.length - 1]!.y - getFortressAnchor(roadPath).position.y) : -1;
@@ -678,7 +713,7 @@ export function CanvasRenderer({
       }
       // GUARNIÇÃO — the castle's archers and their arrows (the 3D castle has its own)
       if (!hideCastleRef.current) drawGarrison2D(ctx, getFortressAnchor(roadPath).position, getCastleHpTier(castleHpPercent), snapshot, timestamp);
-      for (const projectile of snapshot.projectiles) drawProjectile(ctx, projectile);
+      for (const projectile of snapshot.projectiles) drawProjectile(ctx, blessedShot(projectile, snapshot.blessingElement));
       drawSkinImpacts(ctx);
       combatFx.drawSolid(ctx);
       // Magic air layer (piercing lance, firestorm, frost nova, sky strikes) — over units, under damage numbers.
@@ -730,10 +765,16 @@ export function CanvasRenderer({
       {
         const tod = timeOfDay(Date.now());
         // CLIMA SOMBRIO — grade the world cold and heavy first; lights and effects drawn after stay vivid.
-        drawGrimGrade(ctx, biome, visibleBounds);
-        drawCorruption(ctx, visibleBounds, snapshot.depth, timestamp);
-        drawGroundMist(ctx, visibleBounds, tod, timestamp);
-        drawSunShafts(ctx, biome, visibleBounds, tod, timestamp);
+        // (PHONES: the grade is already in the cached ground; mist and sun shafts are skipped — full-screen passes)
+        const liteCached = LITE_GROUND && groundBake !== null;
+        if (!liteCached) {
+          drawGrimGrade(ctx, biome, visibleBounds);
+          drawCorruption(ctx, visibleBounds, snapshot.depth, timestamp);
+        }
+        if (!LITE_GROUND) {
+          drawGroundMist(ctx, visibleBounds, tod, timestamp);
+          drawSunShafts(ctx, biome, visibleBounds, tod, timestamp);
+        }
         const lights: LightSource[] = [];
         const flick = (seed: number) => 0.85 + 0.15 * Math.sin(timestamp / 90 + seed) * Math.sin(timestamp / 37 + seed * 2);
         for (const d of getMapDecorations(biome)) {
@@ -756,7 +797,7 @@ export function CanvasRenderer({
         }
         for (const p of snapshot.projectiles) {
           const k = p.totalMs > 0 ? 1 - p.remainingMs / p.totalMs : 1;
-          lights.push({ x: p.from.x + (p.to.x - p.from.x) * k, y: p.from.y + (p.to.y - p.from.y) * k, r: p.isSpecial ? 80 : 36, rgb: rgbOf(TOWER_THEME[p.towerType].glow), intensity: 0.55 });
+          lights.push({ x: p.from.x + (p.to.x - p.from.x) * k, y: p.from.y + (p.to.y - p.from.y) * k, r: p.isSpecial ? 80 : 36, rgb: rgbOf(TOWER_THEME[blessedShot(p, snapshot.blessingElement).towerType].glow), intensity: 0.55 });
         }
         for (const e of snapshot.enemies) {
           if (e.boss) lights.push({ x: e.position.x, y: e.position.y, r: 110, rgb: rgbOf(biome.palette.accentGlow), intensity: 0.55 });
@@ -765,7 +806,8 @@ export function CanvasRenderer({
         }
         lights.push(...combatFx.lights());
         lights.push(...lootFx.lights(timestamp));
-        drawLighting(ctx, biome, visibleBounds, tod, lights);
+        lightFrame += 1;
+        drawLighting(ctx, biome, visibleBounds, tod, lights, !LITE_GROUND || lightFrame % 3 === 0);
         if (groundBake && tod.night > 0.02) drawGroundEmissive(ctx, groundBake, biome, timestamp, tod.night * 0.85);
         drawLightningFlash(ctx, visibleBounds, drawWeather(ctx, biome, visibleBounds, timestamp));
         drawFireflies(ctx, biome, tod, timestamp);
@@ -784,7 +826,7 @@ export function CanvasRenderer({
         drawFog(ctx, biome, timestamp);
         drawAmbientParticles(ctx, biome, timestamp);
       }
-      drawVignette(ctx, biome, visibleBounds);
+      if (!(LITE_GROUND && groundBake)) drawVignette(ctx, biome, visibleBounds);
       // loot beams and names sit on top of everything, like Diablo's item labels
       lootFx.draw(ctx, timestamp, visibleBounds.y0 + 8);
 
@@ -859,6 +901,7 @@ export function CanvasRenderer({
         zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.15 : 1 / 1.15, rect.width, rect.height);
       }}
       onPointerDown={(e) => {
+        noteUserInteraction();
         if (e.pointerType === "touch") {
           touchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (touchesRef.current.size === 2) {
@@ -874,6 +917,7 @@ export function CanvasRenderer({
         dragRef.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
       }}
       onPointerMove={(e) => {
+        noteUserInteraction();
         if (e.pointerType === "touch" && touchesRef.current.has(e.pointerId)) {
           touchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (touchesRef.current.size === 2 && pinchRef.current) {
@@ -1087,6 +1131,24 @@ export function detectVfxEvents(
     }
   }
 }
+
+/**
+ * BÊNÇÃO ELEMENTAL (visual) — a normal shot drawn in the blessed element's
+ * look (config/waveElements.ts blessedShotType); a purchased skin keeps its
+ * own, and Specials keep their tower's own big sequence.
+ */
+function blessedShot(p: ProjectileInstance, blessed: WaveElement | null | undefined): ProjectileInstance {
+  if (!blessed || p.isSpecial) return p;
+  const type = blessedShotType(p.towerType, isPurchasedSkinLook(p.skinId), blessed);
+  return type === p.towerType ? p : { ...p, towerType: type, skinId: null };
+}
+
+/** PHONES (RENDER_PROFILE.lowPower) — the static ground layer is cached; see the draw loop. */
+const LITE_GROUND = RENDER_PROFILE.lowPower;
+let groundCache: HTMLCanvasElement | null = null;
+let groundCacheKey = "";
+let groundCacheAt = -Infinity;
+let lightFrame = 0;
 
 const SIEGE_WARN_COLOR_2D = { CRUSH: "255,74,42", FREEZE: "111,208,255", BURN: "255,138,26", CURSE: "176,108,255" } as const;
 

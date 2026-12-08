@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { collectSiegeWarnings, tickEliteThrower } from "./BossManager";
+import { blessedShotType } from "@/config/waveElements";
+import { isPurchasedSkinLook } from "@/config/towerSkins";
 import { createEnemyInstance } from "@/entities/Enemy";
 import { applyTowerAssault, createTowerInstance, getTowerStats, repairTowerState, tickTowerAssaultEffects } from "@/entities/Tower";
 import {
@@ -19,6 +21,18 @@ import {
 
 const NOW = 10_000;
 const FROM = { x: 5, y: 5 };
+
+describe("Bênção elemental (visual)", () => {
+  it("every tower fires in the blessed element, except a purchased skin, and nothing changes without a blessing", () => {
+    expect(blessedShotType("IRONWOOD", false, "FIRE")).toBe("INFERNO");
+    expect(blessedShotType("STORMCALLER", false, "ICE")).toBe("FROSTBORN");
+    expect(blessedShotType("IRONWOOD", true, "FIRE")).toBe("IRONWOOD");
+    expect(blessedShotType("IRONWOOD", false, null)).toBe("IRONWOOD");
+    expect(isPurchasedSkinLook(null)).toBe(false);
+    expect(isPurchasedSkinLook("INFERNO_PACK_EMBERHEART")).toBe(true);
+    expect(isPurchasedSkinLook("IRONWOOD_SEASON_RANK")).toBe(false);
+  });
+});
 
 describe("Ataques contra as torres", () => {
   it("each style lands a different hit: CRUSH all at once, FREEZE freezes, BURN keeps burning, CURSE slows attacks", () => {
@@ -75,6 +89,7 @@ describe("Ataques contra as torres", () => {
     expect(tower.cursedRemainingMs).toBe(0);
     expect(tower.disabledRemainingMs).toBe(0);
     expect(getRepairCost(tower)).toBe(0);
+    expect(tower.repairSeq).toBe(1);
   });
 
   it("the Elite Thrower telegraphs, then throws a boulder at the nearest tower in reach", () => {

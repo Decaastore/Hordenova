@@ -70,6 +70,83 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v196",
+    dateIso: "2026-12-08",
+    category: "INTERFACE",
+    title: {
+      en: "Phones Run Cooler",
+      ptBR: "O celular esquenta menos",
+    },
+    description: {
+      en: "On phones the battle now does much less work every frame, so the game heats the phone less and runs smoother — the 3D stays.",
+      ptBR: "No celular a partida agora faz muito menos trabalho a cada quadro, então o jogo esquenta menos o aparelho e roda mais liso — o 3D continua.",
+    },
+    highlights: [
+      {
+        en: "The ground, its scenery and its colour are drawn once and reused, instead of being repainted with several full-screen colour passes every frame.",
+        ptBR: "O chão, o cenário e a cor do mapa são desenhados uma vez e reaproveitados, em vez de serem repintados com várias camadas de cor na tela inteira a cada quadro.",
+      },
+      {
+        en: "Between waves, with nothing moving on the map, the game draws far fewer frames until something happens; any touch brings the full speed back at once.",
+        ptBR: "Entre as ondas, sem nada se mexendo no mapa, o jogo desenha bem menos quadros até algo acontecer; qualquer toque volta a velocidade cheia na hora.",
+      },
+      {
+        en: "Phones show about half the effect particles, fewer 3D monsters at once, a slightly lighter map resolution and no screen-wide mist, sun rays, footprints or dusk wash.",
+        ptBR: "No celular aparecem cerca de metade das partículas de efeito, menos monstros 3D ao mesmo tempo, uma resolução de mapa um pouco mais leve e sem névoa, raios de sol, pegadas e luz de entardecer na tela inteira.",
+      },
+    ],
+  },
+  {
+    id: "v195",
+    dateIso: "2026-12-08",
+    category: "BALANCE",
+    title: {
+      en: "The Garrison Costs More and Hits Harder",
+      ptBR: "Guarnição mais cara e mais forte",
+    },
+    description: {
+      en: "Training the castle's soldiers is now a real investment: each level costs much more Gold, and the garrison hits much harder and reaches farther.",
+      ptBR: "Treinar os soldados do castelo agora é um investimento de verdade: cada nível custa muito mais ouro, e a Guarnição bate muito mais forte e alcança mais longe.",
+    },
+    highlights: [
+      {
+        en: "Levels now cost from 800 to about 40,000 Gold (about five times more in all).",
+        ptBR: "Os níveis agora custam de 800 até cerca de 40.000 de ouro (cerca de cinco vezes mais no total).",
+      },
+      {
+        en: "Damage per level rose by 75%: a full garrison takes 7% of a boss's life every second near the gate (was 4%).",
+        ptBR: "O dano por nível subiu 75%: a Guarnição completa tira 7% da vida de um chefe por segundo perto do portão (antes 4%).",
+      },
+      {
+        en: "The archers reach farther along the road from the gate.",
+        ptBR: "Os arqueiros alcançam mais longe pelo caminho a partir do portão.",
+      },
+    ],
+  },
+  {
+    id: "v194",
+    dateIso: "2026-12-08",
+    category: "TOWERS",
+    title: {
+      en: "Blessed Towers Fire the Blessed Element",
+      ptBR: "Com a Bênção, as torres atiram no elemento escolhido",
+    },
+    description: {
+      en: "While an Elemental Blessing lasts, every tower's shots take that element's look and colour — fire, ice, lightning or nature — so the whole defence reads as the element you chose.",
+      ptBR: "Enquanto a Bênção Elemental dura, os tiros de todas as torres ficam com o visual e a cor daquele elemento — fogo, gelo, raio ou natureza —, então a defesa inteira mostra o elemento que você escolheu.",
+    },
+    highlights: [
+      {
+        en: "Towers wearing a skin you bought (with Gems or in a bundle) keep their own shot effects.",
+        ptBR: "Torres com uma skin que você comprou (com Gemas ou em pacote) continuam com os efeitos próprios dos tiros.",
+      },
+      {
+        en: "It's only the look: the Blessing's damage bonus is unchanged and still goes to the chosen element's towers.",
+        ptBR: "Muda só o visual: o bônus de dano da Bênção continua igual e vale para as torres do elemento escolhido.",
+      },
+    ],
+  },
+  {
     id: "v193",
     dateIso: "2026-12-07",
     category: "BOSSES",
@@ -87,16 +164,20 @@ export const PATCH_NOTES: readonly PatchNoteEntry[] = [
         ptBR: "Elite Arremessador: em uma onda de Elite sim, outra não, vem um Elite que arremessa uma pedra na torre mais próxima do caminho a cada poucos segundos.",
       },
       {
-        en: "Every hit is announced first: a pulsing ring appears around the tower about to be struck, in the attack's colour.",
-        ptBR: "Todo golpe é avisado antes: um anel pulsando aparece em volta da torre que vai ser atingida, na cor do ataque.",
+        en: "Every hit is announced first, with the attack's own effect gathering around the tower about to be struck: the ground trembles and dust jumps before a heavy blow, frost spirals in before ice, embers whirl up before fire and violet smoke coils before a curse.",
+        ptBR: "Todo golpe é avisado antes, com o efeito do próprio ataque se juntando em volta da torre que vai ser atingida: o chão treme e a poeira pula antes do golpe pesado, o gelo gira antes do congelamento, as brasas sobem antes do fogo e a fumaça roxa se enrola antes da maldição.",
       },
       {
         en: "Bosses and Mini-Bosses hit in their own style: ice bosses freeze the tower for a moment, fire bosses leave it burning, dark bosses curse it so it attacks slower for a while, and the rest land one heavy blow.",
         ptBR: "Chefes e Mini-Chefes golpeiam do seu jeito: os de gelo congelam a torre por um momento, os de fogo deixam a torre em chamas, os sombrios amaldiçoam a torre para atacar mais devagar por um tempo, e os outros dão um golpe pesado.",
       },
       {
-        en: "A tower is never destroyed: at 0 HP it only stops for a few seconds. Select it and press Repair to restore its HP and put out fire, curse and ice — paid with Gold, never Gems.",
-        ptBR: "Nenhuma torre é destruída: com a vida zerada, ela só para por alguns segundos. Selecione a torre e toque em Reparar para recuperar a vida e tirar fogo, maldição e gelo — pago com ouro, nunca com Gemas.",
+        en: "A badly hurt tower looks broken: it leans over, its crystals go dark and it pours smoke and sparks. A tower is never destroyed — at 0 HP it only stops for a few seconds.",
+        ptBR: "Uma torre muito machucada fica com cara de quebrada: tomba para o lado, os cristais apagam e ela solta fumaça e faíscas. Nenhuma torre é destruída: com a vida zerada, ela só para por alguns segundos.",
+      },
+      {
+        en: "Select a hurt tower and press Repair to restore its HP and put out fire, curse and ice — paid with Gold, never Gems. A golden burst rises from it and it stands straight again.",
+        ptBR: "Selecione a torre machucada e toque em Reparar para recuperar a vida e tirar fogo, maldição e gelo — pago com ouro, nunca com Gemas. Sobe um brilho dourado e ela volta a ficar de pé.",
       },
     ],
   },

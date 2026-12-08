@@ -1,4 +1,5 @@
 import { brightnessFactors } from "./mapBrightness";
+import { RENDER_PROFILE } from "./performanceProfile";
 import type { BiomeDefinition } from "./biomes";
 import type { VisibleBounds } from "./MapRenderer";
 import { n01 } from "./fireFx";
@@ -100,53 +101,22 @@ export function timeOfDay(wallClockMs: number): TimeOfDay {
 }
 
 let lightCanvas: HTMLCanvasElement | null = null;
-
-/**
- * Dims the scene for the time of day and lets every light source cut
- * through it, then adds the lights' own color. Call after the world is
- * drawn and before damage numbers / HP bars, with the world transform set.
- */
-export function drawLighting(
+/** PHONES — no golden-hour wash (see drawLighting). */
+const SKIP_GOLDEN = RENDER_PROFILE.lowPower;
+let lightMapReady = false;
+/** Paints the half-resolution light map: the night tone, deeper at the edges, with every light's pool cut back to white. */
+function paintLightMap(
+  l: CanvasRenderingContext2D,
+  lw: number,
+  lh: number,
   ctx: CanvasRenderingContext2D,
-  biome: BiomeDefinition,
+  sky: ReturnType<typeof skyFor>,
+  alpha: number,
   bounds: VisibleBounds,
-  tod: TimeOfDay,
   lights: readonly LightSource[],
 ): void {
-  const sky = skyFor(biome.id);
-  const alpha = (sky.dayAlpha + (sky.nightAlpha - sky.dayAlpha) * tod.night) * brightnessFactors().night;
   const w = bounds.x1 - bounds.x0;
   const h = bounds.y1 - bounds.y0;
-
-  // Golden hour: a warm wash at dusk and dawn.
-  if (tod.golden > 0.01) {
-    ctx.save();
-    ctx.globalCompositeOperation = "soft-light";
-    ctx.fillStyle = `rgba(255,140,60,${0.55 * tod.golden})`;
-    ctx.fillRect(bounds.x0, bounds.y0, w, h);
-    // the low sun warms the side it comes from and leaves the far side cooler
-    const sun = ctx.createLinearGradient(bounds.x0, bounds.y0, bounds.x1, bounds.y1);
-    sun.addColorStop(0, `rgba(255,170,90,${0.22 * tod.golden})`);
-    sun.addColorStop(0.6, "rgba(255,170,90,0)");
-    sun.addColorStop(1, `rgba(60,70,140,${0.18 * tod.golden})`);
-    ctx.globalCompositeOperation = "overlay";
-    ctx.fillStyle = sun;
-    ctx.fillRect(bounds.x0, bounds.y0, w, h);
-    ctx.restore();
-  }
-
-  if (alpha < 0.02) return;
-  const canvas = ctx.canvas;
-  if (!lightCanvas) lightCanvas = document.createElement("canvas");
-  // Half resolution: light is soft by nature, and this keeps the pass cheap.
-  const lw = Math.max(1, Math.ceil(canvas.width / 2));
-  const lh = Math.max(1, Math.ceil(canvas.height / 2));
-  if (lightCanvas.width !== lw || lightCanvas.height !== lh) {
-    lightCanvas.width = lw;
-    lightCanvas.height = lh;
-  }
-  const l = lightCanvas.getContext("2d");
-  if (!l) return;
   l.setTransform(1, 0, 0, 1, 0, 0);
   l.globalCompositeOperation = "source-over";
   l.clearRect(0, 0, lw, lh);
@@ -175,6 +145,61 @@ export function drawLighting(
     l.fillStyle = g;
     l.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
   }
+
+}
+
+
+/**
+ * Dims the scene for the time of day and lets every light source cut
+ * through it, then adds the lights' own color. Call after the world is
+ * drawn and before damage numbers / HP bars, with the world transform set.
+ */
+export function drawLighting(
+  ctx: CanvasRenderingContext2D,
+  biome: BiomeDefinition,
+  bounds: VisibleBounds,
+  tod: TimeOfDay,
+  lights: readonly LightSource[],
+  /** PHONES — false reuses the last light map (it is soft and slow-changing) and only blends it again. */
+  refreshLightMap = true,
+): void {
+  const sky = skyFor(biome.id);
+  const alpha = (sky.dayAlpha + (sky.nightAlpha - sky.dayAlpha) * tod.night) * brightnessFactors().night;
+  const w = bounds.x1 - bounds.x0;
+  const h = bounds.y1 - bounds.y0;
+
+  // Golden hour: a warm wash at dusk and dawn (two full-screen blend passes — computers only).
+  if (tod.golden > 0.01 && !SKIP_GOLDEN) {
+    ctx.save();
+    ctx.globalCompositeOperation = "soft-light";
+    ctx.fillStyle = `rgba(255,140,60,${0.55 * tod.golden})`;
+    ctx.fillRect(bounds.x0, bounds.y0, w, h);
+    // the low sun warms the side it comes from and leaves the far side cooler
+    const sun = ctx.createLinearGradient(bounds.x0, bounds.y0, bounds.x1, bounds.y1);
+    sun.addColorStop(0, `rgba(255,170,90,${0.22 * tod.golden})`);
+    sun.addColorStop(0.6, "rgba(255,170,90,0)");
+    sun.addColorStop(1, `rgba(60,70,140,${0.18 * tod.golden})`);
+    ctx.globalCompositeOperation = "overlay";
+    ctx.fillStyle = sun;
+    ctx.fillRect(bounds.x0, bounds.y0, w, h);
+    ctx.restore();
+  }
+
+  if (alpha < 0.02) return;
+  const canvas = ctx.canvas;
+  if (!lightCanvas) lightCanvas = document.createElement("canvas");
+  // Half resolution: light is soft by nature, and this keeps the pass cheap.
+  const lw = Math.max(1, Math.ceil(canvas.width / 2));
+  const lh = Math.max(1, Math.ceil(canvas.height / 2));
+  const resized = lightCanvas.width !== lw || lightCanvas.height !== lh;
+  if (resized) {
+    lightCanvas.width = lw;
+    lightCanvas.height = lh;
+  }
+  const l = lightCanvas.getContext("2d");
+  if (!l) return;
+  if (refreshLightMap || resized || !lightMapReady) paintLightMap(l, lw, lh, ctx, sky, alpha, bounds, lights);
+  lightMapReady = true;
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
