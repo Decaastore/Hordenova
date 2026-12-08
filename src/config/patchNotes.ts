@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v199",
+    dateIso: "2026-12-08",
+    category: "INTERFACE",
+    title: {
+      en: "The Duel With the Phone Upright",
+      ptBR: "O Duelo com o celular em pé",
+    },
+    description: {
+      en: "With the phone upright the Duel no longer squeezes both arenas into a thin strip: the opponent's arena sits on top and yours below, as wide as the screen and seen closer, with a low card hand at the bottom.",
+      ptBR: "Com o celular em pé, o Duelo não espreme mais as duas arenas numa faixa fina: a arena do adversário fica em cima e a sua embaixo, na largura da tela e vistas mais de perto, com a mão de cartas baixa embaixo.",
+    },
+    highlights: [
+      {
+        en: "Each arena shows without the outer forest, so the road, the portal and the castle look bigger; a small tag says whose arena is whose.",
+        ptBR: "Cada arena aparece sem a floresta das bordas, então o caminho, o portal e o castelo ficam maiores; uma etiqueta pequena mostra de quem é cada arena.",
+      },
+      {
+        en: "Your four cards and the next one sit in one row, with the mana as a long bar under them; chat and Surrender became small buttons in the corners.",
+        ptBR: "As suas quatro cartas e a próxima ficam numa linha, com a mana numa barra comprida embaixo; o chat e o Desistir viraram botões pequenos nos cantos.",
+      },
+      {
+        en: "Tapping a tower spot or aiming a spell lands exactly where you touch. With the phone lying down and on computers the Duel is unchanged.",
+        ptBR: "Tocar num lugar de torre ou mirar um feitiço cai exatamente onde você toca. Com o celular deitado e no computador o Duelo continua igual.",
+      },
+    ],
+  },
+  {
     id: "v198",
     dateIso: "2026-12-08",
     category: "INTERFACE",
