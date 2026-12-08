@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Vector2 } from "@/utils/geometry";
 import { WORLD_SIZE } from "@/config/gameBalance";
-import { getViewTransform } from "@/rendering/viewCamera";
+import { getViewTransform, isRotatedView, worldToScreen } from "@/rendering/viewCamera";
 
 /**
  * INIMIGOS 3D — the same tilted-orthographic alignment technique already
@@ -24,12 +24,14 @@ export interface ScreenTransform {
   offsetY: number;
   width: number;
   height: number;
+  /** CELULAR EM PÉ — the map is turned (rendering/viewCamera.ts). */
+  rotated?: boolean;
 }
 
 /** The 2D canvas's own world→screen transform (the shared view camera, zoom included), in CSS pixels (no DPR — r3f/Three already handles DPR internally). */
 export function computeScreenTransform(width: number, height: number): ScreenTransform {
-  const { scale, offsetX, offsetY } = getViewTransform(width, height);
-  return { scale, offsetX, offsetY, width, height };
+  const { scale, offsetX, offsetY, rotated } = getViewTransform(width, height);
+  return { scale, offsetX, offsetY, width, height, rotated };
 }
 
 /**
@@ -39,10 +41,12 @@ export function computeScreenTransform(width: number, height: number): ScreenTra
  */
 export function groundGroupPlacement(width: number, height: number): { scale: number; x: number; z: number } {
   const t = getViewTransform(width, height);
+  // where the world's centre lands on screen, relative to the screen centre (turned or not)
+  const c = worldToScreen(t, WORLD_SIZE.width / 2, WORLD_SIZE.height / 2);
   return {
     scale: t.scale,
-    x: width / 2 - t.offsetX - (WORLD_SIZE.width / 2) * t.scale,
-    z: -(t.offsetY - height / 2 + (WORLD_SIZE.height / 2) * t.scale) / TILT_COS,
+    x: -(c.x - width / 2),
+    z: -(c.y - height / 2) / TILT_COS,
   };
 }
 
@@ -53,14 +57,16 @@ export function groundGroupPlacement(width: number, height: number): { scale: nu
  * to a canvas-center-relative pixel offset, then apply the camera tilt.
  */
 export function worldToThreeGround(p: Vector2, t: ScreenTransform): [number, number, number] {
-  const px = t.offsetX + p.x * t.scale - t.width / 2;
-  const py = t.offsetY + p.y * t.scale - t.height / 2;
+  const sp = worldToScreen(t, p.x, p.y);
+  const px = sp.x - t.width / 2;
+  const py = sp.y - t.height / 2;
   return [-px, 0, -py / TILT_COS];
 }
 
 /** A world-space unit direction (e.g. EnemyInstance.direction) -> yaw (radians) around Three's Y axis. Scale cancels out of atan2, so only the sign/cos(tilt) asymmetry between the X and Y axes matters. */
 export function worldDirectionToThreeYaw(dir: Vector2): number {
-  return Math.atan2(-dir.x, -dir.y / TILT_COS);
+  const d = screenDir(dir);
+  return Math.atan2(-d.x, -d.y / TILT_COS);
 }
 
 export function cameraPosition(distance: number): [number, number, number] {
@@ -84,5 +90,22 @@ export function cameraPosition(distance: number): [number, number, number] {
  * position write since the terrain never moves in world space.
  */
 export function worldToLocalGround(p: Vector2): [number, number, number] {
-  return worldToThreeGround(p, { scale: 1, offsetX: 0, offsetY: 0, width: WORLD_SIZE.width, height: WORLD_SIZE.height });
+  // unit space: scale 1, the world's centre at the screen centre — turned the same way as the live map
+  const dx = p.x - WORLD_SIZE.width / 2;
+  const dy = p.y - WORLD_SIZE.height / 2;
+  const px = isRotatedView() ? -dy : dx;
+  const py = isRotatedView() ? dx : dy;
+  return [-px, 0, -py / TILT_COS];
+}
+
+/** The inverse of worldToLocalGround (ground x/z in unit space → world point). */
+export function localGroundToWorld(x: number, z: number): Vector2 {
+  const px = -x;
+  const py = -z * TILT_COS;
+  return isRotatedView() ? { x: WORLD_SIZE.width / 2 + py, y: WORLD_SIZE.height / 2 - px } : { x: WORLD_SIZE.width / 2 + px, y: WORLD_SIZE.height / 2 + py };
+}
+
+/** A world direction as it shows on screen (turned with the map). */
+function screenDir(dir: Vector2): Vector2 {
+  return isRotatedView() ? { x: -dir.y, y: dir.x } : dir;
 }

@@ -732,6 +732,23 @@ div.hh-brand { cursor: default; }
     background: rgba(18,12,7,0.82); border: 1px solid rgba(255,214,140,0.22); }
   .hh-btn { height: 28px; }
 }
+/* CELULAR EM PÉ — a compact top so the (turned) map gets the screen: the buttons become icons scrolling sideways */
+@media (orientation: portrait) and (max-width: 600px) {
+  .hh-main { padding: 6px 10px 4px; gap: 6px 10px; }
+  .hh-brand img { height: 15px !important; }
+  .hh-wave-place, .hh-ticks { display: none; }
+  .hh-wave-phase { font-size: 14px; }
+  .hh-castle .hh-lbl { display: none; }
+  .hh-castle-bar { margin-top: 3px; height: 6px; }
+  .hh-wallet .hh-val { font-size: 14px; }
+  .hh-sub { padding: 3px 8px 5px; gap: 6px; }
+  .hh-status { font-size: 11px; }
+  .hh-threat, .hh-status .hh-sep { display: none; }
+  .hh-controls { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px; -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+  .hh-controls::-webkit-scrollbar { display: none; }
+  .hh-btn-txt { display: none; }
+  .hh-btn { height: 34px; padding-left: 5px !important; padding-right: 5px !important; flex: 0 0 auto; }
+}
 @media (prefers-reduced-motion: reduce) {
   .hh-castle-fill, .hh-tick, .hh-speed-btn, .hh-btn { transition: none; }
   .hh-btn, .hh-btn:hover, .hh-emb, .hh-btn:hover .hh-emb { transform: none !important; }

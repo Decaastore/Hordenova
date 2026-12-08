@@ -1,4 +1,5 @@
 import type { LootDrop } from "@/config/loot";
+import { upright } from "./mapOrientation";
 import { getItemDefinition } from "@/config/itemDefinitions";
 import { RARITY_DEFINITIONS, type Rarity } from "@/config/rarity";
 import { LOOT_LABELS } from "./lootLabels";
@@ -142,6 +143,7 @@ export class LootFx {
 
     // the name over it, Diablo style: rarity-coloured text on a dark plate
     if (flying < 0.2) {
+      upright(ctx, drop.x, drop.y);
       const label = lootLabel(drop);
       ctx.globalAlpha = Math.min(1, age / 200) * (1 - flying * 5);
       ctx.font = `700 ${11 + Math.min(rank, 3)}px Georgia, 'Times New Roman', serif`;

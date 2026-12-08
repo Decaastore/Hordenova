@@ -2,7 +2,7 @@ import { canvasDpr, createFrameGovernor, frameDue, minFrameMs, noteUserInteracti
 import { PROPS_3D } from "@/hybrid3d/mapProps3d";
 import { drawSkinImpacts } from "@/rendering/skinShotFx";
 import { footprints } from "./footprints";
-import { getViewTransform, getZoom, panBy, zoomAt } from "./viewCamera";
+import { getViewTransform, getZoom, panBy, screenToWorld, viewMatrix, zoomAt } from "./viewCamera";
 import { deathImpact } from "./deathImpact";
 import { activeKillFx, drawKillFx } from "./duelLooks";
 import { LootFx } from "./lootFx";
@@ -29,6 +29,7 @@ import { getBiome } from "./biomes";
 import { drawGarrison2D } from "./garrison2d";
 import { getActiveMapLayout } from "@/data/mapLayouts";
 import { collectSiegeWarnings } from "@/engine/BossManager";
+import { setMapTurned, upright } from "./mapOrientation";
 import { getMapBrightness } from "./mapBrightness";
 import { blessedShotType, type WaveElement } from "@/config/waveElements";
 import { isPurchasedSkinLook } from "@/config/towerSkins";
@@ -77,6 +78,8 @@ interface Transform {
   scale: number;
   offsetX: number;
   offsetY: number;
+  /** CELULAR EM PÉ — the map is turned (rendering/viewCamera.ts). */
+  rotated?: boolean;
 }
 
 interface CanvasRendererProps {
@@ -324,7 +327,7 @@ export function CanvasRenderer({
     const applyView = () => {
       const dpr = canvasDpr();
       const v = getViewTransform(cssSizeRef.current.w, cssSizeRef.current.h);
-      transformRef.current = { scale: v.scale * dpr, offsetX: v.offsetX * dpr, offsetY: v.offsetY * dpr };
+      transformRef.current = { scale: v.scale * dpr, offsetX: v.offsetX * dpr, offsetY: v.offsetY * dpr, rotated: v.rotated };
     };
 
     resize();
@@ -482,20 +485,25 @@ export function CanvasRenderer({
       specialVfx.update(frameDt);
 
       applyView();
-      const { scale, offsetX, offsetY } = transformRef.current;
+      const view = transformRef.current;
+      const { scale, offsetX, offsetY } = view;
       const shake = vfx.getShakeOffset();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.setTransform(scale, 0, 0, scale, offsetX + shake.x * scale, offsetY + shake.y * scale);
+      const [ma, mb, mc, md, me, mf] = viewMatrix(view);
+      setMapTurned(!!view.rotated);
+      ctx.setTransform(ma, mb, mc, md, me + shake.x * scale, mf + shake.y * scale);
 
       // Visible world-space rectangle (letterbox margins included) — lets the
       // background and vignette fill the whole screen instead of leaving
       // empty bars beside the map on non-5:3 screens.
+      const c0 = screenToWorld(view, 0, 0);
+      const c1 = screenToWorld(view, canvas.width, canvas.height);
       const visibleBounds = {
-        x0: -offsetX / scale,
-        y0: -offsetY / scale,
-        x1: (canvas.width - offsetX) / scale,
-        y1: (canvas.height - offsetY) / scale,
+        x0: Math.min(c0.x, c1.x),
+        y0: Math.min(c0.y, c1.y),
+        x1: Math.max(c0.x, c1.x),
+        y1: Math.max(c0.y, c1.y),
       };
       const worldLayerOn = worldLayerActiveRef.current;
       // Baked ground (terrain + road + static scenery pre-rendered with real
@@ -524,7 +532,7 @@ export function CanvasRenderer({
           if (gc) {
             gc.setTransform(1, 0, 0, 1, 0, 0);
             gc.clearRect(0, 0, groundCache.width, groundCache.height);
-            gc.setTransform(scale, 0, 0, scale, offsetX, offsetY);
+            gc.setTransform(ma, mb, mc, md, me, mf);
             drawBakedGround(gc, groundBake, biome, visibleBounds, timestamp);
             drawDecorations(gc, biome, timestamp, with3dProps(groundBake.skipKinds));
             drawGrimGrade(gc, biome, visibleBounds);
@@ -595,8 +603,12 @@ export function CanvasRenderer({
         // range circle below is drawn unconditionally regardless, so
         // selection feedback is never lost for it.
         // a 3D layer drawing this tower's body still leaves its ring, level badge and mana bar to the 2D map
+        // (celular em pé: the tower's sprite, level badge and mana bar stay upright on a turned map)
+        ctx.save();
+        upright(ctx, tower.position.x, tower.position.y);
         drawTower(ctx, tower, tower.id === snapshot.selectedTowerId, timestamp, attackFlashMs, false, !!hidden3DTowerIds?.current?.has(tower.id));
         if (!hidden3DTowerIds?.current?.has(tower.id)) drawTowerStun(ctx, tower, timestamp);
+        ctx.restore();
         if (tower.id === snapshot.selectedTowerId) {
           drawRangeCircle(ctx, tower.position, getTowerStats(tower).range);
         }
@@ -820,7 +832,13 @@ export function CanvasRenderer({
       // their OWN pass, after every projectile/particle/damage-number, so
       // they're never momentarily hidden underneath one (see
       // EntityRenderer.drawEnemyHpBar's own doc comment).
-      for (const enemy of snapshot.enemies) if (emergenceProgress(enemy.distanceTraveled) >= 1 && !insideCastle(enemy)) drawEnemyHpBar(ctx, enemy);
+      for (const enemy of snapshot.enemies) {
+        if (emergenceProgress(enemy.distanceTraveled) < 1 || insideCastle(enemy)) continue;
+        ctx.save();
+        upright(ctx, enemy.position.x, enemy.position.y);
+        drawEnemyHpBar(ctx, enemy);
+        ctx.restore();
+      }
 
       if (!drawRealisticAtmosphere(ctx, biome, timestamp, visibleBounds)) {
         drawFog(ctx, biome, timestamp);
@@ -847,8 +865,7 @@ export function CanvasRenderer({
     const rect = canvas.getBoundingClientRect();
     // the canvas's own pixel density (it can be lower than the screen's on phones)
     const dpr = rect.width > 0 ? canvas.width / rect.width : 1;
-    const { scale, offsetX, offsetY } = transformRef.current;
-    return { x: ((event.clientX - rect.left) * dpr - offsetX) / scale, y: ((event.clientY - rect.top) * dpr - offsetY) / scale };
+    return screenToWorld(transformRef.current, (event.clientX - rect.left) * dpr, (event.clientY - rect.top) * dpr);
   };
 
   const handleClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
@@ -1255,6 +1272,7 @@ function drawPlacementPreview(
   if (target.trait === "RUNE_ALTAR" && labels) lines.push(labels.altar);
   if (lines.length === 0) return;
   ctx.save();
+  upright(ctx, target.position.x, target.position.y);
   ctx.font = "600 11px system-ui, sans-serif";
   const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16;
   const h = 8 + lines.length * 14;

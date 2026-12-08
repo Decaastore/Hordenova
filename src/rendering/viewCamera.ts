@@ -19,11 +19,54 @@ export interface ViewTransform {
   scale: number;
   offsetX: number;
   offsetY: number;
+  /**
+   * CELULAR EM PÉ — the map is turned a quarter clockwise on a tall screen: the
+   * portal (left of the world) sits at the top and the castle at the bottom.
+   * screen = (offsetX − scale·y, offsetY + scale·x) instead of
+   * (offsetX + scale·x, offsetY + scale·y). Always use worldToScreen /
+   * screenToWorld / viewMatrix rather than the raw fields.
+   */
+  rotated?: boolean;
 }
 
-function clampCenter(width: number, height: number, s: number) {
-  const halfW = width / 2 / s;
-  const halfH = height / 2 / s;
+/** A viewport this much taller than wide shows the map turned (portal on top, castle at the bottom). */
+export const ROTATE_ASPECT = 1.15;
+/** Owner's call (Dec 2026): the turned map was tried and rejected — kept switchable, off. */
+export const MAP_TURNS_ON_TALL_SCREENS = false;
+export function isRotatedViewport(width: number, height: number): boolean {
+  return MAP_TURNS_ON_TALL_SCREENS && height > width * ROTATE_ASPECT;
+}
+
+let lastRotated = false;
+/** Whether the map was last laid out turned — for layers that build geometry once (they rebuild when it flips). */
+export function isRotatedView(): boolean {
+  return lastRotated;
+}
+
+/** World point → screen pixel (CSS px, or canvas px if the transform was scaled by the DPR). */
+export function worldToScreen(t: ViewTransform, x: number, y: number): { x: number; y: number } {
+  return t.rotated ? { x: t.offsetX - t.scale * y, y: t.offsetY + t.scale * x } : { x: t.offsetX + t.scale * x, y: t.offsetY + t.scale * y };
+}
+export function screenToWorld(t: ViewTransform, sx: number, sy: number): { x: number; y: number } {
+  return t.rotated ? { x: (sy - t.offsetY) / t.scale, y: (t.offsetX - sx) / t.scale } : { x: (sx - t.offsetX) / t.scale, y: (sy - t.offsetY) / t.scale };
+}
+/** The canvas setTransform arguments (a, b, c, d, e, f) for this view. */
+export function viewMatrix(t: ViewTransform): [number, number, number, number, number, number] {
+  return t.rotated ? [0, t.scale, -t.scale, 0, t.offsetX, t.offsetY] : [t.scale, 0, 0, t.scale, t.offsetX, t.offsetY];
+}
+/** A screen-space direction turned into the world (for drags): what world delta moves content by (dx, dy) pixels. */
+function screenDeltaToWorld(rotated: boolean, dx: number, dy: number, s: number): { x: number; y: number } {
+  return rotated ? { x: dy / s, y: -dx / s } : { x: dx / s, y: dy / s };
+}
+
+function baseScale(width: number, height: number, rotated: boolean): number {
+  return rotated ? Math.min(width / WORLD_SIZE.height, height / WORLD_SIZE.width) : Math.min(width / WORLD_SIZE.width, height / WORLD_SIZE.height);
+}
+
+function clampCenter(width: number, height: number, s: number, rotated = false) {
+  // half of what the screen shows, measured along the world's own x and y
+  const halfW = (rotated ? height : width) / 2 / s;
+  const halfH = (rotated ? width : height) / 2 / s;
   const W = WORLD_SIZE.width;
   const H = WORLD_SIZE.height;
   state.cx = halfW >= W / 2 ? W / 2 : Math.min(W - halfW, Math.max(halfW, state.cx));
@@ -32,9 +75,14 @@ function clampCenter(width: number, height: number, s: number) {
 
 /** World → CSS-pixel transform for a viewport of this size. */
 export function getViewTransform(width: number, height: number): ViewTransform {
-  const base = Math.min(width / WORLD_SIZE.width, height / WORLD_SIZE.height);
-  const s = base * state.zoom;
-  clampCenter(width, height, s);
+  const rotated = isRotatedViewport(width, height);
+  if (rotated !== lastRotated) {
+    lastRotated = rotated;
+    queueMicrotask(changed);
+  }
+  const s = baseScale(width, height, rotated) * state.zoom;
+  clampCenter(width, height, s, rotated);
+  if (rotated) return { scale: s, offsetX: width / 2 + state.cy * s, offsetY: height / 2 - state.cx * s, rotated: true };
   return { scale: s, offsetX: width / 2 - state.cx * s, offsetY: height / 2 - state.cy * s };
 }
 
@@ -49,16 +97,16 @@ function changed() {
 /** Zoom by `factor`, keeping the world point under (screenX, screenY) where it is. */
 export function zoomAt(screenX: number, screenY: number, factor: number, width: number, height: number) {
   const before = getViewTransform(width, height);
-  const wx = (screenX - before.offsetX) / before.scale;
-  const wy = (screenY - before.offsetY) / before.scale;
+  const w = screenToWorld(before, screenX, screenY);
   const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.zoom * factor));
   if (z === state.zoom) return;
   state.zoom = z;
-  const base = Math.min(width / WORLD_SIZE.width, height / WORLD_SIZE.height);
-  const s = base * z;
-  state.cx = wx - (screenX - width / 2) / s;
-  state.cy = wy - (screenY - height / 2) / s;
-  clampCenter(width, height, s);
+  const rotated = !!before.rotated;
+  const s = baseScale(width, height, rotated) * z;
+  const d = screenDeltaToWorld(rotated, screenX - width / 2, screenY - height / 2, s);
+  state.cx = w.x - d.x;
+  state.cy = w.y - d.y;
+  clampCenter(width, height, s, rotated);
   changed();
 }
 
@@ -66,9 +114,10 @@ export function zoomAt(screenX: number, screenY: number, factor: number, width: 
 export function panBy(dx: number, dy: number, width: number, height: number) {
   if (state.zoom <= 1) return;
   const t = getViewTransform(width, height);
-  state.cx -= dx / t.scale;
-  state.cy -= dy / t.scale;
-  clampCenter(width, height, t.scale);
+  const d = screenDeltaToWorld(!!t.rotated, dx, dy, t.scale);
+  state.cx -= d.x;
+  state.cy -= d.y;
+  clampCenter(width, height, t.scale, !!t.rotated);
   changed();
 }
 

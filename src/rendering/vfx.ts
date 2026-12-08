@@ -1,4 +1,5 @@
 import { RENDER_PROFILE } from "./performanceProfile";
+import { upright } from "./mapOrientation";
 import type { Vector2 } from "@/utils/geometry";
 import { drawMagicCore } from "./lighting";
 import type { CastleHpTier } from "@/config/castleConfig";
@@ -760,7 +761,9 @@ export class VfxManager {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
-      ctx.translate(t.x, t.y - eased * rise);
+      ctx.translate(t.x, t.y);
+      upright(ctx, 0, 0);
+      ctx.translate(0, -eased * rise);
       ctx.scale(pop, pop);
       // VISUAL POLISH — thick dark outline (3 -> 4.5px) so numbers stay
       // legible over glowing effects and bright terrain; crits get a warm

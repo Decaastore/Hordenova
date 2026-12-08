@@ -1008,17 +1008,45 @@ const GS_LANDSCAPE_CSS = `
   /* the notices over the map shrink so they don't cover the road on a short screen */
   .gs-map .gs-ov, .gs-map [data-testid=target-mode], .gs-map [data-testid=map-zoom] { zoom: 0.8; }
 }
-/* TELA CHEIA DO JOGO — the map takes the whole screen: the controls float over its top edge and the towers shrink to a slim column */
+/* TELA CHEIA DO JOGO (celular deitado) — the arena is whole and as big as the height allows, with nothing over it:
+   the game info and buttons stand in a slim rail on the left, the towers in a slim column on the right */
 @media (orientation: landscape) and (max-height: 520px) {
-  .gs-root.gs-immersive { grid-template-columns: minmax(0, 1fr) 84px; grid-template-rows: minmax(0, 1fr); background: #0b0805; }
-  .gs-root.gs-immersive > * { grid-column: 1; grid-row: 1; }
-  .gs-root.gs-immersive > .gs-map { grid-column: 1; grid-row: 1; }
-  .gs-root.gs-immersive > .hh { align-self: start; z-index: 4; padding-bottom: 10px; border-bottom: 0 !important; box-shadow: none !important;
-    background: linear-gradient(180deg, rgba(14,9,5,0.9) 0%, rgba(14,9,5,0.7) 60%, rgba(14,9,5,0) 100%) !important; }
-  .gs-root.gs-immersive > .hh .hh-brand { transform: scale(0.78); transform-origin: left center; margin-right: -22px; }
-  .gs-root.gs-immersive > .hh .hh-status { right: calc(84px + 8px + env(safe-area-inset-right)); top: calc(100% - 4px); }
-  .gs-root.gs-immersive .gs-map .gs-ov-top { translate: 0 40px; }
-  .gs-root.gs-immersive > .tp-bar { grid-column: 2; grid-row: 1; padding: 6px 5px calc(6px + env(safe-area-inset-bottom)) 5px !important; gap: 5px !important; }
+  .gs-root.gs-immersive { grid-template-columns: 96px minmax(0, 1fr) 84px; grid-template-rows: minmax(0, 1fr); background: #0b0805;
+    padding-left: 0; }
+  .gs-root.gs-immersive > * { grid-column: 2; grid-row: 1; }
+  .gs-root.gs-immersive > .gs-map { grid-column: 2; grid-row: 1; }
+  .gs-root.gs-immersive > .hh { grid-column: 1; grid-row: 1; align-self: stretch; z-index: 4; display: flex; flex-direction: column; align-items: stretch;
+    gap: 6px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left)); overflow-y: auto; overflow-x: hidden;
+    scrollbar-width: none; border-bottom: 0 !important; box-shadow: none !important; border-right: 1px solid rgba(255,214,140,0.22);
+    background: linear-gradient(270deg, rgba(20,13,8,0.98), rgba(28,18,10,0.97)) !important; }
+  .gs-root.gs-immersive > .hh::-webkit-scrollbar { display: none; }
+  .gs-root.gs-immersive > .hh .hh-main { flex-direction: column; align-items: stretch; gap: 6px; padding: 0; border: 0; }
+  .gs-root.gs-immersive > .hh .hh-brand { transform: none; margin: 0 0 2px; justify-content: flex-start; }
+  .gs-root.gs-immersive > .hh .hh-brand img { height: 11px !important; }
+  .gs-root.gs-immersive > .hh .hh-wave { flex: none; }
+  .gs-root.gs-immersive > .hh .hh-wave-top { flex-direction: column; align-items: flex-start; gap: 0; }
+  .gs-root.gs-immersive > .hh .hh-wave-phase { font-size: 13px; }
+  .gs-root.gs-immersive > .hh .hh-wave-onda { font-size: 11px; }
+  .gs-root.gs-immersive > .hh .hh-castle { flex: none; }
+  .gs-root.gs-immersive > .hh .hh-castle-num { font-size: 12px; }
+  .gs-root.gs-immersive > .hh .hh-wallet { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .gs-root.gs-immersive > .hh .hh-wallet .hh-val { font-size: 12px; }
+  .gs-root.gs-immersive > .hh .hh-sub { flex-direction: column; align-items: stretch; gap: 6px; padding: 0; border: 0; }
+  .gs-root.gs-immersive > .hh .hh-status { position: static; max-width: none; white-space: normal; font-size: 10px; line-height: 1.25; padding: 4px 6px;
+    border-radius: 8px; background: rgba(18,12,7,0.82); border: 1px solid rgba(255,214,140,0.18); pointer-events: auto; }
+  .gs-root.gs-immersive > .hh .hh-controls { flex-wrap: wrap; gap: 4px; overflow: visible; -webkit-mask-image: none; mask-image: none; padding: 0; }
+  .gs-root.gs-immersive > .hh .hh-speed { width: 100%; }
+  .gs-root.gs-immersive > .hh .hh-speed-btn { flex: 1 1 0; min-width: 0; padding: 0 !important; font-size: 11px; }
+  .gs-root.gs-immersive > .hh .hh-btn-txt { display: none; }
+  .gs-root.gs-immersive > .hh .hh-btn { width: 39px; height: 34px; padding: 0 !important; justify-content: center; flex: 0 0 auto; }
+  .gs-root.gs-immersive > .hh .hh-brand img { height: 9px !important; max-width: 100%; }
+  .gs-root.gs-immersive > .hh .hh-status-text { white-space: normal; font-size: 9.5px; }
+  .gs-root.gs-immersive > .hh .hh-status .hh-dot { width: 6px; height: 6px; flex: none; }
+  /* the few controls left on the map shrink to icons in its corners */
+  .gs-root.gs-immersive .gs-map [data-testid=map-zoom] { zoom: 0.72; }
+  .gs-root.gs-immersive .gs-map .imm-label { display: none; }
+  .gs-root.gs-immersive .gs-map .gs-ov, .gs-root.gs-immersive .gs-map [data-testid=target-mode] { zoom: 0.72; }
+  .gs-root.gs-immersive > .tp-bar { grid-column: 3; grid-row: 1; padding: 6px 5px calc(6px + env(safe-area-inset-bottom)) 5px !important; gap: 5px !important; }
   .gs-root.gs-immersive > .tp-bar > .tp-card { flex-direction: row !important; align-items: center !important; gap: 6px !important;
     padding: 4px 6px !important; min-height: 0 !important; height: auto !important; flex: 1 1 0 !important; max-height: 46px; }
   .gs-root.gs-immersive > .tp-bar > .tp-card .tp-name, .gs-root.gs-immersive > .tp-bar > .tp-card .tp-role { display: none !important; }
@@ -1035,6 +1063,16 @@ const GS_LANDSCAPE_CSS = `
 }
 @media (orientation: landscape) and (max-height: 400px) {
   .gs-map .gs-ov, .gs-map [data-testid=target-mode], .gs-map [data-testid=map-zoom] { zoom: 0.7; }
+}
+/* CELULAR EM PÉ — the map is turned to fill the screen (portal on top, castle at the bottom): the notices over it shrink,
+   the zoom buttons become a small row in the top corner (the castle end stays clear) and the tower cards slim down */
+@media (orientation: portrait) and (max-width: 600px) {
+  .gs-map .gs-ov, .gs-map [data-testid=target-mode] { zoom: 0.74; }
+  .gs-map [data-testid=map-zoom] { zoom: 0.78; flex-direction: row !important; top: 8px; bottom: auto !important; left: 8px !important; }
+  .gs-root > .tp-bar { gap: 6px !important; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important; }
+  .gs-root > .tp-bar > .tp-card { padding: 6px 7px !important; min-width: 0; }
+  .gs-root > .tp-bar > .tp-card .tp-role { display: none !important; }
+  .gs-root > .tp-bar > .tp-card .tp-name { font-size: 12.5px !important; }
 }
 `;
 

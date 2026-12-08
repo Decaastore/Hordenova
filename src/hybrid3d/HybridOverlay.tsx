@@ -4,7 +4,7 @@ import { useQualityStep } from "@/rendering/useQualityStep";
 import { buildLavaPool, buildTorch, PROPS_3D, type LiveProp } from "./mapProps3d";
 import { getMapDecorations } from "@/rendering/mapDecorations";
 import { getTowerSkinDefinition } from "@/config/towerSkins";
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as THREE from "three";
@@ -20,7 +20,8 @@ import { getBiome } from "@/rendering/biomes";
 import { getFortressAnchor, getPortalAnchor, platformStyleFor } from "@/rendering/MapRenderer";
 import { buildFoundation, type FoundationStyle } from "./foundations";
 import type { Battlefield3DUiState } from "@/battlefield3d/Battlefield3D";
-import { cameraPosition, groundGroupPlacement, worldDirectionToThreeYaw, worldToLocalGround } from "@/rendering3d/enemyProjection";
+import { cameraPosition, groundGroupPlacement, localGroundToWorld, worldDirectionToThreeYaw, worldToLocalGround } from "@/rendering3d/enemyProjection";
+import { isRotatedView, onViewChange } from "@/rendering/viewCamera";
 import { buildCastleModel, type CastleModel } from "@/battlefield3d/models/castleModel";
 import { Garrison } from "./garrison3d";
 import { City3D } from "./city3d";
@@ -33,7 +34,6 @@ import { castleDressingFor } from "@/rendering/castleSprites";
 import { getActiveCastleSkin } from "@/rendering/castleSkinFx";
 import { footprints, type PrintKind } from "@/rendering/footprints";
 import { TILT_COS } from "@/rendering3d/enemyProjection";
-import { WORLD_SIZE } from "@/config/gameBalance";
 import { Creature, CREATURE_URLS, creatureFor, heightFactor, prepareCreatures, rankScale } from "@/battlefield3d/creatures";
 import { getPointAtDistance, type Vector2 } from "@/utils/geometry";
 import { tuneRenderer } from "@/rendering3d/rendererDefaults";
@@ -834,11 +834,12 @@ function buildIce(h: number): ArmorPiece[] {
 }
 
 function stampLocal(x: number, z: number, yaw: number, length: number, left: boolean, kind: PrintKind = "foot") {
-  const wx = WORLD_SIZE.width / 2 - x;
-  const wy = WORLD_SIZE.height / 2 - z * TILT_COS;
-  const dx = -Math.sin(yaw);
-  const dy = -Math.cos(yaw) * TILT_COS;
-  footprints.stamp(wx, wy, Math.atan2(dy, dx), length, left, kind);
+  const w = localGroundToWorld(x, z);
+  // the heading on screen, turned back into the world when the map is turned (celular em pé)
+  const sx = -Math.sin(yaw);
+  const sy = -Math.cos(yaw) * TILT_COS;
+  const [dx, dy] = isRotatedView() ? [sy, -sx] : [sx, sy];
+  footprints.stamp(w.x, w.y, Math.atan2(dy, dx), length, left, kind);
 }
 
 /** Footprint length (world units) of each ordinary 2D enemy, roughly its foot size. */
@@ -2303,9 +2304,12 @@ function GatePath({ castle, from, biomeId }: { castle: React.MutableRefObject<Ca
 
 export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engine: GameEngine; hiddenIds: RefObject<Set<string>>; hiddenTowerIds?: RefObject<Set<string>>; ui?: React.MutableRefObject<Battlefield3DUiState> }) {
   const quality = useQualityStep();
+  // CELULAR EM PÉ — the 3D layer builds its ground-space geometry for one orientation: rebuild it when the map turns
+  const rotated = useSyncExternalStore(onViewChange, isRotatedView, () => false);
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }} data-testid="hybrid-3d">
       <Canvas
+        key={rotated ? "turned" : "level"}
         orthographic
         shadows={RENDER_PROFILE.shadows ? (RENDER_PROFILE.softShadows ? "soft" : true) : false}
         dpr={quality.glDpr}

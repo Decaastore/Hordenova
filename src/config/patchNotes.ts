@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v197",
+    dateIso: "2026-12-08",
+    category: "INTERFACE",
+    title: {
+      en: "Full Screen With the Phone Lying Down: the Whole Arena",
+      ptBR: "Tela cheia com o celular deitado: a arena inteira",
+    },
+    description: {
+      en: "In full screen with the phone lying down, the arena now shows whole and as big as the screen height allows, with nothing over its top edge.",
+      ptBR: "Em tela cheia com o celular deitado, a arena agora aparece inteira e do maior tamanho que a altura da tela permite, sem nada por cima da parte de cima.",
+    },
+    highlights: [
+      {
+        en: "The game info (phase, castle life, gold, status and speed) and the buttons moved to a slim rail on the left; the towers and Specials stay in the column on the right.",
+        ptBR: "As informações (fase, vida do castelo, ouro, situação e velocidade) e os botões foram para uma coluna fina à esquerda; as torres e os Especiais continuam na coluna da direita.",
+      },
+      {
+        en: "The few controls left over the map became small icons in its corners.",
+        ptBR: "Os poucos controles que ficam sobre o mapa viraram ícones pequenos nos cantos.",
+      },
+      {
+        en: "With the phone upright, the top bar is shorter and its buttons are icons, so the map gets more room.",
+        ptBR: "Com o celular em pé, a barra de cima ficou mais baixa e os botões viraram ícones, dando mais espaço ao mapa.",
+      },
+    ],
+  },
+  {
     id: "v196",
     dateIso: "2026-12-08",
     category: "INTERFACE",
