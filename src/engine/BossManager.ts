@@ -9,6 +9,18 @@ import { getActiveMapLayout } from "@/data/mapLayouts";
 import { createEnemyInstance, REGEN_SUPPRESSION_MS, type EnemyInstance } from "@/entities/Enemy";
 import { tryDisableNearestTower } from "./CombatSystem";
 import type { TowerInstance } from "@/entities/Tower";
+import {
+  MINI_SIEGE_DAMAGE_FRACTION,
+  MINI_SIEGE_INTERVAL_MS,
+  MINI_SIEGE_TELEGRAPH_MS,
+  siegeStyleForBoss,
+  THROWER_DAMAGE_FRACTION,
+  THROWER_INTERVAL_MS,
+  THROWER_RADIUS,
+  THROWER_TELEGRAPH_MS,
+  type SiegeStyle,
+} from "@/config/towerAssault";
+import type { Vector2 } from "@/utils/geometry";
 import { BARRIER, MINI_HARDEN, ROAR, ROAR_ENRAGED_STUN_MULT, ROAR_IMMUNITY_MS } from "@/config/bossFury";
 import {
   SIEGE_INTERVAL_MS,
@@ -78,10 +90,11 @@ export function createBossInstance(def: BossDefinition, waveNumber: number, nowM
       shieldUntilMs: null,
       nextAbilityAtMs: nowMs + def.abilityIntervalMs,
       enraged: false,
-      // Master Implementation Pass spec section 13 — main-boss-only scope
-      // (see config/bossSiege.ts's doc comment for why mini-bosses don't
-      // get this in this first pass).
-      nextSiegeAtMs: def.isMainBoss ? nowMs + SIEGE_INTERVAL_MS : null,
+      // Master Implementation Pass spec section 13, widened by ATAQUES
+      // CONTRA AS TORRES: mini-bosses siege too, less often and lighter
+      // (config/towerAssault.ts), each boss with its own style.
+      nextSiegeAtMs: nowMs + (def.isMainBoss ? SIEGE_INTERVAL_MS : MINI_SIEGE_INTERVAL_MS),
+      siegeStyle: siegeStyleForBoss(def.id),
       siegeTelegraphRemainingMs: 0,
       siegeTargetTowerId: null,
       nextRoarAtMs: nowMs + ROAR[def.isMainBoss ? "main" : "mini"].firstMs,
@@ -168,6 +181,14 @@ export function tickBossFury(boss: EnemyInstance, nowMs: number, dtMs: number, w
 export interface SiegeHitEvent {
   targetTowerId: string;
   rawDamage: number;
+  /** ATAQUES CONTRA AS TORRES — how the hit lands (config/towerAssault.ts) and where it came from. */
+  style: SiegeStyle;
+  from: Vector2;
+}
+
+/** The telegraph length for a boss's siege — main bosses use config/bossSiege.ts, mini-bosses config/towerAssault.ts. */
+export function siegeTelegraphTotalMs(isMainBoss: boolean): number {
+  return isMainBoss ? SIEGE_TELEGRAPH_MS : MINI_SIEGE_TELEGRAPH_MS;
 }
 
 /**
@@ -200,12 +221,13 @@ export function tickBossSiege(
     if (!targetTowerId) return null;
     const target = towers.find((t) => t.id === targetTowerId);
     if (!target) return null; // the tower could have been sold/removed mid-telegraph in a future build — never crash on a stale id
-    return { targetTowerId, rawDamage: target.maxHp * SIEGE_DAMAGE_FRACTION_OF_MAX_HP };
+    const fraction = state.isMainBoss ? SIEGE_DAMAGE_FRACTION_OF_MAX_HP : MINI_SIEGE_DAMAGE_FRACTION;
+    return { targetTowerId, rawDamage: target.maxHp * fraction, style: state.siegeStyle ?? "CRUSH", from: { ...boss.position } };
   }
 
   // Phase 1: due for a new siege — find the nearest tower in range and start telegraphing.
   if (nowMs < state.nextSiegeAtMs) return null;
-  state.nextSiegeAtMs = nowMs + SIEGE_INTERVAL_MS;
+  state.nextSiegeAtMs = nowMs + (state.isMainBoss ? SIEGE_INTERVAL_MS : MINI_SIEGE_INTERVAL_MS);
 
   let nearest: TowerInstance | null = null;
   let nearestDistance = Infinity;
@@ -226,9 +248,71 @@ export function tickBossSiege(
   if (worst) nearest = worst;
   if (nearest) {
     state.siegeTargetTowerId = nearest.id;
-    state.siegeTelegraphRemainingMs = SIEGE_TELEGRAPH_MS;
+    state.siegeTelegraphRemainingMs = siegeTelegraphTotalMs(state.isMainBoss);
   }
   return null;
+}
+
+/**
+ * ATAQUES CONTRA AS TORRES — the Elite Thrower's boulder: same two-phase
+ * shape as tickBossSiege (pick the nearest tower in reach and telegraph,
+ * then land the hit), on its own shorter cadence. A thrower with no tower
+ * in reach just keeps walking and tries again a moment later.
+ */
+export function tickEliteThrower(enemy: EnemyInstance, nowMs: number, dtMs: number, towers: readonly TowerInstance[]): SiegeHitEvent | null {
+  const state = enemy.thrower;
+  if (!state) return null;
+  if (state.telegraphRemainingMs > 0) {
+    state.telegraphRemainingMs = Math.max(0, state.telegraphRemainingMs - dtMs);
+    if (state.telegraphRemainingMs > 0) return null;
+    const targetTowerId = state.targetTowerId;
+    state.targetTowerId = null;
+    const target = targetTowerId ? towers.find((t) => t.id === targetTowerId) : undefined;
+    if (!target || !targetTowerId) return null;
+    return { targetTowerId, rawDamage: target.maxHp * THROWER_DAMAGE_FRACTION, style: "CRUSH", from: { ...enemy.position } };
+  }
+  if (nowMs < state.nextThrowAtMs) return null;
+  let nearest: TowerInstance | null = null;
+  let nearestDistance = Infinity;
+  for (const tower of towers) {
+    const d = distance(enemy.position, tower.position);
+    if (d > THROWER_RADIUS || d >= nearestDistance) continue;
+    nearest = tower;
+    nearestDistance = d;
+  }
+  if (!nearest) {
+    state.nextThrowAtMs = nowMs + 600;
+    return null;
+  }
+  state.nextThrowAtMs = nowMs + THROWER_INTERVAL_MS;
+  state.targetTowerId = nearest.id;
+  state.telegraphRemainingMs = THROWER_TELEGRAPH_MS;
+  return null;
+}
+
+/** A tower about to be hit — what the renderers draw the warning from. `progress` runs 0 → 1 as the hit gets closer. */
+export interface SiegeWarning {
+  towerId: string;
+  from: Vector2;
+  progress: number;
+  style: SiegeStyle;
+}
+
+/** Every telegraphed hit currently aimed at a tower (bosses, mini-bosses and Elite Throwers). */
+export function collectSiegeWarnings(enemies: readonly EnemyInstance[]): SiegeWarning[] {
+  const out: SiegeWarning[] = [];
+  for (const e of enemies) {
+    const b = e.boss;
+    if (b && b.siegeTargetTowerId && b.siegeTelegraphRemainingMs > 0) {
+      const total = siegeTelegraphTotalMs(b.isMainBoss);
+      out.push({ towerId: b.siegeTargetTowerId, from: e.position, progress: Math.min(1, Math.max(0, 1 - b.siegeTelegraphRemainingMs / total)), style: b.siegeStyle ?? "CRUSH" });
+    }
+    const t = e.thrower;
+    if (t && t.targetTowerId && t.telegraphRemainingMs > 0) {
+      out.push({ towerId: t.targetTowerId, from: e.position, progress: Math.min(1, Math.max(0, 1 - t.telegraphRemainingMs / THROWER_TELEGRAPH_MS)), style: "CRUSH" });
+    }
+  }
+  return out;
 }
 
 /**

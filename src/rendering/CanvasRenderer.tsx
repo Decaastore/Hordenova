@@ -28,6 +28,7 @@ import { getCreatureVfxProfile } from "@/config/creatureVfxProfile";
 import { getBiome } from "./biomes";
 import { drawGarrison2D } from "./garrison2d";
 import { getActiveMapLayout } from "@/data/mapLayouts";
+import { collectSiegeWarnings } from "@/engine/BossManager";
 import { drawBakedGround, drawGroundEmissive, getGroundBake, hasGroundBake, withoutLavaPools, withoutRoadPastGate, withoutStrayScenery } from "./groundBakes";
 import { drawRealisticAtmosphere } from "./atmosphere";
 import { emergenceProgress } from "./riftPortal";
@@ -414,7 +415,7 @@ export function CanvasRenderer({
         }),
       );
       prevTowerLevels = new Map(snapshot.towers.map((t) => [t.id, t.level]));
-      prevTowerHp = new Map(snapshot.towers.map((t) => [t.id, t.hp]));
+      prevTowerHp = new Map(snapshot.towers.map((t) => [t.id, t.siegeHitSeq ?? 0]));
       vfx.update(frameDt);
       combatFx.update(frameDt);
       {
@@ -564,6 +565,12 @@ export function CanvasRenderer({
         if (tower.id === snapshot.selectedTowerId) {
           drawRangeCircle(ctx, tower.position, getTowerStats(tower).range);
         }
+      }
+      // ATAQUES CONTRA AS TORRES — 2D map only (the 3D layer draws its own): a closing ring on the tower about to be hit.
+      for (const w of collectSiegeWarnings(snapshot.enemies)) {
+        if (hidden3DTowerIds?.current?.has(w.towerId)) continue;
+        const tw = snapshot.towers.find((x) => x.id === w.towerId);
+        if (tw) drawSiegeWarning(ctx, tw.position, w.progress, w.style, timestamp);
       }
 
       // FASE 3 — heading smoothing (spec sections 3/8): turn each enemy's
@@ -1073,11 +1080,32 @@ export function detectVfxEvents(
     // ever drops via applySiegeDamage (GameEngine.ts), so this is a
     // reliable "a siege hit just landed on THIS tower" signal, pure
     // render-side diffing exactly like the castle-impact branch above.
+    // (keyed on the hit counter, not HP — a burning tower loses HP every tick but only one impact should play per hit)
     const prevHp = prevTowerHp.get(tower.id);
-    if (prevHp !== undefined && tower.hp < prevHp) {
+    if (prevHp !== undefined && (tower.siegeHitSeq ?? 0) > prevHp) {
       vfx.spawnTowerSiegeImpact(tower.position);
     }
   }
+}
+
+const SIEGE_WARN_COLOR_2D = { CRUSH: "255,74,42", FREEZE: "111,208,255", BURN: "255,138,26", CURSE: "176,108,255" } as const;
+
+/** A ring closing in on the tower as the hit gets near, pulsing faster at the end. */
+function drawSiegeWarning(ctx: CanvasRenderingContext2D, at: Vector2, progress: number, style: keyof typeof SIEGE_WARN_COLOR_2D, timestamp: number): void {
+  const rgb = SIEGE_WARN_COLOR_2D[style];
+  const pulse = 0.55 + 0.45 * Math.sin(timestamp / (90 - progress * 50));
+  ctx.save();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = `rgba(${rgb},${0.5 + 0.4 * pulse})`;
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, 44 - progress * 22, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = `rgba(${rgb},0.35)`;
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, 24, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 const PREVIEW_HOVER_RADIUS = 26;

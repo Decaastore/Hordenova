@@ -20,6 +20,7 @@ import { FUSION_DAMAGE_MULT } from "@/config/towerFusion";
 import { MANA_MAX, MANA_OVERCHARGE_MAX, manaGainMultiplier, overchargeMultiplier } from "@/config/towerMana";
 import { getMasteryBonuses, getMasteryUpgradeCost } from "@/config/towerMastery";
 import { getTowerSurvivalDefinition } from "@/config/towerSurvival";
+import { BURN_MS, BURN_SHARE, CURSE_ATTACK_SPEED_MULT, CURSE_MS, FREEZE_MS, STYLE_HIT_SHARE, type SiegeStyle } from "@/config/towerAssault";
 import { DEFAULT_UNLOCKED_ITEM_SLOTS, getItemSlotUnlockCost, TOWER_ITEM_SLOT_COUNT } from "@/config/towerItemSlots";
 import { getItemDefinition } from "@/config/itemDefinitions";
 import type { ItemInstance } from "./Item";
@@ -85,6 +86,15 @@ export interface TowerInstance {
   maxHp: number;
   /** 0 for a tower type with no shield identity (see config/towerSurvival.ts) — always <= its type's maxShield. */
   shieldHp: number;
+  /** ATAQUES CONTRA AS TORRES (config/towerAssault.ts) — a BURN-style hit sets the tower burning: this much raw damage per second for remainingMs. Transient, like hp. */
+  siegeBurn?: { dps: number; remainingMs: number } | null;
+  /** >0 while a CURSE-style hit slows the tower's attacks (CURSE_ATTACK_SPEED_MULT). */
+  cursedRemainingMs?: number;
+  /** Bumped once per landed hit — the renderers diff it to play exactly one impact per hit (burn ticks don't bump it). */
+  siegeHitSeq?: number;
+  /** The style and origin of the last landed hit, for that impact's look (a boulder arc from where an Elite threw it, ice, fire, curse). */
+  lastSiegeStyle?: SiegeStyle;
+  lastSiegeFrom?: Vector2;
 
   /**
    * BALANCEAMENTO DEFINITIVO spec section 7 — Tower Equipment Slots.
@@ -183,6 +193,8 @@ export function resetTowerSurvival(tower: TowerInstance): void {
   tower.hp = fresh.hp;
   tower.maxHp = fresh.maxHp;
   tower.shieldHp = fresh.shieldHp;
+  tower.siegeBurn = null;
+  tower.cursedRemainingMs = 0;
 }
 
 /** Flat HP/shield regeneration per second (Recovery — spec section 12), ticked every combat frame alongside tickTowerCooldown. */
@@ -231,6 +243,44 @@ export function applySiegeDamage(tower: TowerInstance, rawDamage: number, disabl
   if (towerJustDisabled) disableTower(tower, disableDurationMs);
 
   return { damageToHp: afterArmor, towerJustDisabled };
+}
+
+/**
+ * ATAQUES CONTRA AS TORRES — lands one telegraphed hit from an Elite
+ * Thrower, Mini-Boss or Boss. `rawDamage` is the full hit (target maxHp ×
+ * the attacker's fraction); the style decides how much lands now and what
+ * lingers (config/towerAssault.ts). Goes through applySiegeDamage, so
+ * Mastery, shield and armor still protect, and a tower is never destroyed.
+ */
+export function applyTowerAssault(tower: TowerInstance, rawDamage: number, style: SiegeStyle, from: Vector2, disableOnDepletionMs: number): SiegeDamageResult {
+  const result = applySiegeDamage(tower, rawDamage * STYLE_HIT_SHARE[style], disableOnDepletionMs);
+  if (style === "FREEZE") disableTower(tower, FREEZE_MS);
+  else if (style === "BURN") tower.siegeBurn = { dps: (rawDamage * BURN_SHARE) / (BURN_MS / 1000), remainingMs: BURN_MS };
+  else if (style === "CURSE") tower.cursedRemainingMs = Math.max(tower.cursedRemainingMs ?? 0, CURSE_MS);
+  tower.siegeHitSeq = (tower.siegeHitSeq ?? 0) + 1;
+  tower.lastSiegeStyle = style;
+  tower.lastSiegeFrom = { x: from.x, y: from.y };
+  return result;
+}
+
+/** Ticks a tower's lingering fire and curse. */
+export function tickTowerAssaultEffects(tower: TowerInstance, dtMs: number, disableOnDepletionMs: number): void {
+  const burn = tower.siegeBurn;
+  if (burn && burn.remainingMs > 0) {
+    const step = Math.min(dtMs, burn.remainingMs);
+    burn.remainingMs -= step;
+    applySiegeDamage(tower, burn.dps * (step / 1000), disableOnDepletionMs);
+    if (burn.remainingMs <= 0) tower.siegeBurn = null;
+  }
+  if (tower.cursedRemainingMs) tower.cursedRemainingMs = Math.max(0, tower.cursedRemainingMs - dtMs);
+}
+
+/** Paid repair (GameEngine.repairTower): full HP, and fire, curse and ice are gone. */
+export function repairTowerState(tower: TowerInstance): void {
+  tower.hp = tower.maxHp;
+  tower.siegeBurn = null;
+  tower.cursedRemainingMs = 0;
+  tower.disabledRemainingMs = 0;
 }
 
 /**
@@ -285,6 +335,9 @@ export function getTowerStats(tower: TowerInstance): TowerLevelStats {
     attackSpeed *= 1 + tower.itemBonus.attackSpeedPct / 100;
     range *= 1 + tower.itemBonus.rangePct / 100;
   }
+
+  // ATAQUES CONTRA AS TORRES — a cursed tower attacks slower for a while.
+  if ((tower.cursedRemainingMs ?? 0) > 0) attackSpeed *= CURSE_ATTACK_SPEED_MULT;
 
   // a fused tower carries the power of both towers in one
   if (tower.fusedWith) damage *= FUSION_DAMAGE_MULT;

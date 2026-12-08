@@ -731,6 +731,8 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
               onFuse: (partnerId, pay) => engine.fuseTowers(selectedTower.id, partnerId, pay),
               onSplit: () => engine.splitTower(selectedTower.id),
             }}
+            repairCost={engine.getRepairCost(selectedTower.id)}
+            onRepair={() => engine.repairTower(selectedTower.id)}
             gold={hud.gold}
             freeGems={hud.freeGems}
             purchasedGems={hud.purchasedGems}

@@ -4,6 +4,7 @@ import { getActiveMapLayout } from "@/data/mapLayouts";
 import { PORTAL_EMERGE_DISTANCE } from "@/config/gameBalance";
 import { CC_DR_DECAY_MS, CC_DR_MAX_STACKS, getCcDurationMultiplier, getCcResistanceTier } from "@/config/ccResistance";
 import { getEnragedShieldReduction } from "@/config/enrageShield";
+import type { SiegeStyle } from "@/config/towerAssault";
 
 /**
  * P0 root-cause fix (mini-boss HP appearing "stuck"): passive regen
@@ -74,6 +75,8 @@ export interface BossState {
   siegeTelegraphRemainingMs: number;
   /** The tower a telegraphed siege will hit, or null when no siege is telegraphing right now. */
   siegeTargetTowerId: string | null;
+  /** ATAQUES CONTRA AS TORRES — this boss's signature way of hitting a tower (config/towerAssault.ts). Optional so older fixtures still type-check (missing = CRUSH). */
+  siegeStyle?: SiegeStyle;
 
   // BOSS FURY (config/bossFury.ts) — stun roar, phase barrier, mini-boss harden.
   /** World-clock time the next roar wind-up starts. */
@@ -113,6 +116,8 @@ export interface EnemyInstance {
   burn: BurnEffect | null;
   boss?: BossState;
   disablerState?: DisablerState;
+  /** ATAQUES CONTRA AS TORRES — set only on the Elite Thrower (config/towerAssault.ts): its boulder-throw cadence, telegraph and target. */
+  thrower?: ThrowerState;
   /** Elite modifier applied at spawn — see BossManager-style creation in GameEngine.maybeSpawnElite. Purely a marker for rendering/rewards; its stat bumps are already baked into hp/goldReward. Castle damage is unaffected — Elite is a Normal-category enemy for CastleDamageCategory purposes (config/castleDamage.ts), the spec's 3-tier Normal/Mini-Boss/Boss split has no separate Elite tier. */
   elite?: boolean;
   /**
@@ -355,6 +360,14 @@ export function applyBurn(enemy: EnemyInstance, damagePerSecond: number, duratio
  * currently wired up, reusing the exact same passive-heal mechanism as the
  * Regenerator archetype rather than inventing an elite-only system.
  */
+export interface ThrowerState {
+  /** World-clock time the next throw may start its wind-up. */
+  nextThrowAtMs: number;
+  /** >0 while a boulder is about to be thrown at `targetTowerId`. */
+  telegraphRemainingMs: number;
+  targetTowerId: string | null;
+}
+
 export interface EliteModifier {
   hpMultiplier: number;
   speedMultiplier: number;

@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v193",
+    dateIso: "2026-12-07",
+    category: "BOSSES",
+    title: {
+      en: "Enemies That Strike Your Towers",
+      ptBR: "Inimigos que atacam as suas torres",
+    },
+    description: {
+      en: "A new Elite hurls boulders at your towers, Mini-Bosses now strike towers too, and every boss hits in its own style. Common enemies still never touch your towers, a tower is never destroyed, and you can repair it with Gold.",
+      ptBR: "Um Elite novo arremessa pedras nas suas torres, os Mini-Chefes agora também atacam torres e cada chefe golpeia do seu jeito. Os inimigos comuns continuam sem tocar nas torres, nenhuma torre é destruída e dá para reparar com ouro.",
+    },
+    highlights: [
+      {
+        en: "Elite Thrower: every other Elite wave brings an Elite that throws a boulder at the nearest tower near the road every few seconds.",
+        ptBR: "Elite Arremessador: em uma onda de Elite sim, outra não, vem um Elite que arremessa uma pedra na torre mais próxima do caminho a cada poucos segundos.",
+      },
+      {
+        en: "Every hit is announced first: a pulsing ring appears around the tower about to be struck, in the attack's colour.",
+        ptBR: "Todo golpe é avisado antes: um anel pulsando aparece em volta da torre que vai ser atingida, na cor do ataque.",
+      },
+      {
+        en: "Bosses and Mini-Bosses hit in their own style: ice bosses freeze the tower for a moment, fire bosses leave it burning, dark bosses curse it so it attacks slower for a while, and the rest land one heavy blow.",
+        ptBR: "Chefes e Mini-Chefes golpeiam do seu jeito: os de gelo congelam a torre por um momento, os de fogo deixam a torre em chamas, os sombrios amaldiçoam a torre para atacar mais devagar por um tempo, e os outros dão um golpe pesado.",
+      },
+      {
+        en: "A tower is never destroyed: at 0 HP it only stops for a few seconds. Select it and press Repair to restore its HP and put out fire, curse and ice — paid with Gold, never Gems.",
+        ptBR: "Nenhuma torre é destruída: com a vida zerada, ela só para por alguns segundos. Selecione a torre e toque em Reparar para recuperar a vida e tirar fogo, maldição e gelo — pago com ouro, nunca com Gemas.",
+      },
+    ],
+  },
+  {
     id: "v192",
     dateIso: "2026-12-07",
     category: "INTERFACE",

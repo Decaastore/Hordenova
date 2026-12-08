@@ -650,6 +650,41 @@ export class Effects {
   smokePuff(at: THREE.Vector3, scale = 1) {
     this.smoke.emit(at, { count: 1, color: "#3a3330", colorEnd: "#121010", size: 10 * scale, life: 2.6, speed: 4, up: 18, grow: 3, alpha: 0.45, drag: 0.6, radius: 3 * scale });
   }
+  /**
+   * ATAQUES CONTRA AS TORRES — a landed hit on a tower, in its attacker's style.
+   * `from` set: a boulder/bolt arcs in from the attacker first (drawn as a fast
+   * trail of embers along the arc), then the impact plays.
+   */
+  towerAssault(style: "CRUSH" | "FREEZE" | "BURN" | "CURSE", at: THREE.Vector3, from: THREE.Vector3 | null) {
+    const COLOR = { CRUSH: ["#ffd9a0", "#6a4a2a"], FREEZE: ["#e8fbff", "#3aa8ff"], BURN: ["#fff0b0", "#ff5a14"], CURSE: ["#f0d8ff", "#7a2cff"] } as const;
+    const [c0, c1] = COLOR[style];
+    if (from) {
+      const mid = from.clone().lerp(at, 0.5);
+      mid.y += Math.min(90, from.distanceTo(at) * 0.35) + 20;
+      const p = new THREE.Vector3();
+      for (let i = 0; i <= 14; i++) {
+        const k = i / 14;
+        // quadratic arc from → mid → at
+        p.copy(from).multiplyScalar((1 - k) * (1 - k)).addScaledVector(mid, 2 * (1 - k) * k).addScaledVector(at, k * k);
+        this.glow.emit(p, { count: 1, color: c0, colorEnd: c1, size: 3.5 + k * 2, life: 0.18 + k * 0.25, speed: 2, radius: 1 });
+      }
+    }
+    const hit = at.clone();
+    hit.y += 8;
+    this.rings.ring(at.clone().setY(at.y + 1), c1, 4, 34, 0.5);
+    this.glow.emit(hit, { count: 22, color: c0, colorEnd: c1, size: 4, life: 0.7, speed: 70, up: 30, gravity: 90, drag: 1.6, radius: 5 });
+    if (style === "CRUSH") {
+      this.smoke.emit(hit, { count: 10, color: "#5a4a3a", colorEnd: "#16120e", size: 12, life: 1.6, speed: 22, up: 14, grow: 2.4, alpha: 0.6, radius: 8 });
+    } else if (style === "FREEZE") {
+      this.glow.emit(hit, { count: 16, color: "#ffffff", colorEnd: "#7fd0ff", size: 3, life: 1.2, speed: 26, up: 6, drag: 1.2, radius: 10 });
+    } else if (style === "BURN") {
+      for (let i = 0; i < 8; i++) this.flame(hit.clone().add(new THREE.Vector3((Math.random() - 0.5) * 14, Math.random() * 6, (Math.random() - 0.5) * 14)), 1.2, "#ff6a1a");
+    } else {
+      this.rings.ring(hit, "#b06cff", 30, 3, 0.6);
+      this.glow.emit(hit, { count: 12, color: "#f0d8ff", colorEnd: "#5a1aa8", size: 3, life: 1.4, speed: 10, up: 22, drag: 0.8, radius: 10 });
+    }
+  }
+
   mote(at: THREE.Vector3, color: THREE.ColorRepresentation, radius: number, up = 14) {
     this.glow.emit(at, { count: 1, color: "#ffffff", colorEnd: color, size: 2.6, life: 1.6, speed: 6, up, drag: 0.8, radius });
   }

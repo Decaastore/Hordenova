@@ -10,6 +10,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { GameEngine } from "@/engine/GameEngine";
+import { collectSiegeWarnings, type SiegeWarning } from "@/engine/BossManager";
 import type { EnemyInstance } from "@/entities/Enemy";
 import { getMapLayout } from "@/data/mapLayouts";
 import { getBiome } from "@/rendering/biomes";
@@ -1524,6 +1525,11 @@ function towerKit(type: string, stage: number, skin: string, fused: string | nul
 }
 
 interface LiveTower {
+  /** ATAQUES CONTRA AS TORRES — last hit counter played, and the warning-ring timer. */
+  siegeSeq?: number;
+  warnT?: number;
+  /** The red/blue/orange/purple target ring drawn on the ground while a hit is coming. */
+  warnMesh?: THREE.Mesh;
   key: string;
   stage: number;
   obj: THREE.Group;
@@ -1549,6 +1555,9 @@ interface LiveTower {
   type: string;
   boltT: number;
 }
+
+/** ATAQUES CONTRA AS TORRES — warning colour per hit style. */
+const SIEGE_WARN_COLOR = { CRUSH: "#ff4a2a", FREEZE: "#6fd0ff", BURN: "#ff8a1a", CURSE: "#b06cff" } as const;
 
 function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: RefObject<Set<string>>; fx: Effects }) {
   const group = useRef<THREE.Group>(null);
@@ -1772,6 +1781,11 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
     const t = clock.elapsedTime;
     const snap = engine.getRenderSnapshot();
     const seen = new Set<string>();
+    const warns = new Map<string, SiegeWarning>();
+    for (const w of collectSiegeWarnings(snap.enemies)) {
+      const prev = warns.get(w.towerId);
+      if (!prev || w.progress > prev.progress) warns.set(w.towerId, w);
+    }
     for (const tw of snap.towers as readonly TowerInstance[]) {
       seen.add(tw.id);
       const stage = getTowerVisualStage(tw.level);
@@ -1784,6 +1798,7 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
         if (e) {
           g.remove(e.obj);
           if (e.stars) g.remove(e.stars);
+          if (e.warnMesh) g.remove(e.warnMesh);
         }
         const kit = towerKit(tw.type, stage, skin, fusedType);
         const obj = kit.root.clone(true);
@@ -1908,6 +1923,50 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
       if (e.rune) e.rune.rotation.y -= dt * 0.35;
       if (!disabled) towerLife(e, tw, dt);
       if (disabled && Math.random() < 0.2) fx.smokePuff(e.obj.position.clone().setY(18), 0.5);
+      // ATAQUES CONTRA AS TORRES — the warning on the tower about to be hit, the impact, and what lingers.
+      {
+        const base = e.obj.position;
+        const w = warns.get(tw.id);
+        if (w) {
+          const col = SIEGE_WARN_COLOR[w.style];
+          e.warnT = (e.warnT ?? 0) - dt;
+          if (e.warnT <= 0) {
+            e.warnT = 0.34 - w.progress * 0.2;
+            fx.rings.ring(base.clone().setY(base.y + 1.5), col, 40, 9, 0.42);
+          }
+          const top = base.y + 46 * TOWER_PRESENTATION_SCALE;
+          fx.glow.emit(new THREE.Vector3(base.x, top + Math.sin(t * 10) * 1.5, base.z), { count: 1, color: "#ffffff", colorEnd: col, size: 5 + w.progress * 5, life: 0.1, speed: 0, radius: 0.2 });
+          if (!e.warnMesh) {
+            e.warnMesh = new THREE.Mesh(
+              new THREE.RingGeometry(0.82, 1, 48),
+              new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+            );
+            e.warnMesh.rotation.x = -Math.PI / 2;
+            e.warnMesh.renderOrder = 5;
+            g.add(e.warnMesh);
+          }
+          const mat = e.warnMesh.material as THREE.MeshBasicMaterial;
+          mat.color.set(col);
+          mat.opacity = 0.55 + 0.45 * Math.abs(Math.sin(t * (6 + w.progress * 14)));
+          e.warnMesh.visible = true;
+          e.warnMesh.position.set(base.x, base.y + 3, base.z);
+          e.warnMesh.scale.setScalar(30 - w.progress * 12);
+        } else {
+          e.warnT = 0;
+          if (e.warnMesh) e.warnMesh.visible = false;
+        }
+        const seq = tw.siegeHitSeq ?? 0;
+        if (e.siegeSeq === undefined) e.siegeSeq = seq;
+        else if (seq > e.siegeSeq) {
+          e.siegeSeq = seq;
+          const from = tw.lastSiegeFrom ? loc(tw.lastSiegeFrom).setY(base.y + 24) : null;
+          fx.towerAssault(tw.lastSiegeStyle ?? "CRUSH", base.clone(), from);
+        }
+        if ((tw.siegeBurn?.remainingMs ?? 0) > 0 && Math.random() < 0.45) fx.flame(base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 12, 10 + Math.random() * 16, (Math.random() - 0.5) * 12)), 0.8, "#ff5a14");
+        if ((tw.cursedRemainingMs ?? 0) > 0 && Math.random() < 0.3) fx.mote(base.clone().setY(base.y + 8), "#9a4cff", 12, 24);
+        if (disabled && tw.lastSiegeStyle === "FREEZE" && Math.random() < 0.35) fx.mote(base.clone().setY(base.y + 6), "#9fdcff", 12, 12);
+        if (!disabled && tw.hp < tw.maxHp * 0.5 && Math.random() < 0.06) fx.smokePuff(base.clone().setY(base.y + 22), 0.35);
+      }
       // BOSS FURY — stunned by a roar: golden stars wheeling over the tower, and a dizzy wobble
       if ((tw.roarStunMs ?? 0) > 0) {
         const top = e.obj.position.y + 38 * TOWER_PRESENTATION_SCALE;
@@ -1991,6 +2050,7 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
       if (!seen.has(id)) {
         g.remove(e.obj);
         if (e.stars) g.remove(e.stars);
+        if (e.warnMesh) g.remove(e.warnMesh);
         for (const gl of e.glows) gl.mat.dispose();
         for (const h of e.halos) h.sprite.material.dispose();
         live.current.delete(id);

@@ -81,7 +81,9 @@ import {
   upgradeMastery as upgradeMasteryEntity,
   canSwitchSpecialization,
   switchSpecialization as switchSpecializationEntity,
-  applySiegeDamage,
+  applyTowerAssault,
+  tickTowerAssaultEffects,
+  repairTowerState,
   resetTowerSurvival,
   canEquipItem,
   equipItem as equipItemEntity,
@@ -127,7 +129,8 @@ import {
   tickWaveManager,
   type WaveManagerState,
 } from "./WaveManager";
-import { createBossInstance, ENRAGE_HP_THRESHOLD, tickBossAbilities, tickBossFury, tickBossSiege } from "./BossManager";
+import { createBossInstance, ENRAGE_HP_THRESHOLD, tickBossAbilities, tickBossFury, tickBossSiege, tickEliteThrower, type SiegeHitEvent } from "./BossManager";
+import { getRepairCost, isThrowerEliteWave, THROWER_FIRST_THROW_MS } from "@/config/towerAssault";
 import {
   BOSS_RETREAT_RECOVERY,
   bossWeakness,
@@ -1205,6 +1208,34 @@ export class GameEngine {
     let n = this.towers.length + this.deployBench.length;
     for (const t of [...this.towers, ...this.deployBench]) if (t.fusedWith) n++;
     return n;
+  }
+
+  /** Lands one telegraphed hit on its tower (style effects: config/towerAssault.ts). */
+  private landTowerAssault(hit: SiegeHitEvent | null): void {
+    if (!hit) return;
+    const target = this.towers.find((t) => t.id === hit.targetTowerId);
+    if (!target) return;
+    applyTowerAssault(target, hit.rawDamage, hit.style, hit.from, SIEGE_DISABLE_ON_DEPLETION_MS);
+    this.emitAudio({ type: "tower_siege_hit" });
+  }
+
+  /** Gold to fully repair this tower right now (0 = nothing to repair) — see config/towerAssault.ts getRepairCost. */
+  getRepairCost(towerId: string): number {
+    const tower = this.towers.find((t) => t.id === towerId);
+    return tower ? getRepairCost(tower) : 0;
+  }
+
+  /** ATAQUES CONTRA AS TORRES — pays run Gold (never Gems) to restore a tower to full HP and put out fire, curse and ice. */
+  repairTower(towerId: string): boolean {
+    const tower = this.towers.find((t) => t.id === towerId);
+    if (!tower) return false;
+    const cost = getRepairCost(tower);
+    if (cost <= 0 || this.gold < cost) return false;
+    this.gold -= cost;
+    repairTowerState(tower);
+    this.persist();
+    this.notify();
+    return true;
   }
 
   placeTower(slotId: string, type: TowerType): boolean {
@@ -3029,7 +3060,7 @@ export class GameEngine {
         this.maybeDiscover(enemyTypeToSpawn);
       }
       this.maybeSpawnMiniBoss(nowMs);
-      this.maybeSpawnElite();
+      this.maybeSpawnElite(nowMs);
     }
 
     tickEnemyDisableAbilities(this.enemies, this.towers, nowMs);
@@ -3062,18 +3093,13 @@ export class GameEngine {
       }
       // Master Implementation Pass spec section 13 — Boss Siege Attack.
       // Fully independent of tickBossAbilities' own cadence above.
-      if (enemy.boss) {
-        const siegeHit = tickBossSiege(enemy, nowMs, scaledDt, this.towers, this.bossDamageByTower);
-        if (siegeHit) {
-          const target = this.towers.find((t) => t.id === siegeHit.targetTowerId);
-          if (target) {
-            applySiegeDamage(target, siegeHit.rawDamage, SIEGE_DISABLE_ON_DEPLETION_MS);
-            this.emitAudio({ type: "tower_siege_hit" });
-          }
-        }
-      }
+      if (enemy.boss) this.landTowerAssault(tickBossSiege(enemy, nowMs, scaledDt, this.towers, this.bossDamageByTower));
+      // ATAQUES CONTRA AS TORRES — the Elite Thrower's boulders.
+      if (enemy.thrower) this.landTowerAssault(tickEliteThrower(enemy, nowMs, scaledDt, this.towers));
     }
     this.enemies.push(...bossSummons);
+    // Lingering fire and curse on towers.
+    for (const tower of this.towers) tickTowerAssaultEffects(tower, scaledDt, SIEGE_DISABLE_ON_DEPLETION_MS);
 
     const reachedBaseIds = new Set<string>();
     for (const enemy of this.enemies) {
@@ -3531,7 +3557,7 @@ export class GameEngine {
   }
 
   /** Elite Wave (spec section 4/5): one stat-and-ability-boosted enemy on top of the wave's normal composition, not a wave-wide change. */
-  private maybeSpawnElite(): void {
+  private maybeSpawnElite(nowMs: number): void {
     const isElite = getWaveTag(this.wave.currentWave) === "ELITE" || isBonusEliteWave(this.wave.currentWave) || this.directorWavePressure >= DIRECTOR_ELITE_LEVEL;
     if (!isElite) return;
     if (this.eliteSpawnedForWave === this.wave.currentWave) return;
@@ -3541,6 +3567,8 @@ export class GameEngine {
     this.applyHuntToSpawn(elite);
     elite.goldReward = Math.round(elite.goldReward * waveGoldFactor(this.wave.currentWave));
     this.applySeasonRuleToSpawn(elite);
+    // ATAQUES CONTRA AS TORRES — every other Elite is a Thrower: it hurls boulders at the towers near the road.
+    if (isThrowerEliteWave(this.wave.currentWave)) elite.thrower = { nextThrowAtMs: nowMs + THROWER_FIRST_THROW_MS, telegraphRemainingMs: 0, targetTowerId: null };
     this.enemies.push(elite);
   }
 

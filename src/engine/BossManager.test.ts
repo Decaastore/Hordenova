@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createBossInstance, tickBossAbilities, tickBossSiege } from "./BossManager";
 import { MAIN_BOSSES, MINI_BOSSES } from "@/config/bossConfig";
 import { createTowerInstance } from "@/entities/Tower";
-import { SIEGE_TELEGRAPH_MS } from "@/config/bossSiege";
+import { SIEGE_INTERVAL_MS, SIEGE_TELEGRAPH_MS } from "@/config/bossSiege";
+import { MINI_SIEGE_DAMAGE_FRACTION, MINI_SIEGE_INTERVAL_MS } from "@/config/towerAssault";
 
 const NOW = 100_000;
 
@@ -90,18 +91,18 @@ describe("BossManager", () => {
   });
 
   describe("Boss Siege Attack (Master Implementation Pass spec section 13)", () => {
-    it("a main boss has siege enabled; a mini-boss does not (scoped to main bosses only)", () => {
+    it("main bosses AND mini-bosses siege; a mini-boss waits longer and hits lighter, with its own style", () => {
       const main = createBossInstance(MAIN_BOSSES["hollow-warden"]!, 10, NOW);
       const mini = createBossInstance(MINI_BOSSES["ashfen-warlord"]!, 10, NOW);
-      expect(main.boss!.nextSiegeAtMs).not.toBeNull();
-      expect(mini.boss!.nextSiegeAtMs).toBeNull();
-    });
-
-    it("mini-boss siege ticking is always a no-op", () => {
-      const mini = createBossInstance(MINI_BOSSES["ashfen-warlord"]!, 10, NOW);
+      expect(main.boss!.nextSiegeAtMs).toBe(NOW + SIEGE_INTERVAL_MS);
+      expect(mini.boss!.nextSiegeAtMs).toBe(NOW + MINI_SIEGE_INTERVAL_MS);
+      expect(mini.boss!.siegeStyle).toBe("BURN");
       const tower = createTowerInstance("slot-1", "IRONWOOD", { x: 0, y: 0 });
-      mini.position = { x: 0, y: 0 };
-      expect(tickBossSiege(mini, NOW + 999_999, 100, [tower])).toBeNull();
+      mini.position = { x: 10, y: 0 };
+      expect(tickBossSiege(mini, NOW + MINI_SIEGE_INTERVAL_MS, 16, [tower])).toBeNull();
+      expect(mini.boss!.siegeTargetTowerId).toBe(tower.id);
+      const hit = tickBossSiege(mini, NOW + MINI_SIEGE_INTERVAL_MS + 2000, 2000, [tower]);
+      expect(hit).toEqual({ targetTowerId: tower.id, rawDamage: tower.maxHp * MINI_SIEGE_DAMAGE_FRACTION, style: "BURN", from: { x: 10, y: 0 } });
     });
 
     it("in range: telegraphs first (no immediate hit), then resolves after SIEGE_TELEGRAPH_MS", () => {

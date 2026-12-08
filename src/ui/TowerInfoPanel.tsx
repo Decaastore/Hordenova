@@ -98,6 +98,9 @@ interface TowerInfoPanelProps {
   canUnlockSlot: (slotIndex: number, currency: GemCurrency) => boolean;
   /** Pays the one-time, PERMANENT Gems price (in the caller's chosen currency) to unlock `slotIndex`. Caller (this component) owns the mandatory confirmation step beforehand — Gems must never be spent without it. */
   onUnlockSlot: (slotIndex: number, currency: GemCurrency) => void;
+  /** ATAQUES CONTRA AS TORRES — Gold to fully repair this tower (0 = nothing to repair) and the action that pays it. Optional so older fixtures still render. */
+  repairCost?: number;
+  onRepair?: () => void;
 }
 
 type Translate = ReturnType<typeof useLanguage>["t"];
@@ -117,6 +120,8 @@ export function TowerInfoPanel({
   purchasedGems,
   onUpgrade,
   onClose,
+  repairCost = 0,
+  onRepair,
   onChooseSpecialization,
   onUpgradeSpecialization,
   onEquipSkin,
@@ -175,6 +180,19 @@ export function TowerInfoPanel({
       <Row label={t("towerInfo.range")} value={stats.range.toFixed(0)} />
       <Row label={t("towerInfo.hp")} value={`${Math.ceil(tower.hp)} / ${tower.maxHp}`} />
       {survival.maxShield > 0 && <Row label={t("towerInfo.shield")} value={`${Math.ceil(tower.shieldHp)} / ${survival.maxShield}`} />}
+      {(tower.siegeBurn?.remainingMs ?? 0) > 0 && <div style={{ fontSize: 10.5, color: "#ff9a4a", marginTop: 2 }}>{t("towerInfo.burning")}</div>}
+      {(tower.cursedRemainingMs ?? 0) > 0 && <div style={{ fontSize: 10.5, color: "#c79bff", marginTop: 2 }}>{t("towerInfo.cursed")}</div>}
+      {tower.disabledRemainingMs > 0 && tower.lastSiegeStyle === "FREEZE" && <div style={{ fontSize: 10.5, color: "#9fdcff", marginTop: 2 }}>{t("towerInfo.frozen")}</div>}
+      {onRepair && repairCost > 0 && (
+        <button
+          data-testid="tower-repair"
+          onClick={onRepair}
+          disabled={gold < repairCost}
+          style={{ ...upgradeButtonStyle, borderColor: "#e8b04b", marginTop: 6, opacity: gold < repairCost ? 0.5 : 1 }}
+        >
+          {t("towerInfo.repair", { cost: repairCost })}
+        </button>
+      )}
 
       <div style={{ ...sectionLabelStyle, marginTop: 4 }}>{t("towerInfo.special")}</div>
       {renderSpecialLines(tower.type, tower.level, t, getEquippedSkinGameplayEffect(tower)).map((line) => (
