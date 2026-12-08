@@ -1,5 +1,4 @@
 import { CLOUD_ENABLED, getCloudClient, getCloudUser } from "./cloud";
-import { PATCH_NOTES } from "@/config/patchNotes";
 import { TICKET_LIMITS, type TicketArea, type TicketDraft, type TicketStatus, type TicketTopic } from "@/config/support";
 
 /**
@@ -93,6 +92,7 @@ export async function submitTicket(d: TicketDraft, language: string): Promise<Se
   if (!sb) return { ok: false, error: "OFF" };
   const user = getCloudUser();
   const accessKey = uuid();
+  const { PATCH_NOTES } = await import("@/config/patchNotes");
   const email = d.contactEmail.trim() || user?.email || null;
   const { error } = await sb.from("support_tickets").insert({
     user_id: user?.id ?? null,

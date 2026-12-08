@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v192",
+    dateIso: "2026-12-07",
+    category: "INTERFACE",
+    title: {
+      en: "The Site Opens Faster",
+      ptBR: "O site abre mais rápido",
+    },
+    description: {
+      en: "Pages open faster, above all from the second visit on: the browser now keeps the game's images and music instead of asking for each one again every time.",
+      ptBR: "As páginas abrem mais rápido, principalmente a partir da segunda visita: o navegador agora guarda as imagens e as músicas do jogo em vez de pedir cada uma de novo toda vez.",
+    },
+    highlights: [
+      {
+        en: "Images, sounds and videos you already loaded come straight from your browser when you move between pages or come back later.",
+        ptBR: "Imagens, sons e vídeos que você já carregou vêm direto do seu navegador quando você troca de página ou volta mais tarde.",
+      },
+      {
+        en: "The Home opens lighter: the full list of News now loads on its own, after the page is up.",
+        ptBR: "A Home abre mais leve: a lista completa de Novidades agora carrega à parte, depois que a página já abriu.",
+      },
+      {
+        en: "The music tracks are about 40% smaller, so the first click no longer competes with the page for your connection.",
+        ptBR: "As músicas ficaram cerca de 40% menores, então o primeiro clique não disputa mais a internet com a página.",
+      },
+    ],
+  },
+  {
     id: "v191",
     dateIso: "2026-12-07",
     category: "INTERFACE",

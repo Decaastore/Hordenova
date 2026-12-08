@@ -10,7 +10,7 @@ import { loadSave } from "@/engine/SaveSystem";
 import { getAscensionStatus } from "@/engine/AscensionManager";
 import { phaseNumberFromWave, waveInPhase } from "@/config/wavePhase";
 import { formatDurationShort } from "@/utils/formatDuration";
-import { PATCH_NOTES } from "@/config/patchNotes";
+import type { PatchNoteEntry } from "@/config/patchNotes";
 import { PHASES } from "@/config/phaseConfig";
 import { TOWER_TYPES, type TowerType } from "@/config/towerStats";
 import { MAIN_BOSSES, type BossDefinition } from "@/config/bossConfig";
@@ -86,7 +86,17 @@ export function MainMenu({ onStart, onNavigate, onPlayColossus }: MainMenuProps)
     phase: phaseNumberFromWave(Math.max(1, status.seasonBestWave)),
     onda: waveInPhase(Math.max(1, status.seasonBestWave)),
   });
-  const news = PATCH_NOTES.slice(0, 3);
+  // The full changelog is big (both languages, every entry): load it on its own after the page is up — the news band sits far down the Home.
+  const [news, setNews] = useState<readonly PatchNoteEntry[]>([]);
+  useEffect(() => {
+    let live = true;
+    void import("@/config/patchNotes").then((m) => {
+      if (live) setNews(m.PATCH_NOTES.slice(0, 3));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   return (
     <div className="hn-home">
