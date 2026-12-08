@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v200",
+    dateIso: "2026-12-08",
+    category: "CONTENT",
+    title: {
+      en: "A New Look for the Duel Arenas",
+      ptBR: "Visual novo das arenas do Duelo",
+    },
+    description: {
+      en: "The Duel arenas got a finished, professional look: a paved stone road, carved tower pads with gold trim, brighter light and clear colours for each side — in HORDE NOVA's dark-and-gold style.",
+      ptBR: "As arenas do Duelo ganharam um acabamento profissional: caminho calçado em pedra, plataformas de torre esculpidas com borda dourada, luz mais viva e cores claras para cada lado — no estilo escuro e dourado do HORDE NOVA.",
+    },
+    highlights: [
+      {
+        en: "The road is paved with cobbles and curbs, with a faint rune vein down the middle; the tower spots are carved hex pads with an engraved rune ring, and your empty ones glow with a small crystal.",
+        ptBR: "O caminho é calçado com pedras e meio-fio, com uma veia de runas bem leve no meio; os lugares de torre são plataformas em hexágono com anel de runas gravado, e os seus vazios brilham com um pequeno cristal.",
+      },
+      {
+        en: "Your creatures, towers and castle stand on gold rings and the opponent's on crimson rings, with health bars in the same colours and a soft shadow under everything.",
+        ptBR: "Suas criaturas, torres e castelo ficam sobre anéis dourados e os do adversário sobre anéis carmim, com barras de vida nas mesmas cores e uma sombra suave embaixo de tudo.",
+      },
+      {
+        en: "With the phone upright, the arena has a gold frame and a crossed-swords medallion between the two lanes.",
+        ptBR: "Com o celular em pé, a arena tem moldura dourada e um medalhão de espadas cruzadas entre as duas estradas.",
+      },
+    ],
+  },
+  {
     id: "v199",
     dateIso: "2026-12-08",
     category: "INTERFACE",

@@ -1155,11 +1155,41 @@ function DuelMatch({ engine, arenaId, biome, banner, frame, result, rankName, on
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.drawImage(bc, laneW + sx, sy, sw, sh, 0, 0, cv.width, cv.height / 2);
             ctx.drawImage(bc, sx, sy, sw, sh, 0, cv.height / 2, cv.width, cv.height / 2);
-            // the seam between the two lanes: a carved gold line
-            ctx.fillStyle = "#2a1c0e";
-            ctx.fillRect(0, cv.height / 2 - 3 * dpr, cv.width, 6 * dpr);
-            ctx.fillStyle = "#b88a3a";
-            ctx.fillRect(0, cv.height / 2 - 1 * dpr, cv.width, 2 * dpr);
+            // the seam between the two lanes: a carved stone band with gold trim and a crossed-swords medallion
+            const my = cv.height / 2;
+            const band = 12 * dpr;
+            const sg = ctx.createLinearGradient(0, my - band / 2, 0, my + band / 2);
+            sg.addColorStop(0, "#3a2a18");
+            sg.addColorStop(0.5, "#1a1209");
+            sg.addColorStop(1, "#3a2a18");
+            ctx.fillStyle = sg;
+            ctx.fillRect(0, my - band / 2, cv.width, band);
+            ctx.fillStyle = "#d8a84a";
+            ctx.fillRect(0, my - band / 2, cv.width, 1.5 * dpr);
+            ctx.fillRect(0, my + band / 2 - 1.5 * dpr, cv.width, 1.5 * dpr);
+            const mx = cv.width * 0.84; // clear of the portal, which sits at the top middle of your lane
+            const mr = 17 * dpr;
+            const mg = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, 2, mx, my, mr);
+            mg.addColorStop(0, "#5a3e1e");
+            mg.addColorStop(1, "#1a1008");
+            ctx.fillStyle = mg;
+            ctx.beginPath();
+            ctx.arc(mx, my, mr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2.5 * dpr;
+            ctx.strokeStyle = "#e8b85a";
+            ctx.stroke();
+            ctx.lineWidth = 1 * dpr;
+            ctx.strokeStyle = "rgba(255,240,200,0.5)";
+            ctx.beginPath();
+            ctx.arc(mx, my, mr - 4 * dpr, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = "#ffd56a";
+            ctx.font = `700 ${15 * dpr}px serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("⚔", mx, my + 1 * dpr);
+            ctx.textAlign = "start";
             // whose lane is whose
             const tag = (text: string, y: number, color: string) => {
               ctx.font = `700 ${11 * dpr}px Inter, system-ui, sans-serif`;
@@ -2052,7 +2082,8 @@ const MATCH_CSS = `
 @media (prefers-reduced-motion: reduce) { .dm-vs, .dm-count { animation: none; } }
 @media (max-width: 520px) { .dm-vs { flex-direction: column; gap: 10px; } .dm-vs-side { padding: 10px 16px; min-width: 0; } }
 /* CELULAR EM PÉ — lanes stacked (foe on top, you below): the board fills the width, as tall as the screen leaves room for */
-.dm-canvas.is-stacked { aspect-ratio: ${CW} / ${CH * 2}; width: min(100%, calc((100dvh - 212px - env(safe-area-inset-bottom)) * ${CW / (CH * 2)})); border-width: 2px; border-radius: 8px; }
+.dm-canvas.is-stacked { aspect-ratio: ${CW} / ${CH * 2}; width: min(100%, calc((100dvh - 212px - env(safe-area-inset-bottom)) * ${CW / (CH * 2)})); border: 3px solid #d8a84a; border-radius: 12px;
+  box-shadow: 0 0 0 2px #2a1a0c, 0 0 0 4px #7a5a2a, inset 0 0 0 2px rgba(0,0,0,0.6), 0 16px 40px rgba(0,0,0,0.8), 0 0 28px rgba(216,168,74,0.18); }
 /* CELULAR EM PÉ, no estilo do Clash Royale — a slim top, the arena as big as possible, and one low hand at the bottom:
    the four cards and the next one in a row, the elixir as a long bar under them, chat and surrender as small round buttons */
 @media (orientation: portrait) and (max-width: 600px) {

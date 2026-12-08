@@ -7,8 +7,9 @@ import type { TowerSlotDefinition } from "@/data/mapWhisperingWoods";
 import { drawFrozenOverlay, drawJammed, drawRageAura, drawShieldBubble, drawSpellAir, drawSpellGround } from "./duelSpells";
 import { CASTLE_AT, LANE_H, LANE_SLOTS, LANE_W, lanePath, slotPos, type DuelSnapshot, type Pt, type Side } from "@/engine/DuelEngine";
 import { MAX_DUEL_TOWER_LEVEL } from "@/config/duel";
-import { drawEnemy, drawEnemyHpBar, drawTower } from "./EntityRenderer";
+import { drawEnemy, drawTower } from "./EntityRenderer";
 import { getCastleSprite } from "./castleSprites";
+import { drawPadCore, drawTeamBase, drawTeamHpBar, paintProLane } from "./duelPro";
 
 /**
  * DUELO — the board: two lanes on the arena's own ground, a paved road with
@@ -78,7 +79,7 @@ function groundImage(biome: string): HTMLImageElement | null {
 const boardCache = new Map<string, HTMLCanvasElement>();
 function board(arenaId: string, biomeId: string): HTMLCanvasElement | null {
   const baked = duelGround(biomeId);
-  const key = `${arenaId}:${biomeId}:${baked ? "baked" : "drawn"}`;
+  const key = `${arenaId}:${biomeId}:${baked ? "baked" : "drawn"}:pro`;
   const hit = boardCache.get(key);
   if (hit) return hit;
   const biome = getBiome(biomeId);
@@ -93,10 +94,12 @@ function board(arenaId: string, biomeId: string): HTMLCanvasElement | null {
       const x0 = side * LANE_W;
       const v = ctx.createRadialGradient(x0 + LANE_W / 2, DUEL_H * 0.55, 200, x0 + LANE_W / 2, DUEL_H * 0.55, 560);
       v.addColorStop(0, "rgba(0,0,0,0)");
-      v.addColorStop(1, "rgba(0,0,0,0.35)");
+      v.addColorStop(1, "rgba(0,0,0,0.22)");
       ctx.fillStyle = v;
       ctx.fillRect(x0, 0, LANE_W, DUEL_H);
     }
+    // the professional finish: light, paved road, carved tower pads (duelPro.ts)
+    for (const side of [0, 1] as Side[]) paintProLane(ctx, side, arenaId, DUEL_H);
     drawWall(ctx);
     boardCache.set(key, cv);
     return cv;
@@ -503,7 +506,10 @@ export function drawDuelFrame(
     LANE_SLOTS.forEach((_, i) => {
       const taken = snap.towers.some((t) => t.side === side && t.slot === i);
       const hl = side === 0 && pickingSlot && !taken;
-      drawSlot(ctx, { id: `d${side}-${i}`, position: slotPos(side, i) } as unknown as TowerSlotDefinition, i, taken, hl, biomeDef, timeMs, baked);
+      if (baked) {
+        // the carved pads are in the board cache; an empty pad of yours breathes a small crystal
+        if (!taken && side === 0) drawPadCore(ctx, slotPos(side, i), arenaId, timeMs, hl);
+      } else drawSlot(ctx, { id: `d${side}-${i}`, position: slotPos(side, i) } as unknown as TowerSlotDefinition, i, taken, hl, biomeDef, timeMs, baked);
       if (side === 0 && pickingSlot && hoverSlot === i) drawPlinth(ctx, slotPos(side, i), false, 1);
     });
   }
@@ -529,6 +535,7 @@ export function drawDuelFrame(
     items.push({
       y: CASTLE_AT.y,
       draw: () => {
+        drawTeamBase(ctx, CASTLE_AT.x + side * LANE_W, CASTLE_AT.y + 8, 66, side === 0 ? "you" : "foe", true);
         drawCastle(ctx, side, biome, snap, timeMs);
         if (side === 0 && banner) drawBanner(ctx, banner, timeMs);
       },
@@ -538,6 +545,7 @@ export function drawDuelFrame(
       y: t.inst.position.y,
       draw: () => {
         const { x, y } = t.inst.position;
+        drawTeamBase(ctx, x, y + 14, 30, t.side === 0 ? "you" : "foe");
         if (snap.players[t.side]?.raging) drawRageAura(ctx, x, y, timeMs);
         ctx.save();
         ctx.translate(x, y);
@@ -574,10 +582,14 @@ export function drawDuelFrame(
     items.push({
       y: u.inst.position.y,
       draw: () => {
+        // a creature walks the lane it attacks: on your lane (side 0) it's the foe's, on theirs it's yours
+        const team = u.side === 0 ? "foe" : "you";
+        const big = u.card.breach >= 3;
+        drawTeamBase(ctx, u.inst.position.x, u.inst.position.y + (big ? 12 : 7), big ? 26 : 15, team);
         drawEnemy(ctx, u.inst, timeMs, Infinity, 2, undefined, u.angle, 0);
         if (u.shield > 0) drawShieldBubble(ctx, u.inst.position.x, u.inst.position.y, u.card.breach >= 3 ? 34 : 20, timeMs);
         if (u.frozenUntil > snap.timeMs) drawFrozenOverlay(ctx, u.inst.position.x, u.inst.position.y, u.card.breach >= 3 ? 34 : 20, u.frozenUntil - snap.timeMs);
-        drawEnemyHpBar(ctx, u.inst);
+        drawTeamHpBar(ctx, u.inst.position.x, u.inst.position.y - (big ? 52 : 34), u.hp / u.maxHp, team, big ? 46 : 30);
       },
     });
   }
