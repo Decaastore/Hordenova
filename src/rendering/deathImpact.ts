@@ -55,8 +55,6 @@ class DeathImpactLayer {
     if (this.scorch.length > MAX_SCORCH) this.scorch.splice(0, this.scorch.length - MAX_SCORCH);
     this.wisps.push({ x: position.x, y: position.y - 6, born: timestamp, bright: heavy, drift: (hash(seed + 1) - 0.5) * 18 });
     if (this.wisps.length > 30) this.wisps.shift();
-    if (kind === "ELITE") vfx.triggerShake(1.4, 90);
-    if (kind === "MINIBOSS") vfx.triggerShake(3.2, 220);
 
     this.recent = this.recent.filter((k) => timestamp - k.at < COMBO_WINDOW_MS);
     this.recent.push({ at: timestamp, x: position.x, y: position.y });
@@ -65,7 +63,6 @@ class DeathImpactLayer {
       const cx = this.recent.reduce((a, k) => a + k.x, 0) / n;
       const cy = this.recent.reduce((a, k) => a + k.y, 0) / n;
       vfx.spawnComboText({ x: cx, y: cy - 18 }, n);
-      if (n >= 5) vfx.triggerShake(2.2, 140);
       this.lastComboAt = timestamp;
       this.recent = [];
     }

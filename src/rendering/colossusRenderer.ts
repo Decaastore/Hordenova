@@ -1420,7 +1420,8 @@ export class ColossusFxLayer {
 
   constructor() {
     preloadCombatFxArt();
-    this.combat.onShake = (m, ms) => this.vfx.triggerShake(m, ms);
+    // Owner's call (Dec 2026): no screen shake from hitting monsters.
+    this.combat.onShake = null;
   }
 
   private static key(sh: RaidShot): string {

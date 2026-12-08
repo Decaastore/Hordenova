@@ -70,6 +70,29 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v198",
+    dateIso: "2026-12-08",
+    category: "INTERFACE",
+    title: {
+      en: "No More Screen Shake When Monsters Get Hit",
+      ptBR: "A tela não treme mais quando os monstros levam dano",
+    },
+    description: {
+      en: "Hitting monsters no longer shakes the screen — not on critical hits, Specials, Elite or Mini-Boss kills or big kill streaks. Hits keep their flashes and sparks.",
+      ptBR: "Acertar os monstros não faz mais a tela tremer — nem em acerto crítico, Especial, morte de Elite ou Mini-Chefe ou sequência de abates. Os acertos continuam com os brilhos e as faíscas.",
+    },
+    highlights: [
+      {
+        en: "Applies to the regular battle and to the Colossus fight.",
+        ptBR: "Vale para a partida normal e para a luta do Colosso.",
+      },
+      {
+        en: "The short shake stays only for a boss arriving and for blows on your castle and towers.",
+        ptBR: "O tremor curto fica só na chegada de um chefe e nos golpes contra o seu castelo e as suas torres.",
+      },
+    ],
+  },
+  {
     id: "v197",
     dateIso: "2026-12-08",
     category: "INTERFACE",

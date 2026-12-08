@@ -277,7 +277,8 @@ export function CanvasRenderer({
     const combatFx = new CombatFx();
     const lootFx = new LootFx();
     preloadCombatFxArt();
-    combatFx.onShake = (m, ms) => vfx.triggerShake(m, ms);
+    // Owner's call (Dec 2026): the screen no longer shakes when monsters take damage — hits keep their flashes and sparks.
+    combatFx.onShake = null;
     let flyingProjectiles = new Map<string, ProjectileInstance>();
     // TOWER MAGIC VFX — see specialVfx.ts. `seenSpecialIds` makes each
     // special projectile spawn its signature effect exactly once (rebuilt
