@@ -114,6 +114,9 @@ export interface EnemyInstance {
   direction: Vector2;
   slow: SlowEffect | null;
   burn: BurnEffect | null;
+  /** LENDÁRIO (Olho do Guardião) — while > 0, this enemy takes +markPct% damage from every tower (CombatSystem.tickCombat). */
+  markRemainingMs?: number;
+  markPct?: number;
   boss?: BossState;
   disablerState?: DisablerState;
   /** ATAQUES CONTRA AS TORRES — set only on the Elite Thrower (config/towerAssault.ts): its boulder-throw cadence, telegraph and target. */

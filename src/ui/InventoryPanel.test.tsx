@@ -284,7 +284,7 @@ describe("InventoryPanel — AMULET category (AMULETOS COMO ITENS REAIS)", () =>
   });
 
   it("clicking an amulet tile shows its real data in the side panel (large icon, name, category, effect)", () => {
-    const items = [{ ...makeItem("wardens_eye"), rolls: [15, 10] }];
+    const items = [{ ...makeItem("wardens_eye"), rolls: [22, 14, 26] }];
     const { container } = renderPanel({ inventory: items });
 
     // The tile's clickable content button wraps the icon, name, AND rarity
@@ -294,7 +294,7 @@ describe("InventoryPanel — AMULET category (AMULETOS COMO ITENS REAIS)", () =>
     act(() => nameButton!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 
     expect(container.textContent).toContain("Amulet");
-    expect(container.textContent).toContain("+15% Crit Chance");
-    expect(container.textContent).toContain("range 9–21");
+    expect(container.textContent).toContain("+22% Crit Chance");
+    expect(container.textContent).toContain("range 17–25");
   });
 });

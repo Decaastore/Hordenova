@@ -52,7 +52,7 @@ import {
 } from "@/config/prestige";
 import { getScaledEnemyStats, type EnemyType } from "@/config/enemyStats";
 import { getDropTable, rollDropTable } from "@/config/dropTables";
-import { itemBonusFrom, rerollCost, rollItemEffects } from "@/config/itemRolls";
+import { AURA_RADIUS, itemBonusFrom, rerollCost, rollItemEffects } from "@/config/itemRolls";
 import { createItemInstance, isForgeFeedItem, type ItemInstance } from "@/entities/Item";
 import { addItemWithCapacity, claimFromOverflow, DEFAULT_INVENTORY_CAPACITY, findItem } from "./InventoryManager";
 import { appendLedgerEvent } from "./EconomyLedger";
@@ -2954,21 +2954,31 @@ export class GameEngine {
     const lastStand = this.maxBaseHp > 0 && this.baseHp > 0 && this.baseHp / this.maxBaseHp < LAST_STAND_HP_FRACTION ? tb.lastStandDamagePct : 0;
     const sr = this.seasonRule;
     const hasTalents = tb.damagePct + tb.attackSpeedPct + tb.bossDamagePct + tb.critChancePct + tb.rangePct + lastStand > 0 || !!sr && (sr.critPct !== 0 || sr.rangePct !== 0 || sr.attackSpeedPct !== 0);
-    for (const tower of this.towers) {
-      const items = tower.equippedItemInstanceIds.map((id) => (id ? byId.get(id) : undefined)).filter((x): x is ItemInstance => !!x);
-      if (items.length === 0 && !hasTalents) {
-        tower.itemBonus = undefined;
-        continue;
+    const own = this.towers.map((tower) => itemBonusFrom(tower.equippedItemInstanceIds.map((id) => (id ? byId.get(id) : undefined)).filter((x): x is ItemInstance => !!x)));
+    // MÍTICO — the strongest crown aura reaching each tower (never its own, never stacked)
+    const crowned = this.towers.map((tower, i) => ({ tower, aura: own[i]!.auraDamagePct ?? 0 })).filter((c) => c.aura > 0);
+    this.towers.forEach((tower, i) => {
+      const b = own[i]!;
+      let aura = 0;
+      for (const c of crowned) {
+        if (c.tower !== tower && Math.hypot(c.tower.position.x - tower.position.x, c.tower.position.y - tower.position.y) <= AURA_RADIUS) aura = Math.max(aura, c.aura);
       }
-      const b = itemBonusFrom(items);
+      const hasItems = b.damagePct + b.attackSpeedPct + b.bossDamagePct + b.critChancePct + b.rangePct + (b.markPct ?? 0) + (b.auraDamagePct ?? 0) > 0;
+      if (!hasItems && !hasTalents && aura === 0) {
+        tower.itemBonus = undefined;
+        return;
+      }
       tower.itemBonus = {
-        damagePct: b.damagePct + tb.damagePct + lastStand,
+        damagePct: b.damagePct + tb.damagePct + lastStand + aura,
         attackSpeedPct: b.attackSpeedPct + tb.attackSpeedPct + (sr?.attackSpeedPct ?? 0),
         bossDamagePct: b.bossDamagePct + tb.bossDamagePct,
         critChancePct: b.critChancePct + tb.critChancePct + (sr?.critPct ?? 0),
         rangePct: b.rangePct + tb.rangePct + (sr?.rangePct ?? 0),
+        markPct: b.markPct ?? 0,
+        auraDamagePct: b.auraDamagePct ?? 0,
+        auraReceivedPct: aura,
       };
-    }
+    });
   }
 
   update(dtMs: number): void {

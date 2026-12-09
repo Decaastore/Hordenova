@@ -29,6 +29,7 @@ import { Effects, hasSkinShotFx, SKIN_BOLT_COLORS } from "@/battlefield3d/fx";
 import { animateTowerParts, buildTowerModel, type TowerModel } from "@/battlefield3d/models/towerModel";
 import { getTowerVisualStage, TOWER_PRESENTATION_SCALE } from "@/config/towerStats";
 import { getTowerStats, type TowerInstance } from "@/entities/Tower";
+import { AURA_RADIUS } from "@/config/itemRolls";
 import { MANA_MAX } from "@/config/towerMana";
 import { castleDressingFor } from "@/rendering/castleSprites";
 import { getActiveCastleSkin } from "@/rendering/castleSkinFx";
@@ -1528,7 +1529,132 @@ function towerKit(type: string, stage: number, skin: string, fused: string | nul
   return m;
 }
 
+/**
+ * TOP ITEMS ON THE TOWER — a Mythic crown or a Legendary eye floats over the
+ * tower that wears one, so everyone sees it at a glance. Built once and shared
+ * by every crowned/eyed tower (only the per-tower group is cloned).
+ */
+let crownKit: THREE.Group | null = null;
+function crownModel(): THREE.Group {
+  if (!crownKit) {
+    const gold = new THREE.MeshStandardMaterial({ color: "#ffcf4a", metalness: 0.9, roughness: 0.25, emissive: "#b07010", emissiveIntensity: 0.75 });
+    const ruby = new THREE.MeshStandardMaterial({ color: "#ff3a4a", metalness: 0.2, roughness: 0.15, emissive: "#c0102a", emissiveIntensity: 1.1 });
+    const outer = new THREE.Group();
+    const g = new THREE.Group();
+    g.name = "spin";
+    // tipped toward the viewer so the points read as a crown from the game's high camera
+    g.rotation.x = 0.6;
+    g.scale.setScalar(1.6);
+    outer.add(g);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(6.5, 1.3, 8, 28), gold);
+    band.rotation.x = Math.PI / 2;
+    g.add(band);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(1.5, i % 2 ? 4.5 : 7, 6), gold);
+      spike.position.set(Math.cos(a) * 6.5, i % 2 ? 2.6 : 3.8, Math.sin(a) * 6.5);
+      g.add(spike);
+      const gem = new THREE.Mesh(new THREE.SphereGeometry(i % 2 ? 0.9 : 1.2, 10, 8), ruby);
+      gem.position.set(Math.cos(a + Math.PI / 6) * 7.4, 0, Math.sin(a + Math.PI / 6) * 7.4);
+      g.add(gem);
+    }
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: "#ffcf5a", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7 }));
+    halo.scale.setScalar(40);
+    outer.add(halo);
+    crownKit = outer;
+  }
+  return crownKit.clone(true);
+}
+let crownAuraTex: THREE.Texture | null = null;
+/** The crown's aura on the ground: a faint golden wash with a brighter, soft-edged rim at its reach. */
+function crownAuraTexture(): THREE.Texture {
+  if (crownAuraTex) return crownAuraTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d")!;
+  const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, "rgba(255,210,110,0.10)");
+  g.addColorStop(0.78, "rgba(255,200,90,0.16)");
+  g.addColorStop(0.93, "rgba(255,226,150,0.85)");
+  g.addColorStop(0.97, "rgba(255,200,90,0.35)");
+  g.addColorStop(1, "rgba(255,190,80,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 256);
+  crownAuraTex = new THREE.CanvasTexture(c);
+  crownAuraTex.colorSpace = THREE.SRGBColorSpace;
+  return crownAuraTex;
+}
+function auraDisc(): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: crownAuraTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 }));
+  m.rotation.x = -Math.PI / 2;
+  m.renderOrder = 3;
+  return m;
+}
+let relicEyeTex: THREE.Texture | null = null;
+function relicEyeTexture(): THREE.Texture {
+  if (relicEyeTex) return relicEyeTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  const glow = x.createRadialGradient(64, 64, 4, 64, 64, 62);
+  glow.addColorStop(0, "rgba(220,170,255,0.9)");
+  glow.addColorStop(0.45, "rgba(150,70,255,0.35)");
+  glow.addColorStop(1, "rgba(80,20,160,0)");
+  x.fillStyle = glow;
+  x.fillRect(0, 0, 128, 128);
+  // almond of amber with a violet slit
+  x.beginPath();
+  x.moveTo(18, 64);
+  x.quadraticCurveTo(64, 22, 110, 64);
+  x.quadraticCurveTo(64, 106, 18, 64);
+  x.closePath();
+  const amber = x.createRadialGradient(64, 64, 2, 64, 64, 34);
+  amber.addColorStop(0, "#fff4c0");
+  amber.addColorStop(0.5, "#ffb52a");
+  amber.addColorStop(1, "#8a3a00");
+  x.fillStyle = amber;
+  x.fill();
+  x.lineWidth = 4;
+  x.strokeStyle = "#2a0a3a";
+  x.stroke();
+  x.fillStyle = "#3a0a6a";
+  x.beginPath();
+  x.ellipse(64, 64, 5, 17, 0, 0, Math.PI * 2);
+  x.fill();
+  relicEyeTex = new THREE.CanvasTexture(c);
+  relicEyeTex.colorSpace = THREE.SRGBColorSpace;
+  return relicEyeTex;
+}
+let eyeKit: THREE.Group | null = null;
+function eyeModel(): THREE.Group {
+  if (!eyeKit) {
+    const g = new THREE.Group();
+    const eye = new THREE.Sprite(new THREE.SpriteMaterial({ map: relicEyeTexture(), transparent: true, depthWrite: false, depthTest: false }));
+    eye.renderOrder = 12;
+    eye.scale.setScalar(24);
+    g.add(eye);
+    const rune = new THREE.Mesh(new THREE.TorusGeometry(8, 0.45, 6, 32), new THREE.MeshBasicMaterial({ color: "#b06cff", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    rune.rotation.x = Math.PI / 2;
+    rune.name = "rune";
+    g.add(rune);
+    eyeKit = g;
+  }
+  return eyeKit.clone(true);
+}
+
+function dropRelic(g: THREE.Object3D, r: NonNullable<LiveTower["relic"]>) {
+  g.remove(r.obj);
+  for (const m of [r.aura, r.wave]) {
+    if (!m) continue;
+    g.remove(m);
+    m.geometry.dispose();
+    (m.material as THREE.Material).dispose();
+  }
+}
+
 interface LiveTower {
+  /** TOP ITEMS — the crown / eye floating over the tower, and the aura's next pulse. */
+  relic?: { kind: "CROWN" | "EYE"; obj: THREE.Group; pulseAt: number; aura?: THREE.Mesh; wave?: THREE.Mesh; waveT?: number };
   /** ATAQUES CONTRA AS TORRES — last hit counter played, and the warning-ring timer. */
   siegeSeq?: number;
   /** 0 → 1 how "broken" the tower currently looks (eased), and the last repair counter played. */
@@ -1802,6 +1928,8 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
         if (e) {
           g.remove(e.obj);
           if (e.stars) g.remove(e.stars);
+          if (e.relic) dropRelic(g, e.relic);
+          e.relic = undefined;
         }
         const kit = towerKit(tw.type, stage, skin, fusedType);
         const obj = kit.root.clone(true);
@@ -1964,6 +2092,54 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
         if (disabled && tw.lastSiegeStyle === "FREEZE" && Math.random() < 0.35) fx.mote(base.clone().setY(base.y + 6), "#9fdcff", 12, 12);
         if (!disabled && tw.hp < tw.maxHp * 0.5 && Math.random() < 0.06) fx.smokePuff(base.clone().setY(base.y + 22), 0.35);
       }
+      // TOP ITEMS — a Mythic crown (with its aura pulsing over the towers around it) or a Legendary eye over the tower
+      {
+        const ib = tw.itemBonus;
+        const kind = (ib?.auraDamagePct ?? 0) > 0 ? "CROWN" : (ib?.markPct ?? 0) > 0 ? "EYE" : null;
+        if (e.relic && e.relic.kind !== kind) {
+          dropRelic(g, e.relic);
+          e.relic = undefined;
+        }
+        if (kind && !e.relic) {
+          e.relic = { kind, obj: kind === "CROWN" ? crownModel() : eyeModel(), pulseAt: t + 0.4 };
+          g.add(e.relic.obj);
+          if (kind === "CROWN") {
+            e.relic.aura = auraDisc();
+            e.relic.wave = auraDisc();
+            e.relic.waveT = 0;
+            g.add(e.relic.aura, e.relic.wave);
+          }
+        }
+        if (e.relic) {
+          const base = e.obj.position;
+          const r = e.relic;
+          const top = base.y + 38 * TOWER_PRESENTATION_SCALE + (r.kind === "CROWN" ? 16 : 18);
+          r.obj.position.set(base.x, top + Math.sin(t * 2.2 + base.x * 0.05) * 1.6, base.z);
+          if (r.kind === "CROWN") {
+            const spin = r.obj.getObjectByName("spin");
+            if (spin) spin.rotation.y += dt * 0.7;
+            if (Math.random() < 0.35) fx.mote(r.obj.position.clone(), "#ffcf5a", 7, 10);
+            // the aura on the ground: a steady golden wash out to its reach, and a soft wave rolling out to it
+            const auraR = loc({ x: tw.position.x + AURA_RADIUS, y: tw.position.y }).distanceTo(loc(tw.position));
+            if (r.aura && r.wave) {
+              r.aura.position.set(base.x, 0.9, base.z);
+              r.aura.scale.setScalar(auraR);
+              (r.aura.material as THREE.MeshBasicMaterial).opacity = 0.32 + Math.sin(t * 1.6) * 0.08;
+              r.waveT = ((r.waveT ?? 0) + dt / 2.4) % 1;
+              const k = r.waveT;
+              r.wave.position.set(base.x, 1, base.z);
+              r.wave.scale.setScalar(auraR * (0.25 + 0.75 * (1 - (1 - k) * (1 - k))));
+              (r.wave.material as THREE.MeshBasicMaterial).opacity = 0.55 * Math.sin(k * Math.PI);
+            }
+          } else {
+            const rune = r.obj.getObjectByName("rune");
+            if (rune) rune.rotation.z += dt * 1.6;
+            if (Math.random() < 0.18) fx.mote(r.obj.position.clone(), "#b06cff", 6, 6);
+          }
+        }
+        // a tower lifted by a crown nearby: golden motes drift up from its base
+        if ((ib?.auraReceivedPct ?? 0) > 0 && Math.random() < 0.06) fx.mote(e.obj.position.clone().setY(e.obj.position.y + 4), "#ffcf5a", 10, 22);
+      }
       // BOSS FURY — stunned by a roar: golden stars wheeling over the tower, and a dizzy wobble
       if ((tw.roarStunMs ?? 0) > 0) {
         const top = e.obj.position.y + 38 * TOWER_PRESENTATION_SCALE;
@@ -2051,6 +2227,7 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
       if (!seen.has(id)) {
         g.remove(e.obj);
         if (e.stars) g.remove(e.stars);
+        if (e.relic) dropRelic(g, e.relic);
         for (const gl of e.glows) gl.mat.dispose();
         for (const h of e.halos) h.sprite.material.dispose();
         live.current.delete(id);

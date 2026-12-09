@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ITEM_DEFINITIONS } from "./itemDefinitions";
-import { effectRange, itemBonusFrom, itemEffectsOf, itemRollQuality, rerollCost, rollItemEffects } from "./itemRolls";
+import { ITEM_CRIT_MULTIPLIER, effectRange, itemBonusFrom, itemEffectsOf, itemRollQuality, rerollCost, rollItemEffects } from "./itemRolls";
 import { createItemInstance } from "@/entities/Item";
 
 describe("item rolls", () => {
@@ -9,7 +9,7 @@ describe("item rolls", () => {
       for (const r of [0, 0.37, 0.999]) {
         const rolls = rollItemEffects(def, () => r);
         def.effects.forEach((effect, i) => {
-          const { min, max } = effectRange(effect);
+          const { min, max } = effectRange(effect, def.rarity);
           expect(rolls[i]).toBeGreaterThanOrEqual(min);
           expect(rolls[i]).toBeLessThanOrEqual(max);
         });
@@ -21,7 +21,28 @@ describe("item rolls", () => {
     const total = (id: keyof typeof ITEM_DEFINITIONS) => ITEM_DEFINITIONS[id].effects.reduce((s, e) => s + e.value, 0);
     expect(total("crown_of_the_hollow_king")).toBeGreaterThan(total("wardens_eye"));
     expect(total("wardens_eye")).toBeGreaterThan(total("ancient_core"));
-    expect(ITEM_DEFINITIONS.crown_of_the_hollow_king.effects.length).toBe(3);
+    expect(ITEM_DEFINITIONS.crown_of_the_hollow_king.effects.length).toBe(4);
+  });
+
+  it("each top rarity is worth it: the worst Mythic beats the best Legendary, the worst Legendary beats the best Epic", () => {
+    // general damage on the tower that wears it (crits at ITEM_CRIT_MULTIPLIER; mark/aura/boss bonus left out)
+    const power = (id: keyof typeof ITEM_DEFINITIONS, side: "min" | "max") => {
+      const def = ITEM_DEFINITIONS[id];
+      let dmg = 0, as = 0, crit = 0;
+      for (const e of def.effects) {
+        const v = effectRange(e, def.rarity)[side];
+        if (e.kind === "TOWER_DAMAGE_PERCENT") dmg += v;
+        else if (e.kind === "TOWER_ATTACK_SPEED_PERCENT") as += v;
+        else if (e.kind === "CRIT_CHANCE_PERCENT") crit += v;
+      }
+      return (1 + dmg / 100) * (1 + as / 100) * (1 + (crit / 100) * (ITEM_CRIT_MULTIPLIER - 1));
+    };
+    expect(power("crown_of_the_hollow_king", "min")).toBeGreaterThan(power("wardens_eye", "max"));
+    expect(power("wardens_eye", "min")).toBeGreaterThan(power("hollow_sigil", "max"));
+    expect(power("hollow_sigil", "min")).toBeGreaterThan(1);
+    // the specials only live on the top two
+    expect(itemBonusFrom([{ itemDefinitionId: "wardens_eye" }]).markPct).toBe(25);
+    expect(itemBonusFrom([{ itemDefinitionId: "crown_of_the_hollow_king" }]).auraDamagePct).toBe(10);
   });
 
   it("a new copy carries its own rolls; an old copy without rolls uses the listed value", () => {

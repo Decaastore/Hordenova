@@ -85,7 +85,7 @@ export function ItemDetailsBody({ item, gemShards, onReroll, equippedOn }: ItemD
         ) : (
           <>
             {itemEffectsOf({ itemDefinitionId: item.itemDefinitionId, rolls }).map((effect, i) => {
-              const range = effectRange(def.effects[i]!);
+              const range = effectRange(def.effects[i]!, def.rarity);
               return (
                 <div key={i} style={effectLineStyle} className={justRolled ? "hn-roll-flash" : undefined}>
                   {t(`itemEffect.${effect.kind}` as TranslationKey, { value: effect.value })}

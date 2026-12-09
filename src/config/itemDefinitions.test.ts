@@ -32,8 +32,8 @@ describe("itemDefinitions — AMULET category", () => {
       rarity: "EPIC",
       category: "AMULET",
       effects: [
-        { kind: "BOSS_DAMAGE_PERCENT", value: 20 },
-        { kind: "TOWER_DAMAGE_PERCENT", value: 5 },
+        { kind: "BOSS_DAMAGE_PERCENT", value: 25 },
+        { kind: "TOWER_DAMAGE_PERCENT", value: 10 },
       ],
       source: { type: "BOSS_DROP", refId: "hollow-warden" },
       tradable: true,
@@ -42,8 +42,9 @@ describe("itemDefinitions — AMULET category", () => {
       rarity: "LEGENDARY",
       category: "AMULET",
       effects: [
-        { kind: "CRIT_CHANCE_PERCENT", value: 15 },
-        { kind: "TOWER_ATTACK_SPEED_PERCENT", value: 10 },
+        { kind: "CRIT_CHANCE_PERCENT", value: 20 },
+        { kind: "TOWER_ATTACK_SPEED_PERCENT", value: 15 },
+        { kind: "MARK_PERCENT", value: 25 },
       ],
       source: { type: "BOSS_DROP", refId: "hollow-warden" },
       tradable: true,

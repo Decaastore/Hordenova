@@ -97,6 +97,8 @@ export interface TowerInstance {
   lastSiegeFrom?: Vector2;
   /** Bumped by every paid repair — the renderers diff it to play the "restored" effect once. */
   repairSeq?: number;
+  /** LENDÁRIO (Olho do Guardião) — hits landed since this tower's last mark (runtime only). */
+  markHitCount?: number;
 
   /**
    * BALANCEAMENTO DEFINITIVO spec section 7 — Tower Equipment Slots.

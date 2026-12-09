@@ -182,6 +182,9 @@ export function TowerInfoPanel({
       {survival.maxShield > 0 && <Row label={t("towerInfo.shield")} value={`${Math.ceil(tower.shieldHp)} / ${survival.maxShield}`} />}
       {(tower.siegeBurn?.remainingMs ?? 0) > 0 && <div style={{ fontSize: 10.5, color: "#ff9a4a", marginTop: 2 }}>{t("towerInfo.burning")}</div>}
       {(tower.cursedRemainingMs ?? 0) > 0 && <div style={{ fontSize: 10.5, color: "#c79bff", marginTop: 2 }}>{t("towerInfo.cursed")}</div>}
+      {(tower.itemBonus?.auraDamagePct ?? 0) > 0 && <div style={{ fontSize: 10.5, color: "#ffd36a", marginTop: 2 }} data-testid="tower-aura-giver">{t("towerInfo.auraGiver", { n: tower.itemBonus!.auraDamagePct! })}</div>}
+      {(tower.itemBonus?.auraReceivedPct ?? 0) > 0 && <div style={{ fontSize: 10.5, color: "#ffd36a", marginTop: 2 }}>{t("towerInfo.auraReceived", { n: tower.itemBonus!.auraReceivedPct! })}</div>}
+      {(tower.itemBonus?.markPct ?? 0) > 0 && <div style={{ fontSize: 10.5, color: "#c79bff", marginTop: 2 }}>{t("towerInfo.marker", { n: tower.itemBonus!.markPct! })}</div>}
       {tower.disabledRemainingMs > 0 && tower.lastSiegeStyle === "FREEZE" && <div style={{ fontSize: 10.5, color: "#9fdcff", marginTop: 2 }}>{t("towerInfo.frozen")}</div>}
       {onRepair && repairCost > 0 && (
         <button

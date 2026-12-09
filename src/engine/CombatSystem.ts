@@ -1,5 +1,5 @@
 import type { TargetMode } from "@/config/targetMode";
-import { ITEM_CRIT_MULTIPLIER } from "@/config/itemRolls";
+import { ITEM_CRIT_MULTIPLIER, MARK_DURATION_MS, MARK_EVERY_HITS } from "@/config/itemRolls";
 import {
   disableTower,
   getEquippedSkinGameplayEffect,
@@ -181,6 +181,13 @@ export function tickCombat(
 ): CombatTickResult {
   const projectiles: ProjectileInstance[] = [];
   const damageEvents: DamageEvent[] = [];
+  // LENDÁRIO — marks fade with the (speed-scaled) combat clock
+  for (const enemy of enemies) {
+    if (enemy.markRemainingMs && enemy.markRemainingMs > 0) {
+      enemy.markRemainingMs = Math.max(0, enemy.markRemainingMs - dtMs);
+      if (enemy.markRemainingMs === 0) enemy.markPct = 0;
+    }
+  }
 
   const dealDamage = (
     tower: TowerInstance,
@@ -212,6 +219,16 @@ export function tickCombat(
       if (!isCrit && items.critChancePct > 0 && Math.random() < items.critChancePct / 100) {
         effectiveDamage *= ITEM_CRIT_MULTIPLIER;
         isCrit = true;
+      }
+    }
+    // LENDÁRIO — a marked enemy takes more from every tower
+    if (enemy.markRemainingMs && enemy.markRemainingMs > 0 && enemy.markPct) effectiveDamage *= 1 + enemy.markPct / 100;
+    if (items?.markPct && items.markPct > 0) {
+      tower.markHitCount = (tower.markHitCount ?? 0) + 1;
+      if (tower.markHitCount >= MARK_EVERY_HITS) {
+        tower.markHitCount = 0;
+        enemy.markPct = Math.max(enemy.markRemainingMs ? (enemy.markPct ?? 0) : 0, items.markPct);
+        enemy.markRemainingMs = MARK_DURATION_MS;
       }
     }
     const wasAlive = !isEnemyDead(enemy);

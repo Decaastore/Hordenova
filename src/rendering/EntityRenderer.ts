@@ -4359,3 +4359,116 @@ function drawIronwoodArrow(
   ctx.stroke();
   ctx.restore();
 }
+
+// ---------------------------------------------------------------------------
+// TOP ITEMS — what a Legendary / Mythic item shows on the map (2D side).
+// ---------------------------------------------------------------------------
+
+/** 2D-only view (the 3D layer builds its own): a gold crown with a pulsing aura ring under a Mythic tower, or an amber eye over a Legendary one. */
+export function drawTowerRelic(
+  ctx: CanvasRenderingContext2D,
+  tower: { position: { x: number; y: number }; itemBonus?: { auraDamagePct?: number; markPct?: number } },
+  timeMs: number,
+  auraRadius: number,
+): void {
+  const crown = (tower.itemBonus?.auraDamagePct ?? 0) > 0;
+  const eye = !crown && (tower.itemBonus?.markPct ?? 0) > 0;
+  if (!crown && !eye) return;
+  const { x, y } = tower.position;
+  const bob = Math.sin(timeMs / 420 + x * 0.05) * 1.6;
+  const cy = y - 46 + bob;
+  ctx.save();
+  if (crown) {
+    // the aura: a soft gold ring swelling out to the aura's reach
+    const k = (timeMs % 1800) / 1800;
+    ctx.globalAlpha = 0.55 * (1 - k);
+    ctx.strokeStyle = "#ffcf5a";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2, auraRadius * k, auraRadius * k * 0.55, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    const halo = ctx.createRadialGradient(x, cy, 1, x, cy, 16);
+    halo.addColorStop(0, "rgba(255,220,120,0.75)");
+    halo.addColorStop(1, "rgba(255,200,80,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 16, cy - 16, 32, 32);
+    ctx.fillStyle = "#ffcf4a";
+    ctx.strokeStyle = "#7a4a08";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x - 9, cy + 5);
+    ctx.lineTo(x - 9, cy - 3);
+    ctx.lineTo(x - 5, cy + 1);
+    ctx.lineTo(x, cy - 7);
+    ctx.lineTo(x + 5, cy + 1);
+    ctx.lineTo(x + 9, cy - 3);
+    ctx.lineTo(x + 9, cy + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ff3a4a";
+    for (const gx of [-5, 0, 5]) {
+      ctx.beginPath();
+      ctx.arc(x + gx, cy + 2.6, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    const halo = ctx.createRadialGradient(x, cy, 1, x, cy, 14);
+    halo.addColorStop(0, "rgba(200,140,255,0.7)");
+    halo.addColorStop(1, "rgba(120,50,220,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 14, cy - 14, 28, 28);
+    ctx.fillStyle = "#ffb52a";
+    ctx.strokeStyle = "#2a0a3a";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x - 9, cy);
+    ctx.quadraticCurveTo(x, cy - 7, x + 9, cy);
+    ctx.quadraticCurveTo(x, cy + 7, x - 9, cy);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#3a0a6a";
+    ctx.beginPath();
+    ctx.ellipse(x, cy, 1.4, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** A marked enemy (Legendary eye): a soft violet glow at its feet with three turning rune arcs, so the player sees which target every tower should hit. */
+export function drawEnemyMark(ctx: CanvasRenderingContext2D, enemy: { position: { x: number; y: number }; markRemainingMs?: number }, timeMs: number): void {
+  const left = enemy.markRemainingMs ?? 0;
+  if (left <= 0) return;
+  const { x, y } = enemy.position;
+  const fade = Math.min(1, left / 400);
+  const a = timeMs / 650;
+  const cy = y + 4;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = fade;
+  ctx.translate(x, cy);
+  ctx.scale(1, 0.46);
+  const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+  glow.addColorStop(0, "rgba(170,90,255,0.45)");
+  glow.addColorStop(0.7, "rgba(120,50,220,0.18)");
+  glow.addColorStop(1, "rgba(90,20,180,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const s0 = a + (i / 3) * Math.PI * 2;
+    ctx.strokeStyle = "rgba(200,150,255,0.9)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, s0, s0 + 1.3);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,225,170,0.95)";
+    ctx.beginPath();
+    ctx.arc(Math.cos(s0 + 1.55) * 15, Math.sin(s0 + 1.55) * 15, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}

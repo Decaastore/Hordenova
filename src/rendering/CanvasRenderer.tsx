@@ -51,7 +51,8 @@ import {
   drawSlot,
   drawVignette,
 } from "./MapRenderer";
-import { drawBossAura, drawEliteAura, drawEnemy, drawEnemyHpBar, drawEnrageShieldRing, drawProjectile, drawTower, getEnemyVfxProfile, drawBossFury, drawTowerStun } from "./EntityRenderer";
+import { drawBossAura, drawEliteAura, drawEnemy, drawEnemyHpBar, drawEnrageShieldRing, drawProjectile, drawTower, getEnemyVfxProfile, drawBossFury, drawTowerStun, drawTowerRelic, drawEnemyMark } from "./EntityRenderer";
+import { AURA_RADIUS } from "@/config/itemRolls";
 import { VfxManager } from "./vfx";
 import { SpecialVfxLayer } from "./specialVfx";
 import { setSpriteBiome } from "./enemySprites";
@@ -608,7 +609,10 @@ export function CanvasRenderer({
         ctx.save();
         upright(ctx, tower.position.x, tower.position.y);
         drawTower(ctx, tower, tower.id === snapshot.selectedTowerId, timestamp, attackFlashMs, false, !!hidden3DTowerIds?.current?.has(tower.id));
-        if (!hidden3DTowerIds?.current?.has(tower.id)) drawTowerStun(ctx, tower, timestamp);
+        if (!hidden3DTowerIds?.current?.has(tower.id)) {
+          drawTowerStun(ctx, tower, timestamp);
+          drawTowerRelic(ctx, tower, timestamp, AURA_RADIUS);
+        }
         ctx.restore();
         if (tower.id === snapshot.selectedTowerId) {
           drawRangeCircle(ctx, tower.position, getTowerStats(tower).range);
@@ -837,6 +841,7 @@ export function CanvasRenderer({
         if (emergenceProgress(enemy.distanceTraveled) < 1 || insideCastle(enemy)) continue;
         ctx.save();
         upright(ctx, enemy.position.x, enemy.position.y);
+        drawEnemyMark(ctx, enemy, timestamp);
         drawEnemyHpBar(ctx, enemy);
         ctx.restore();
       }

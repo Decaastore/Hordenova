@@ -1149,7 +1149,7 @@ function sanitizeItemRolls<T extends { itemDefinitionId: string; rolls?: unknown
   }
   const rolls = def.effects.map((effect, i) => {
     const v = raw[i];
-    const { min, max } = effectRange(effect);
+    const { min, max } = effectRange(effect, def.rarity);
     return typeof v === "number" && Number.isFinite(v) && v >= min - 1e-9 && v <= max + 1e-9 ? v : effect.value;
   });
   return { ...item, rolls };

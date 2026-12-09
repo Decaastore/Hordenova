@@ -65,7 +65,7 @@ export function ItemTooltip({ itemDefinitionId }: { itemDefinitionId: string }) 
         <div style={sectionStyle}>
           <div style={sectionLabelStyle}>{t("inventory.effects")}</div>
           {def.effects.map((effect, i) => {
-            const range = effectRange(effect);
+            const range = effectRange(effect, def.rarity);
             return (
               <div key={i} style={effectLineStyle}>
                 {t(`itemEffect.${effect.kind}` as TranslationKey, { value: `${range.min}–${range.max}` })}

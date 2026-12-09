@@ -937,6 +937,9 @@ export const ptBR: TranslationSchema = {
     repair: "Reparar · {cost} de ouro",
     burning: "Em chamas: perde vida por alguns segundos",
     cursed: "Amaldiçoada: ataca mais devagar por um tempo",
+    auraGiver: "Coroa do Rei Oco: torres em volta +{n}% de dano",
+    auraReceived: "Aura da Coroa: +{n}% de dano",
+    marker: "Olho do Guardião: marca o alvo (+{n}% de dano de todas as torres)",
     frozen: "Congelada: não ataca por um momento",
     special: "Especialização",
     maxLevel: "NÍVEL MÁXIMO",
@@ -1855,6 +1858,8 @@ export const ptBR: TranslationSchema = {
     TOWER_ATTACK_SPEED_PERCENT: "+{value}% Velocidade de Ataque",
     BOSS_DAMAGE_PERCENT: "+{value}% Dano em Chefes",
     CRIT_CHANCE_PERCENT: "+{value}% Chance de Crítico",
+    MARK_PERCENT: "Marca: a cada 5 acertos o alvo leva +{value}% de dano de todas as torres por 3s",
+    AURA_DAMAGE_PERCENT: "Aura: torres próximas causam +{value}% de dano",
     COSMETIC_ONLY: "Apenas cosmético",
   },
   items: {

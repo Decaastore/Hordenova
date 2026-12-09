@@ -33,6 +33,10 @@ export type ItemEffectKind =
   | "TOWER_ATTACK_SPEED_PERCENT"
   | "BOSS_DAMAGE_PERCENT"
   | "CRIT_CHANCE_PERCENT"
+  /** LENDÁRIO — every MARK_EVERY_HITS hits, this tower marks its target: for MARK_DURATION_MS it takes +value% damage from EVERY tower (config/itemRolls.ts). */
+  | "MARK_PERCENT"
+  /** MÍTICO — every OTHER tower within AURA_RADIUS of this one deals +value% damage (the strongest aura wins, auras don't stack). */
+  | "AURA_DAMAGE_PERCENT"
   | "COSMETIC_ONLY";
 
 export interface ItemEffect {
@@ -99,6 +103,17 @@ export type ItemId = (typeof ITEM_TYPES)[number];
  * stat, Epic and Legendary two, the Mythic three. Their chance of dropping is
  * what keeps them rare (dropTables.ts), never a hidden rule.
  */
+/*
+ * TOP ITEMS WORTH IT (owner's call, Dec 2026: "o épico e o mítico têm que
+ * valer a pena"). Each rarity is a clear step over the one below on the tower
+ * that wears it (crit counted at ITEM_CRIT_MULTIPLIER):
+ *   Rare core       +7%
+ *   Epic sigil      +10%, +37% vs bosses
+ *   Legendary eye   ~+26%, and its MARK makes the target take +25% from every tower
+ *   Mythic crown    ~+51%, +89% vs bosses, and its AURA lifts every tower nearby +10%
+ * Legendary and Mythic roll in a tighter band (itemRolls.ts ROLL_FACTORS), so
+ * the worst Mythic still beats the best Legendary, which beats the best Epic.
+ */
 export const ITEM_DEFINITIONS: Record<ItemId, ItemDefinition> = {
   // A common trophy of having faced the Warden and lived — soulbound on
   // purpose (spec section 17 asks for at least one real example): a
@@ -147,8 +162,8 @@ export const ITEM_DEFINITIONS: Record<ItemId, ItemDefinition> = {
     rarity: "EPIC",
     category: "AMULET",
     effects: [
-      { kind: "BOSS_DAMAGE_PERCENT", value: 20 },
-      { kind: "TOWER_DAMAGE_PERCENT", value: 5 },
+      { kind: "BOSS_DAMAGE_PERCENT", value: 25 },
+      { kind: "TOWER_DAMAGE_PERCENT", value: 10 },
     ],
     source: { type: "BOSS_DROP", refId: "hollow-warden" },
     tradable: true,
@@ -162,8 +177,9 @@ export const ITEM_DEFINITIONS: Record<ItemId, ItemDefinition> = {
     rarity: "LEGENDARY",
     category: "AMULET",
     effects: [
-      { kind: "CRIT_CHANCE_PERCENT", value: 15 },
-      { kind: "TOWER_ATTACK_SPEED_PERCENT", value: 10 },
+      { kind: "CRIT_CHANCE_PERCENT", value: 20 },
+      { kind: "TOWER_ATTACK_SPEED_PERCENT", value: 15 },
+      { kind: "MARK_PERCENT", value: 25 },
     ],
     source: { type: "BOSS_DROP", refId: "hollow-warden" },
     tradable: true,
@@ -179,9 +195,10 @@ export const ITEM_DEFINITIONS: Record<ItemId, ItemDefinition> = {
     rarity: "MYTHIC",
     category: "ARTIFACT",
     effects: [
-      { kind: "TOWER_DAMAGE_PERCENT", value: 30 },
-      { kind: "BOSS_DAMAGE_PERCENT", value: 15 },
-      { kind: "TOWER_ATTACK_SPEED_PERCENT", value: 10 },
+      { kind: "TOWER_DAMAGE_PERCENT", value: 35 },
+      { kind: "BOSS_DAMAGE_PERCENT", value: 25 },
+      { kind: "TOWER_ATTACK_SPEED_PERCENT", value: 12 },
+      { kind: "AURA_DAMAGE_PERCENT", value: 10 },
     ],
     source: { type: "BOSS_DROP", refId: "hollow-warden" },
     tradable: true,
@@ -198,9 +215,9 @@ export const ITEM_DEFINITIONS: Record<ItemId, ItemDefinition> = {
     rarity: "LEGENDARY",
     category: "ARTIFACT",
     effects: [
-      { kind: "TOWER_DAMAGE_PERCENT", value: 8 },
-      { kind: "BOSS_DAMAGE_PERCENT", value: 10 },
-      { kind: "TOWER_ATTACK_SPEED_PERCENT", value: 6 },
+      { kind: "TOWER_DAMAGE_PERCENT", value: 14 },
+      { kind: "BOSS_DAMAGE_PERCENT", value: 15 },
+      { kind: "TOWER_ATTACK_SPEED_PERCENT", value: 10 },
     ],
     source: { type: "RANKED", refId: "ETERNAL:1" },
     tradable: false,
@@ -212,8 +229,8 @@ export const ITEM_DEFINITIONS: Record<ItemId, ItemDefinition> = {
     rarity: "EPIC",
     category: "RELIC",
     effects: [
-      { kind: "TOWER_DAMAGE_PERCENT", value: 7 },
-      { kind: "CRIT_CHANCE_PERCENT", value: 7 },
+      { kind: "TOWER_DAMAGE_PERCENT", value: 9 },
+      { kind: "CRIT_CHANCE_PERCENT", value: 10 },
     ],
     source: { type: "RANKED", refId: "ETERNAL:2-3" },
     tradable: false,

@@ -936,6 +936,9 @@ export const en = {
     repair: "Repair · {cost} gold",
     burning: "On fire: losing HP for a few seconds",
     cursed: "Cursed: attacks slower for a while",
+    auraGiver: "Crown of the Hollow King: nearby towers +{n}% damage",
+    auraReceived: "Crown's aura: +{n}% damage",
+    marker: "Warden's Eye: marks the target (+{n}% damage from all towers)",
     frozen: "Frozen: can't attack for a moment",
     special: "Specialization",
     maxLevel: "MAX LEVEL",
@@ -1854,6 +1857,8 @@ export const en = {
     TOWER_ATTACK_SPEED_PERCENT: "+{value}% Attack Speed",
     BOSS_DAMAGE_PERCENT: "+{value}% Boss Damage",
     CRIT_CHANCE_PERCENT: "+{value}% Crit Chance",
+    MARK_PERCENT: "Mark: every 5 hits the target takes +{value}% damage from all towers for 3s",
+    AURA_DAMAGE_PERCENT: "Aura: nearby towers deal +{value}% damage",
     COSMETIC_ONLY: "Cosmetic only",
   },
   items: {

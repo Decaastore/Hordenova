@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v202",
+    dateIso: "2026-12-09",
+    category: "ITEMS",
+    title: {
+      en: "Epic, Legendary and Mythic Items Worth Hunting",
+      ptBR: "Itens Épicos, Lendários e Míticos que valem a caça",
+    },
+    description: {
+      en: "The top items got much stronger and each one now has its own power and look on the map. Every rarity is a clear step up from the one below, and a Legendary or Mythic can no longer come out weak.",
+      ptBR: "Os itens mais raros ficaram bem mais fortes, e os do topo ganharam poder próprio e visual no mapa. Cada raridade agora é um salto claro em relação à de baixo, e um Lendário ou Mítico não sai mais fraco.",
+    },
+    highlights: [
+      {
+        en: "Crown of the Hollow King (Mythic): +35% damage, +25% vs bosses, +12% attack speed, and an aura that gives every tower around it +10% damage. A gold crown floats over the tower and a soft golden glow on the ground shows how far the aura reaches.",
+        ptBR: "Coroa do Rei Oco (Mítico): +35% de dano, +25% em chefes, +12% de velocidade e uma aura que dá +10% de dano a todas as torres em volta. Uma coroa de ouro flutua sobre a torre e um brilho dourado no chão mostra até onde a aura chega.",
+      },
+      {
+        en: "Warden's Eye (Legendary): +20% crit chance, +15% attack speed, and every 5 hits it marks the target: for 3 seconds it takes +25% damage from all your towers. An amber eye watches over the tower and marked enemies glow violet.",
+        ptBR: "Olho do Guardião (Lendário): +20% de crítico, +15% de velocidade e, a cada 5 acertos, marca o alvo: por 3 segundos ele leva +25% de dano de todas as suas torres. Um olho de âmbar vigia sobre a torre e o inimigo marcado brilha em violeta.",
+      },
+      {
+        en: "Hollow Sigil (Epic) now gives +10% damage and +25% vs bosses. The Eternal ranking relics also went up: Hourglass of the Immortal +14% damage, +15% vs bosses, +10% speed; Eternal Sand +9% damage, +10% crit.",
+        ptBR: "Sigilo Oco (Épico) agora dá +10% de dano e +25% em chefes. As relíquias do ranking Eterno também subiram: Ampulheta do Imortal +14% de dano, +15% em chefes, +10% de velocidade; Areia Eterna +9% de dano, +10% de crítico.",
+      },
+      {
+        en: "Legendary and Mythic copies now roll between 85% and 125% of their listed values (was 60%–140%), so the weakest Mythic still beats the best Legendary. Copies whose old roll falls outside the new range use the listed value.",
+        ptBR: "Cópias Lendárias e Míticas agora sorteiam entre 85% e 125% do valor listado (antes 60%–140%), então o Mítico mais fraco ainda supera o melhor Lendário. Cópias cujo sorteio antigo ficou fora da nova faixa passam a usar o valor listado.",
+      },
+    ],
+  },
+  {
     id: "v201",
     dateIso: "2026-12-09",
     category: "SYSTEMS",
