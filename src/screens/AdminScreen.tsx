@@ -46,7 +46,7 @@ function countryName(code: string): string {
 }
 const VIEW_NAMES: Record<string, string> = {
   HOME: "Home", SEASON: "Season", PASS: "Passe", RANKING: "Ranking", WIKI: "Wiki", NOVIDADES: "Novidades", MARKETPLACE: "Marketplace",
-  STORE: "Loja", ACCOUNT: "Conta", SUPPORT: "Suporte", BOSSES: "Bosses", FAQ: "FAQ", CREATORS: "Criadores", GAME: "Partida", DUEL: "Duelo", COLOSSUS: "Chefe Global", ADMIN: "Painel",
+  STORE: "Loja", ACCOUNT: "Conta", SUPPORT: "Suporte", BOSSES: "Bosses", FAQ: "FAQ", TERMS: "Termos", CREATORS: "Criadores", GAME: "Partida", DUEL: "Duelo", COLOSSUS: "Chefe Global", ADMIN: "Painel",
 };
 
 export function AdminScreen({ onExit, onOpenAccount }: AdminScreenProps) {

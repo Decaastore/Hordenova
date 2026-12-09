@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v201",
+    dateIso: "2026-12-09",
+    category: "SYSTEMS",
+    title: {
+      en: "Terms of Use and Fairer Item Prices",
+      ptBR: "Termos de uso e preços de item mais justos",
+    },
+    description: {
+      en: "The site now has a Terms of Use page with the game's rules in plain words, including how selling items for money outside the game works. The minimum price for trading or auctioning an item now follows how hard it really is to get.",
+      ptBR: "O site agora tem uma página de Termos de uso com as regras do jogo em palavras simples, incluindo como fica a venda de itens por dinheiro fora do jogo. O preço mínimo para trocar ou leiloar um item agora acompanha o quanto ele é difícil de conseguir.",
+    },
+    highlights: [
+      {
+        en: "New Terms page, linked at the bottom of the Home: accounts, Gems and refunds, trading, fair play and contact.",
+        ptBR: "Nova página de Termos, com link no rodapé da Home: conta, Gemas e reembolso, trocas, jogo limpo e contato.",
+      },
+      {
+        en: "Items sold for money outside the game are delivered through the in-game Trade, under the same rules as any trade. The game doesn't broker or guarantee those deals.",
+        ptBR: "Itens vendidos por dinheiro fora do jogo são entregues pela Troca do jogo, com as mesmas regras de qualquer troca. O jogo não intermedeia nem garante esses negócios.",
+      },
+      {
+        en: "New minimum prices in Purchased Gems: Rare 150, Epic 400, Legendary 1,000 and Mythic 3,000 (Common and Uncommon stay at 20 and 50), with listing fees adjusted to match. Trading and the Marketplace open with the game's servers.",
+        ptBR: "Novos preços mínimos em Gemas Compradas: Raro 150, Épico 400, Lendário 1.000 e Mítico 3.000 (Comum e Incomum continuam 20 e 50), com as taxas de anúncio ajustadas junto. A Troca e o Mercado abrem com os servidores do jogo.",
+      },
+    ],
+  },
+  {
     id: "v200",
     dateIso: "2026-12-08",
     category: "CONTENT",

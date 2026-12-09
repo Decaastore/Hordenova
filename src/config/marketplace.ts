@@ -18,14 +18,25 @@ import { PHASES } from "./phaseConfig";
  * auction ENTRY DOOR — never its "value". The market (bidding) decides the
  * real price; this is only the accessible minimum needed to block a
  * joke/zero-effort listing (spec sections 6/7/24).
+ *
+ * RE-TUNED (owner's call, Dec 2026 — "compatível com a raridade e a
+ * dificuldade"): the floor now follows how hard each rarity really is to
+ * get. Drop odds per boss kill (config/dropTables.ts) fall ~3.5-4.5x per
+ * step up to Legendary (72 / 21 / 5.5 / 1.2 / 0.28%) and then ~14x to
+ * Mythic (0.02%), and the Forge recipes climb the same way
+ * (config/expeditions.ts). The old floors only doubled each step, so a
+ * Mythic could change hands for barely twice a Legendary. These are the
+ * same floors a Gem trade uses (checkTradeBalance below) — including a
+ * trade that delivers an item sold for money outside the game: whoever
+ * receives it still pays at least this floor in Purchased Gems.
  */
 export const AUCTION_MIN_BID_BY_RARITY: Record<Rarity, number> = {
   COMMON: 20,
   UNCOMMON: 50,
-  RARE: 120,
-  EPIC: 250,
-  LEGENDARY: 500,
-  MYTHIC: 1000,
+  RARE: 150,
+  EPIC: 400,
+  LEGENDARY: 1000,
+  MYTHIC: 3000,
 };
 
 /**
@@ -40,10 +51,10 @@ export const AUCTION_MIN_BID_BY_RARITY: Record<Rarity, number> = {
 export const AUCTION_LISTING_FEE_BY_RARITY: Record<Rarity, number> = {
   COMMON: 3,
   UNCOMMON: 5,
-  RARE: 10,
-  EPIC: 20,
-  LEGENDARY: 40,
-  MYTHIC: 75,
+  RARE: 12,
+  EPIC: 30,
+  LEGENDARY: 70,
+  MYTHIC: 200,
 };
 
 export const AUCTION_DURATION_HOURS = [12, 24, 48, 72] as const;

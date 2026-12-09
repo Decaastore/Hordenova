@@ -762,6 +762,7 @@ export const ptBR: TranslationSchema = {
     support: "Suporte",
     bosses: "Bosses",
     faq: "Perguntas",
+    terms: "Termos",
   },
   modes: {
     title: "Modos de jogo",
@@ -3402,5 +3403,50 @@ export const ptBR: TranslationSchema = {
         link: "Abrir o Suporte",
       },
     },
+  },
+  terms: {
+    title: "Termos de uso",
+    lead: "As regras do HORDE NOVA em linguagem simples: o que o jogo garante, o que não garante e o que pode levar uma conta a ser suspensa.",
+    updated: "Atualizado em {date}",
+    floorTitle: "Preço mínimo por raridade",
+    floorRarity: "Raridade",
+    floorMin: "Mínimo",
+    gems: "{n} Gemas",
+    offline: "A Troca e o Mercado abrem quando os servidores do jogo forem ligados. Até lá, estas regras já valem como estão escritas.",
+    sections: {
+      ACCEPT: {
+        title: "1. Aceitação",
+        body: "Ao jogar o HORDE NOVA você concorda com estes termos. Quando eles mudarem, a data no topo da página muda junto e a mudança aparece nas Novidades.\nSe você não concorda com alguma regra, não use a parte do jogo que ela cobre.",
+      },
+      ACCOUNT: {
+        title: "2. Sua conta",
+        body: "A conta é pessoal. Não passe sua senha nem o seu e-mail de acesso para ninguém: a equipe do HORDE NOVA nunca pede senha, nem por Discord, nem por mensagem.\nVender ou emprestar a conta inteira não é suportado. Se houver disputa, a conta volta para quem consegue provar que é o dono do e-mail de cadastro.",
+      },
+      GEMS: {
+        title: "3. Gemas e compras",
+        body: "Existem dois tipos de Gema: Gemas Grátis, ganhas jogando, e Gemas Compradas, pagas com dinheiro. Compras com dinheiro de verdade são só para maiores de {age} anos.\nGemas, itens e skins são conteúdo do jogo: não têm valor em dinheiro e o jogo não compra nem troca nada disso de volta por dinheiro.\nVocê pode pedir reembolso de uma compra pelo Suporte em até 7 dias depois dela. Gemas que já foram gastas são descontadas do valor devolvido.",
+      },
+      TRADE: {
+        title: "4. Troca e Mercado",
+        body: "Itens só mudam de dono pela Troca ou pelo Mercado do próprio jogo. Itens comprados com dinheiro e itens do Passe não podem ser trocados nem vendidos.\nToda venda de item por Gemas tem um preço mínimo, que sobe com a raridade e a dificuldade de conseguir o item (tabela abaixo). A casa fica com {taxVip}% da venda para VIP e {taxFree}% para os outros. Quem não é VIP pode vender até {weekly} vezes por semana, depois de passar da fase {phase}.\nDepois que os dois lados confirmam, a troca é definitiva. Ela só é desfeita em caso de conta roubada, estorno de pagamento ou falha do jogo.",
+      },
+      RMT: {
+        title: "5. Vendas por dinheiro fora do jogo",
+        body: "Algumas pessoas combinam a venda de itens por dinheiro fora do jogo, por Pix, grupos ou sites. O HORDE NOVA não vende, não compra, não intermedeia e não garante essas vendas.\nSe você fizer uma, a entrega do item tem que ser pela Troca do jogo, com as mesmas regras de qualquer troca: o preço mínimo em Gemas Compradas, a taxa e o limite semanal.\nO jogo não devolve dinheiro pago a outro jogador e não resolve golpes combinados fora dele. Itens vindos de conta roubada ou de pagamento estornado podem ser retirados, e as contas envolvidas podem ser suspensas.\nMenores de 18 anos não devem fazer negócios com dinheiro de verdade.",
+      },
+      CONDUCT: {
+        title: "6. Jogo limpo",
+        body: "Não é permitido: usar robôs, macros ou programas que jogam sozinhos; usar trapaças ou modificar o jogo; abusar de falhas em vez de avisar pelo Suporte; criar contas em massa para farmar; ofender, ameaçar ou enganar outros jogadores.\nQuem quebrar essas regras pode perder os itens ganhos assim, sair do Ranking ou ter a conta suspensa.",
+      },
+      CHANGES: {
+        title: "7. Mudanças no jogo",
+        body: "O jogo continua sendo atualizado: torres, inimigos, itens, preços e recompensas podem ser ajustados para manter o equilíbrio. Toda mudança que você sentiria jogando aparece nas Novidades.\nAs Seasons e o Ranking reiniciam no fim de cada Season, como explicado na página da Season.",
+      },
+      CONTACT: {
+        title: "8. Contato",
+        body: "Dúvida, reembolso, golpe ou conta roubada: fale com a equipe pelo Suporte. A resposta aparece lá mesmo, em Meus tickets.",
+      },
+    },
+    supportCta: "Abrir o Suporte",
   },
 };

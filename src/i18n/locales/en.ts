@@ -761,6 +761,7 @@ export const en = {
     support: "Support",
     bosses: "Bosses",
     faq: "FAQ",
+    terms: "Terms",
   },
   modes: {
     title: "Game modes",
@@ -3401,6 +3402,51 @@ export const en = {
         link: "Open Support",
       },
     },
+  },
+  terms: {
+    title: "Terms of use",
+    lead: "HORDE NOVA's rules in plain words: what the game guarantees, what it doesn't, and what can get an account suspended.",
+    updated: "Updated {date}",
+    floorTitle: "Minimum price by rarity",
+    floorRarity: "Rarity",
+    floorMin: "Minimum",
+    gems: "{n} Gems",
+    offline: "Trading and the Marketplace open when the game's servers are switched on. Until then, these rules already apply as written.",
+    sections: {
+      ACCEPT: {
+        title: "1. Agreement",
+        body: "By playing HORDE NOVA you agree to these terms. When they change, the date at the top of this page changes too and the change shows up in the News.\nIf you don't agree with a rule, don't use the part of the game it covers.",
+      },
+      ACCOUNT: {
+        title: "2. Your account",
+        body: "Your account is personal. Never give anyone your password or your sign-in email: the HORDE NOVA team never asks for a password, not on Discord and not by message.\nSelling or lending a whole account isn't supported. In a dispute, the account goes back to whoever can prove they own the sign-up email.",
+      },
+      GEMS: {
+        title: "3. Gems and purchases",
+        body: "There are two kinds of Gems: Free Gems, earned by playing, and Purchased Gems, paid for with money. Real-money purchases are for players aged {age} or older only.\nGems, items and skins are game content: they have no cash value and the game never buys any of them back for money.\nYou can ask for a refund through Support within 7 days of a purchase. Gems already spent are taken off the amount returned.",
+      },
+      TRADE: {
+        title: "4. Trading and the Marketplace",
+        body: "Items only change hands through the game's own Trade or Marketplace. Items bought with money and Pass items can't be traded or sold.\nEvery sale of an item for Gems has a minimum price that rises with the item's rarity and how hard it is to get (table below). The house keeps {taxVip}% of a VIP's sale and {taxFree}% of everyone else's. Players without VIP can sell up to {weekly} times a week, once they've cleared phase {phase}.\nOnce both sides confirm, a trade is final. It's only undone for a stolen account, a reversed payment or a game fault.",
+      },
+      RMT: {
+        title: "5. Selling for money outside the game",
+        body: "Some players agree to sell items for money outside the game, through payment apps, groups or websites. HORDE NOVA doesn't sell, buy, broker or guarantee those deals.\nIf you make one, the item must be delivered through the game's Trade, under the same rules as any trade: the minimum price in Purchased Gems, the fee and the weekly limit.\nThe game doesn't return money paid to another player and doesn't settle scams arranged outside it. Items that came from a stolen account or a reversed payment can be removed, and the accounts involved can be suspended.\nPlayers under 18 shouldn't make real-money deals.",
+      },
+      CONDUCT: {
+        title: "6. Fair play",
+        body: "Not allowed: bots, macros or programs that play for you; cheats or modified game files; abusing bugs instead of reporting them through Support; mass-creating accounts to farm; insulting, threatening or deceiving other players.\nBreaking these rules can cost the items earned that way, a place in the Ranking, or a suspended account.",
+      },
+      CHANGES: {
+        title: "7. Changes to the game",
+        body: "The game keeps being updated: towers, enemies, items, prices and rewards can be adjusted to keep it balanced. Every change you'd notice while playing shows up in the News.\nSeasons and the Ranking reset at the end of each Season, as the Season page explains.",
+      },
+      CONTACT: {
+        title: "8. Contact",
+        body: "Questions, refunds, scams or a stolen account: talk to the team through Support. The answer shows up right there, under My tickets.",
+      },
+    },
+    supportCta: "Open Support",
   },
 } as const;
 

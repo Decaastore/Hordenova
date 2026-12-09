@@ -162,7 +162,7 @@ describe("engine/TradeService.ts — PLAYER ECONOMY UNIFICATION Direct Trade orc
     expect(checkTradeBalance({ rarities: ["MYTHIC"], gems: 0 }, { rarities: [], gems: 0 }).ok).toBe(false);
     expect(checkTradeBalance({ rarities: ["MYTHIC"], gems: 0 }, { rarities: ["COMMON"], gems: 0 }).ok).toBe(false);
     expect(checkTradeBalance({ rarities: ["RARE"], gems: 0 }, { rarities: ["RARE"], gems: 0 }).ok).toBe(true);
-    expect(checkTradeBalance({ rarities: ["EPIC"], gems: 0 }, { rarities: ["RARE"], gems: 130 }).ok).toBe(true);
+    expect(checkTradeBalance({ rarities: ["EPIC"], gems: 0 }, { rarities: ["RARE"], gems: 250 }).ok).toBe(true);
   });
 
   it("non-VIP players get 3 Gem sales a week (shared with the auction house cap)", () => {

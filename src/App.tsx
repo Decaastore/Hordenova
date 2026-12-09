@@ -29,6 +29,7 @@ const WikiScreen = lazyScreen(() => import("./screens/WikiScreen").then((m) => (
 const NovidadesScreen = lazyScreen(() => import("./screens/NovidadesScreen").then((m) => ({ default: m.NovidadesScreen })));
 const SupportScreen = lazyScreen(() => import("./screens/SupportScreen").then((m) => ({ default: m.SupportScreen })));
 const BossesScreen = lazyScreen(() => import("./screens/BossesScreen").then((m) => ({ default: m.BossesScreen })));
+const TermsScreen = lazyScreen(() => import("./screens/TermsScreen").then((m) => ({ default: m.TermsScreen })));
 const FaqScreen = lazyScreen(() => import("./screens/FaqScreen").then((m) => ({ default: m.FaqScreen })));
 const MarketplaceScreen = lazyScreen(() => import("./screens/MarketplaceScreen").then((m) => ({ default: m.MarketplaceScreen })));
 const StoreScreen = lazyScreen(() => import("./screens/StoreScreen").then((m) => ({ default: m.StoreScreen })));
@@ -166,6 +167,8 @@ export default function App() {
         <BossesScreen onNavigate={navigate} onPlay={() => setView("SEASON")} onPlayColossus={() => setView("COLOSSUS")} />
       ) : view === "FAQ" ? (
         <FaqScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
+      ) : view === "TERMS" ? (
+        <TermsScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
       ) : view === "SUPPORT" ? (
         <SupportScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
       ) : view === "ACCOUNT" ? (
