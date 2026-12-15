@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v204",
+    dateIso: "2026-12-15",
+    category: "CONTENT",
+    title: {
+      en: "Townsfolk Cross Safely, Bird Shadows Match the Birds",
+      ptBR: "Moradores atravessam com cuidado e sombra dos pássaros no formato certo",
+    },
+    description: {
+      en: "The little people of your city no longer wander onto the road or freeze in the middle of it. They wait at the roadside and only cross when no creature is coming. Flying birds now cast a shadow in their own shape.",
+      ptBR: "Os moradores da sua cidade não entram mais na estrada à toa nem ficam travados no meio dela. Eles esperam na beira e só atravessam quando não vem nenhum monstro. Os pássaros voando agora projetam uma sombra com o mesmo formato deles.",
+    },
+    highlights: [
+      {
+        en: "A villager whose way crosses the road stops at the curb, looks up and down the road, and crosses straight over only once it is clear, giving bosses even more room.",
+        ptBR: "Quem precisa atravessar para na beira, olha para os dois lados e só atravessa reto quando a estrada está livre, com distância ainda maior quando é um chefe.",
+      },
+      {
+        en: "A creature showing up mid-crossing sends them running to the nearer side. Anyone caught on the road gets off it, and someone who stops making progress picks another way.",
+        ptBR: "Se um monstro aparecer no meio da travessia, o morador corre para o lado mais perto. Quem estiver na estrada sai dela, e quem parar de avançar escolhe outro caminho.",
+      },
+      {
+        en: "Most strolls now stay on their own side of the road, and townsfolk keep their pace when the game runs at a lower frame rate.",
+        ptBR: "A maioria dos passeios agora fica do mesmo lado da estrada, e os moradores mantêm o ritmo mesmo quando o jogo roda com menos quadros por segundo.",
+      },
+      {
+        en: "Bird and bat shadows on the ground are the same wing shape as the animal above, flapping with it, instead of a plain oval.",
+        ptBR: "A sombra dos pássaros e morcegos no chão tem o mesmo formato de asa do bicho no céu e bate junto com ele, em vez de uma oval simples.",
+      },
+    ],
+  },
+  {
     id: "v203",
     dateIso: "2026-12-15",
     category: "BOSSES",

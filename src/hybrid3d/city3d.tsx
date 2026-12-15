@@ -7,7 +7,9 @@ import { builtBuildings, type CityBuildingId } from "@/config/city";
 import { getCityPlots, type CityPlot } from "@/data/cityPlots";
 import { getMapLayout } from "@/data/mapLayouts";
 import { buildCityModel, setCharred, type CityModel } from "@/battlefield3d/models/cityModels";
-import { worldToLocalGround } from "@/rendering3d/enemyProjection";
+import { localGroundToWorld, worldToLocalGround } from "@/rendering3d/enemyProjection";
+import { PATH_VISUAL_WIDTH } from "@/config/gameBalance";
+import type { Vector2 } from "@/utils/geometry";
 import { getBiome } from "@/rendering/biomes";
 import { earthPatch } from "./foundations";
 
@@ -20,6 +22,15 @@ import { earthPatch } from "./foundations";
  * their arms up, and a few run back and forth with buckets from the
  * nearest well-door to throw water on the flames. A newly raised building
  * grows up out of the ground in a puff of dust.
+ *
+ * CROSSING THE ROAD (owner's call, Dec 2026: "só podem atravessar quando não
+ * tiver bicho, para não serem atropelados"): nobody walks over the road on a
+ * whim. A villager whose way crosses it walks to the curb, stops, looks up and
+ * down the road, and only steps out when no creature is near the crossing —
+ * then crosses straight over at a brisk pace. A creature showing up mid-way
+ * sends them running to the nearer side. Anyone who finds themselves on the
+ * road gets off it, and a villager that stops making headway picks a new way
+ * (nobody stands frozen in the middle of the path).
  */
 
 const VILLAGERS_PER_BUILDING = 3;
@@ -55,6 +66,13 @@ interface Villager {
   /** Bucket runners: full (heading to the fire) or empty (heading back). */
   full: boolean;
   home: number;
+  /** Where it is really going; `target` is the next step on the way (a curb, the far curb, then this). */
+  goal: THREE.Vector3;
+  /** A road crossing under way: the near curb, the far curb, the crossing's centre in the world, and how far along it is. */
+  cross: { near: THREE.Vector3; far: THREE.Vector3; at: Vector2; along: number; stage: "approach" | "wait" | "cross" | "back"; waited: number } | null;
+  /** Watchdog: the best distance to its target so far and how long since it got any closer. */
+  best: number;
+  stall: number;
 }
 
 const CLOTHES = ["#7a3a2a", "#3a5a8a", "#5a7a3a", "#8a6a3a", "#6a3a6a", "#4a4a4a", "#9a8a6a", "#2a6a6a"];
@@ -97,18 +115,82 @@ function buildVillager(i: number): Villager {
   const arms: [THREE.Object3D, THREE.Object3D] = [arm(-1.05), arm(1.05)];
   const bucket = part(new THREE.CylinderGeometry(0.7 * S, 0.55 * S, 1.1 * S, 8), new THREE.MeshStandardMaterial({ color: "#7a5a3a", roughness: 0.8 }), 0, -2.6, 0.2, arms[1]);
   bucket.visible = false;
-  return { root, legs, arms, bucket, pos: new THREE.Vector3(), target: new THREE.Vector3(), wait: Math.random() * 3, phase: Math.random() * 6, role: "walk", full: true, home: i };
+  return { root, legs, arms, bucket, pos: new THREE.Vector3(), target: new THREE.Vector3(), wait: Math.random() * 3, phase: Math.random() * 6, role: "walk", full: true, home: i, goal: new THREE.Vector3(), cross: null, best: Infinity, stall: 0 };
 }
 
 function ground(p: { x: number; y: number }): THREE.Vector3 {
   const [x, y, z] = worldToLocalGround(p);
   return new THREE.Vector3(x, y, z);
 }
+function worldOf(v: THREE.Vector3): Vector2 {
+  return localGroundToWorld(v.x, v.z);
+}
+
+/** Half the road's width plus a step, in world units: inside this a villager is on the road. */
+const ROAD_HALF = PATH_VISUAL_WIDTH / 2 + 4;
+/** How far from the road's edge a villager stops to wait (world units). */
+const CURB = 9;
+/** No creature this close to the crossing (world units) — then it is safe to cross. A Boss needs much more room. */
+const SAFE_GAP = 240;
+const SAFE_GAP_BOSS = 380;
+/** A creature this close to a villager on the road sends them running for the side. */
+const DANGER = 120;
+
+interface RoadPoint {
+  /** The closest point on the road's centre line, and the road's direction there. */
+  at: Vector2;
+  dir: Vector2;
+  dist: number;
+}
+function nearestOnRoad(p: Vector2, path: readonly Vector2[]): RoadPoint {
+  let best: RoadPoint = { at: path[0]!, dir: { x: 1, y: 0 }, dist: Infinity };
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i]!;
+    const b = path[i + 1]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+    const q = { x: a.x + dx * t, y: a.y + dy * t };
+    const d = Math.hypot(p.x - q.x, p.y - q.y);
+    if (d < best.dist) {
+      const l = Math.sqrt(len2);
+      best = { at: q, dir: { x: dx / l, y: dy / l }, dist: d };
+    }
+  }
+  return best;
+}
+/** Where a straight walk from `a` to `b` first meets the road, or null if it stays off it. */
+function firstRoadMeet(a: Vector2, b: Vector2, path: readonly Vector2[]): RoadPoint | null {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const steps = Math.max(2, Math.ceil(len / 6));
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    const r = nearestOnRoad(p, path);
+    if (r.dist < ROAD_HALF) return r;
+  }
+  return null;
+}
+
+/** Is any creature near enough to this crossing that stepping out would be dangerous? */
+function roadBusy(at: Vector2, enemies: readonly { position: Vector2; hp: number; boss?: unknown }[]): boolean {
+  for (const e of enemies) {
+    if (e.hp <= 0) continue;
+    if (Math.hypot(e.position.x - at.x, e.position.y - at.y) < (e.boss ? SAFE_GAP_BOSS : SAFE_GAP)) return true;
+  }
+  return false;
+}
+function dangerNear(p: Vector2, enemies: readonly { position: Vector2; hp: number }[]): boolean {
+  for (const e of enemies) if (e.hp > 0 && Math.hypot(e.position.x - p.x, e.position.y - p.y) < DANGER) return true;
+  return false;
+}
 
 export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
   const snap0 = engine.getRenderSnapshot();
   const layout = getMapLayout(snap0.biomeId);
   const plots = useMemo(() => getCityPlots(layout), [layout]);
+  const path = layout.path;
   const root = useMemo(() => new THREE.Group(), []);
   const placed = useRef(new Map<CityBuildingId, Placed>());
   const villagers = useMemo(() => Array.from({ length: MAX_VILLAGERS }, (_, i) => buildVillager(i)), []);
@@ -127,7 +209,8 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
   }, [root, villagers]);
 
   useFrame((_, rawDt) => {
-    const dt = Math.min(0.05, rawDt);
+    // up to a tenth of a second per frame, so the townsfolk keep their pace when the battlefield runs at its calm, low frame rate
+    const dt = Math.min(0.1, rawDt);
     const hud = engine.getHudSnapshot();
     const built = new Set(builtBuildings(hud.seasonBestWave).map((b) => b.id));
     const burning = hud.city.burning;
@@ -219,6 +302,7 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
     const fires = list.filter((p) => (burning[p.id] ?? 0) > 0);
     const want = Math.min(MAX_VILLAGERS, list.filter((p) => p.rise >= 1).length * VILLAGERS_PER_BUILDING);
     const doors = list.map((p) => p.door);
+    const enemies = engine.getRenderSnapshot().enemies;
     villagers.forEach((v, i) => {
       const active = i < want && doors.length > 0;
       if (!active) {
@@ -229,7 +313,9 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
         // step out of a door
         const d = doors[i % doors.length]!;
         v.pos.copy(d).add(new THREE.Vector3((Math.random() - 0.5) * 6, 0, (Math.random() - 0.5) * 6));
+        v.goal.copy(v.pos);
         v.target.copy(v.pos);
+        v.cross = null;
         v.root.visible = true;
       }
       // who does what while something burns: the nearest few fetch water, everyone near it flees
@@ -238,24 +324,36 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
       if (nearestFire && nearestFire.door.distanceTo(v.pos) < 170) v.role = i % 3 === 0 ? "bucket" : "flee";
       else v.role = "walk";
       if (v.role !== prevRole) v.wait = 0;
+      const here = worldOf(v.pos);
+      /** Reachable without crossing the road. */
+      const sameSide = (to: THREE.Vector3) => !firstRoadMeet(here, worldOf(to), path);
 
       let speed = WALK;
       if (v.role === "flee" && nearestFire) {
         speed = RUN;
-        if (v.pos.distanceTo(v.target) < 3 || prevRole !== "flee") {
-          // away from the flames, towards another building's door
+        if ((!v.cross && v.pos.distanceTo(v.goal) < 3) || prevRole !== "flee") {
+          // away from the flames, towards another building's door — on this side of the road when there is one
           const away = v.pos.clone().sub(nearestFire.door).setY(0).normalize();
           const options = list.filter((p) => p !== nearestFire);
-          const pick = options.sort((a, b) => b.door.clone().sub(nearestFire.door).normalize().dot(away) - a.door.clone().sub(nearestFire.door).normalize().dot(away))[0];
-          v.target.copy(pick ? pick.door : v.pos.clone().addScaledVector(away, 80)).add(new THREE.Vector3((Math.random() - 0.5) * 16, 0, (Math.random() - 0.5) * 16));
+          const near = options.filter((p) => sameSide(p.door));
+          const pool = near.length ? near : options;
+          const pick = pool.sort((a, b) => b.door.clone().sub(nearestFire.door).normalize().dot(away) - a.door.clone().sub(nearestFire.door).normalize().dot(away))[0];
+          v.goal.copy(pick ? pick.door : v.pos.clone().addScaledVector(away, 80)).add(new THREE.Vector3((Math.random() - 0.5) * 16, 0, (Math.random() - 0.5) * 16));
+          v.cross = null;
         }
       } else if (v.role === "bucket" && nearestFire) {
         speed = RUN * 0.8;
-        const well = list.filter((p) => p !== nearestFire).sort((a, b) => a.door.distanceTo(nearestFire.door) - b.door.distanceTo(nearestFire.door))[0]?.door ?? nearestFire.door.clone().add(new THREE.Vector3(40, 0, 0));
-        const fireSpot = nearestFire.door.clone().add(new THREE.Vector3(0, 0, 0));
-        if (prevRole !== "bucket") v.full = false;
-        v.target.copy(v.full ? fireSpot : well);
-        if (v.pos.distanceTo(v.target) < 4) {
+        const fireSpot = nearestFire.door.clone();
+        const fireWorld = worldOf(fireSpot);
+        // the water comes from the nearest door on the fire's own side of the road
+        const wells = list.filter((p) => p !== nearestFire && !firstRoadMeet(fireWorld, worldOf(p.door), path));
+        const well = wells.sort((a, b) => a.door.distanceTo(fireSpot) - b.door.distanceTo(fireSpot))[0]?.door ?? fireSpot.clone().add(new THREE.Vector3(30, 0, 0));
+        if (prevRole !== "bucket") {
+          v.full = false;
+          v.cross = null;
+        }
+        v.goal.copy(v.full ? fireSpot : well);
+        if (!v.cross && v.pos.distanceTo(v.goal) < 4) {
           if (v.full) {
             // splash!
             fx.glow.emit(nearestFire.fire[0] ?? fireSpot, { count: 8, color: "#e8f4ff", colorEnd: "#4a8ad8", size: 2.4, life: 0.5, speed: 30, up: 14, gravity: 60, radius: 3 });
@@ -264,18 +362,99 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
           v.full = !v.full;
         }
       } else {
-        // strolling from door to door, stopping for a while at each
-        if (v.pos.distanceTo(v.target) < 2) {
+        // strolling from door to door, stopping for a while at each — mostly to the doors on its own side of the road
+        if (!v.cross && v.pos.distanceTo(v.goal) < 2) {
           v.wait -= dt;
           speed = 0;
           if (v.wait <= 0) {
-            const d = doors[Math.floor(Math.random() * doors.length)]!;
-            v.target.copy(d).add(new THREE.Vector3((Math.random() - 0.5) * 14, 0, (Math.random() - 0.5) * 14));
+            const near = doors.filter((d) => sameSide(d));
+            const pool = near.length && Math.random() < 0.75 ? near : doors;
+            const d = pool[Math.floor(Math.random() * pool.length)]!;
+            v.goal.copy(d).add(new THREE.Vector3((Math.random() - 0.5) * 14, 0, (Math.random() - 0.5) * 14));
             v.wait = 1.5 + Math.random() * 4;
+            v.best = Infinity;
+            v.stall = 0;
           }
         }
       }
       v.bucket.visible = v.role === "bucket";
+
+      // ---- the way there: never across the road while a creature is coming ----
+      const onRoad = nearestOnRoad(here, path);
+      let lookAlong: number | null = null;
+      if (!v.cross && onRoad.dist < ROAD_HALF) {
+        // caught on the road (stepped out of a door onto it, or fleeing): get off it, to the side it's nearest
+        const off = { x: here.x - onRoad.at.x, y: here.y - onRoad.at.y };
+        const l = Math.hypot(off.x, off.y) || 1;
+        const to = { x: onRoad.at.x + (off.x / l) * (ROAD_HALF + CURB), y: onRoad.at.y + (off.y / l) * (ROAD_HALF + CURB) };
+        v.target.copy(ground(to));
+        speed = Math.max(speed, dangerNear(here, enemies) ? RUN : WALK * 1.8);
+      } else {
+        // a spot to stop at that lies on the road itself moves to the roadside nearest the villager
+        const gw = worldOf(v.goal);
+        const gr = nearestOnRoad(gw, path);
+        if (gr.dist < ROAD_HALF + CURB) {
+          const n = { x: -gr.dir.y, y: gr.dir.x };
+          const side = (here.x - gr.at.x) * n.x + (here.y - gr.at.y) * n.y >= 0 ? 1 : -1;
+          v.goal.copy(ground({ x: gr.at.x + n.x * (ROAD_HALF + CURB + 4) * side, y: gr.at.y + n.y * (ROAD_HALF + CURB + 4) * side }));
+        }
+        if (!v.cross) {
+          const meet = firstRoadMeet(here, worldOf(v.goal), path);
+          if (meet) {
+            // cross straight over where the walk meets the road, from one curb to the other
+            const n = { x: -meet.dir.y, y: meet.dir.x };
+            const side = (here.x - meet.at.x) * n.x + (here.y - meet.at.y) * n.y >= 0 ? 1 : -1;
+            const r = ROAD_HALF + CURB;
+            v.cross = {
+              near: ground({ x: meet.at.x + n.x * r * side, y: meet.at.y + n.y * r * side }),
+              far: ground({ x: meet.at.x - n.x * r * side, y: meet.at.y - n.y * r * side }),
+              at: meet.at,
+              along: Math.atan2(meet.dir.x, meet.dir.y),
+              stage: "approach",
+              waited: 0,
+            };
+            v.best = Infinity;
+            v.stall = 0;
+          }
+        }
+        const c = v.cross;
+        if (!c) v.target.copy(v.goal);
+        else if (c.stage === "approach") {
+          v.target.copy(c.near);
+          if (v.pos.distanceTo(c.near) < 2) c.stage = "wait";
+        } else if (c.stage === "wait" || c.stage === "back") {
+          v.target.copy(c.near);
+          if (c.stage === "back") {
+            speed = RUN;
+            if (v.pos.distanceTo(c.near) < 2) c.stage = "wait";
+          } else {
+            // at the curb: stop and look up and down the road until it is clear
+            speed = 0;
+            lookAlong = c.along;
+            c.waited += dt;
+            if (!roadBusy(c.at, enemies)) c.stage = "cross";
+            else if (c.waited > 14) {
+              // the road stays busy: give up crossing for now and go somewhere on this side
+              v.cross = null;
+              const near = doors.filter((d) => sameSide(d));
+              if (near.length) v.goal.copy(near[Math.floor(Math.random() * near.length)]!);
+              v.wait = 0;
+            }
+          }
+        } else {
+          // crossing: a brisk walk straight over; a creature coming sends them running for the nearer side
+          v.target.copy(c.far);
+          speed = WALK * 1.8;
+          if (dangerNear(here, enemies)) {
+            speed = RUN;
+            if (v.pos.distanceTo(c.near) < v.pos.distanceTo(c.far)) c.stage = "back";
+          }
+          if (v.pos.distanceTo(c.far) < 2) {
+            v.cross = null;
+            v.target.copy(v.goal);
+          }
+        }
+      }
 
       const to = v.target.clone().sub(v.pos).setY(0);
       const dist = to.length();
@@ -285,12 +464,29 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
         let dy = yaw - v.root.rotation.y;
         dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         v.root.rotation.y += dy * Math.min(1, dt * 10);
-        v.phase += dt * (speed > WALK ? 16 : 7);
+        v.phase += dt * (speed > WALK * 1.5 ? 16 : 7);
+        // watchdog: walking but getting no closer for a few seconds → give up this way and pick another
+        if (dist < v.best - 0.5) {
+          v.best = dist;
+          v.stall = 0;
+        } else if ((v.stall += dt) > 3) {
+          v.cross = null;
+          v.goal.copy(doors.filter((d) => sameSide(d))[0] ?? v.pos);
+          v.best = Infinity;
+          v.stall = 0;
+        }
       } else {
         v.phase += dt * 1.2;
+        if (lookAlong !== null) {
+          // turning the head (the whole little body) one way down the road, then the other
+          const look = lookAlong + (Math.sin(performance.now() / 700 + i) > 0 ? 1 : -1) * 1.2;
+          let dy = look - v.root.rotation.y;
+          dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          v.root.rotation.y += dy * Math.min(1, dt * 5);
+        }
       }
       const moving = dist > 0.5 && speed > 0;
-      const swing = moving ? Math.sin(v.phase) * (speed > WALK ? 0.9 : 0.5) : 0;
+      const swing = moving ? Math.sin(v.phase) * (speed > WALK * 1.5 ? 0.9 : 0.5) : 0;
       v.legs[0].rotation.x = swing;
       v.legs[1].rotation.x = -swing;
       if (v.role === "flee") {
@@ -305,7 +501,7 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
         v.arms[0].rotation.z = 0;
         v.arms[1].rotation.z = 0;
       }
-      v.root.position.set(v.pos.x, Math.abs(Math.sin(v.phase)) * (moving ? (speed > WALK ? 0.7 : 0.25) : 0), v.pos.z);
+      v.root.position.set(v.pos.x, Math.abs(Math.sin(v.phase)) * (moving ? (speed > WALK * 1.5 ? 0.7 : 0.25) : 0), v.pos.z);
     });
   });
 

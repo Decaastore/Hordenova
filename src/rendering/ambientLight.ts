@@ -294,26 +294,30 @@ export function drawSkyLife(ctx: CanvasRenderingContext2D, biome: BiomeDefinitio
     birds.push({ x: cx + bx, y: cy + by, phase: i * 1.7 });
   }
 
-  ctx.save();
-  // shadows on the ground (cast down-right by the sun, faint at night)
-  ctx.fillStyle = `rgba(0,0,0,${0.16 * (1 - tod.night * 0.7)})`;
-  for (const b of birds) {
+  // one wing shape, used for the bird and for its shadow, so the shadow is exactly the bird's own silhouette, flapping with it
+  const wing = (x: number, y: number, wy: number) => {
     ctx.beginPath();
-    ctx.ellipse(b.x + 70, b.y + 95, span * 0.9, span * 0.35, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = tint;
-  ctx.lineCap = "round";
-  ctx.lineWidth = bats ? 2.4 : 2.2;
-  for (const b of birds) {
-    const flap = Math.sin(timeMs / (bats ? 55 : 120) + b.phase);
-    const wy = flap * span * 0.55;
-    ctx.beginPath();
-    ctx.moveTo(b.x - span, b.y - wy);
-    ctx.quadraticCurveTo(b.x - span * 0.45, b.y - wy * 0.2 - 2, b.x, b.y);
-    ctx.quadraticCurveTo(b.x + span * 0.45, b.y - wy * 0.2 - 2, b.x + span, b.y - wy);
+    ctx.moveTo(x - span, y - wy);
+    ctx.quadraticCurveTo(x - span * 0.45, y - wy * 0.2 - 2, x, y);
+    ctx.quadraticCurveTo(x + span * 0.45, y - wy * 0.2 - 2, x + span, y - wy);
     ctx.stroke();
-  }
+  };
+  const flapOf = (b: { phase: number }) => Math.sin(timeMs / (bats ? 55 : 120) + b.phase) * span * 0.55;
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  // shadows on the ground: the same silhouette cast down-right by the sun, its edge a touch soft, faint at night
+  ctx.strokeStyle = `rgba(0,0,0,${0.2 * (1 - tod.night * 0.7)})`;
+  ctx.lineWidth = (bats ? 2.4 : 2.2) + 0.6;
+  ctx.shadowColor = `rgba(0,0,0,${0.12 * (1 - tod.night * 0.7)})`;
+  ctx.shadowBlur = 2;
+  for (const b of birds) wing(b.x + 70, b.y + 95, flapOf(b));
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = tint;
+  ctx.lineWidth = bats ? 2.4 : 2.2;
+  for (const b of birds) wing(b.x, b.y, flapOf(b));
   ctx.restore();
 }
 
