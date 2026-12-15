@@ -33,9 +33,9 @@ import { AURA_RADIUS } from "@/config/itemRolls";
 import { MANA_MAX } from "@/config/towerMana";
 import { castleDressingFor } from "@/rendering/castleSprites";
 import { getActiveCastleSkin } from "@/rendering/castleSkinFx";
-import { footprints, type PrintKind } from "@/rendering/footprints";
-import { TILT_COS } from "@/rendering3d/enemyProjection";
-import { Creature, CREATURE_URLS, creatureFor, heightFactor, prepareCreatures, rankScale } from "@/battlefield3d/creatures";
+import { footprints, type PrintKind, type PrintShape } from "@/rendering/footprints";
+
+import { Creature, CREATURE_URLS, type CreatureId, creatureFor, heightFactor, prepareCreatures, rankScale } from "@/battlefield3d/creatures";
 import { getPointAtDistance, type Vector2 } from "@/utils/geometry";
 import { tuneRenderer } from "@/rendering3d/rendererDefaults";
 
@@ -834,13 +834,55 @@ function buildIce(h: number): ArmorPiece[] {
   });
 }
 
-function stampLocal(x: number, z: number, yaw: number, length: number, left: boolean, kind: PrintKind = "foot") {
-  const w = localGroundToWorld(x, z);
-  // the heading on screen, turned back into the world when the map is turned (celular em pé)
-  const sx = -Math.sin(yaw);
-  const sy = -Math.cos(yaw) * TILT_COS;
-  const [dx, dy] = isRotatedView() ? [sy, -sx] : [sx, sy];
-  footprints.stamp(w.x, w.y, Math.atan2(dy, dx), length, left, kind);
+/**
+ * The sole each 3D body really has (looked at on the models themselves), and
+ * its foot's length as a share of the body's height (a person's is ~15%;
+ * giants and big shoes run longer).
+ */
+const BODY_PRINT: Record<CreatureId, { shape: PrintShape; foot: number }> = {
+  warrok: { shape: "paw", foot: 0.2 },
+  mutant: { shape: "giant", foot: 0.21 },
+  brute2: { shape: "talon", foot: 0.18 },
+  parasite: { shape: "bare", foot: 0.16 },
+  goblin: { shape: "bare", foot: 0.17 },
+  yaku: { shape: "boot", foot: 0.18 },
+  vampire: { shape: "wrap", foot: 0.16 },
+  pumpkin: { shape: "sneaker", foot: 0.19 },
+  mremireh: { shape: "shoe", foot: 0.22 },
+};
+/** Feet turn out a little from the line of walking, as in any real gait (radians). */
+const TOE_OUT = 0.13;
+/** The same foot's prints sit at least this many foot-lengths apart, as in a real walk — never smeared into a streak. */
+const MIN_STRIDE_IN_FEET = 2.2;
+/** The stride (same foot to same foot) a body's walk is paced to, in its own foot-lengths: long, heavy, unhurried steps. */
+const STRIDE_IN_FEET = 3.2;
+
+/**
+ * A 3D foot came down at `ankle` (ground-local): the print lies under it, from
+ * just behind the ankle forward, pointing the way the body walks with the foot
+ * turned slightly out, at that body's own foot size.
+ */
+function stampFoot(e: Live, k: number, ankle: THREE.Vector3, kind: PrintKind) {
+  const body = BODY_PRINT[e.cid] ?? { shape: "paw" as PrintShape, foot: 0.2 };
+  const length = e.footLen;
+  const yaw = e.obj.rotation.y;
+  const a = localGroundToWorld(ankle.x, ankle.z);
+  const f = localGroundToWorld(ankle.x + Math.sin(yaw) * 10, ankle.z + Math.cos(yaw) * 10);
+  const heading = Math.atan2(f.y - a.y, f.x - a.x) + (k === 0 ? -TOE_OUT : TOE_OUT);
+  // the ankle sits over the back third of the sole
+  const along = length * 0.22;
+  const cx = a.x + Math.cos(heading) * along;
+  const cy = a.y + Math.sin(heading) * along;
+  // a foot that lands again before it has really moved on (a shuffle, a turn on the spot) leaves no second print over the first
+  const st = e.feet[k]!;
+  if (st.wx !== undefined && Math.hypot(cx - st.wx, cy - (st.wy ?? 0)) < length * MIN_STRIDE_IN_FEET) return;
+  st.wx = cx;
+  st.wy = cy;
+  footprints.stamp(cx, cy, heading, length, k === 0, kind, body.shape);
+}
+/** Print the foot `k` of a 3D creature that just came down (`ankle` already in the ground's local space). */
+function stepPrint(e: Live, k: number, ankle: THREE.Vector3) {
+  stampFoot(e, k, ankle, e.boss ? "boss" : "claw");
 }
 
 /** Footprint length (world units) of each ordinary 2D enemy, roughly its foot size. */
@@ -883,9 +925,15 @@ interface Live {
   aura: THREE.Mesh;
   rank: string;
   heavy: boolean;
+  /** Which 3D body this is (its print, its size). */
+  cid: CreatureId;
+  /** Its foot's length on the ground (world units): its body's own proportion of its height. */
+  footLen: number;
+  /** How fast its walk cycle plays, paced so the feet keep pace with the ground instead of sliding. */
+  cadence: number;
   /** Per foot: lowest height seen lately and whether it is planted. */
   /** per foot: running low/high of its height (they slowly forget, so they follow the walk), whether it is planted, and where it last printed */
-  feet: { min: number; max: number; down: boolean; lx: number; lz: number }[];
+  feet: { min: number; max: number; down: boolean; lx: number; lz: number; wx?: number; wy?: number }[];
   /** frost on the body (0 none → 1 frozen solid), whether it was frozen last frame, and its ice crystals (built on first freeze) */
   frost: number;
   frozen: boolean;
@@ -1232,7 +1280,7 @@ function Creatures({
         if (fresh && en.boss) fx.rings.ring(portal3.clone(), rank, 10, en.boss.isMainBoss ? 160 : 110, 0.9);
         const armor = en.boss ? buildArmor(h, rank, !!en.boss.isMainBoss) : [];
         for (const a of armor) g.add(a.obj);
-        e = { c, obj, scale, eyes, aura, rank, armor, punches: 0, roared: !en.boss || !fresh, born: fresh ? 0 : 1, gone: -1, mode: "alive", shadow, last: null, speed: 40, enterT: -1, smashes: 0, fading: [], boss: en.boss ? (en.boss.isMainBoss ? "main" : "mini") : null, inside: false, approachFrom: null, h, heavy: !!en.boss || en.type === "BRUTE" || en.type === "IRONCLAD", feet: [{ min: 1e9, max: -1e9, down: true, lx: 1e9, lz: 1e9 }, { min: 1e9, max: -1e9, down: true, lx: 1e9, lz: 1e9 }], frost: 0, frozen: false, ice: null };
+        e = { c, obj, scale, eyes, aura, rank, armor, punches: 0, roared: !en.boss || !fresh, born: fresh ? 0 : 1, gone: -1, mode: "alive", shadow, last: null, speed: 40, enterT: -1, smashes: 0, fading: [], boss: en.boss ? (en.boss.isMainBoss ? "main" : "mini") : null, inside: false, approachFrom: null, h, cid, footLen: h * (BODY_PRINT[cid]?.foot ?? 0.2), cadence: 1, heavy: !!en.boss || en.type === "BRUTE" || en.type === "IRONCLAD", feet: [{ min: 1e9, max: -1e9, down: true, lx: 1e9, lz: 1e9 }, { min: 1e9, max: -1e9, down: true, lx: 1e9, lz: 1e9 }], frost: 0, frozen: false, ice: null };
         live.current.set(en.id, e);
         hidden.add(en.id);
         if (fresh) fx.glow.emit(portal3.clone(), { count: en.boss ? 50 : 12, color: "#ffffff", colorEnd: "#9a4aff", size: 5, life: 0.7, speed: 50, up: 30, drag: 2, radius: 8 });
@@ -1274,7 +1322,15 @@ function Creatures({
         e.shadow.position.set(pos.x, 0.2, pos.z);
         const d = Math.atan2(Math.sin(yaw - e.obj.rotation.y), Math.cos(yaw - e.obj.rotation.y));
         e.obj.rotation.y += d * Math.min(1, dt * 8);
-        e.c.walk.timeScale = en.slow ? 0.55 : 1.0;
+        // a real walk: the cycle is paced to how fast the ground really passes under it, so each foot
+        // stays planted where it came down (no treadmill slide) and the prints fall a real stride apart
+        if (e.footLen > 0) {
+          const clip = e.c.walk.getClip().duration;
+          const want = (e.speed * clip) / (STRIDE_IN_FEET * e.footLen);
+          const goal = Math.min(1.3, Math.max(0.38, want));
+          e.cadence += (goal - e.cadence) * Math.min(1, dt * 1.5);
+        }
+        e.c.walk.timeScale = e.cadence;
         e.c.update(dt);
       }
       // frost: the ice tower's freeze wraps the body in an ice shell with crystals bursting out, and it stands caught in it
@@ -1342,14 +1398,14 @@ function Creatures({
             st.down = true;
             st.lx = footTmp.x;
             st.lz = footTmp.z;
-            stampLocal(footTmp.x, footTmp.z, e.obj.rotation.y, e.h * 0.2, k === 0, e.boss ? "boss" : "claw");
+            stepPrint(e, k, footTmp);
             if (e.heavy) fx.smoke.emit(footTmp.clone().setY(1), { count: e.boss ? 5 : 3, color: "#6a5a48", colorEnd: "#2a241e", size: e.h * 0.1, life: 0.9, speed: 10, up: 6, grow: 2.2, alpha: 0.35, drag: 2 });
           } else if (st.down && y > st.min + lift * 0.6) st.down = false;
           // a gait whose foot barely lifts still leaves a trail: print once it has gone a full stride
           else if (moved > stride * 1.6 && y < st.min + lift * 0.5) {
             st.lx = footTmp.x;
             st.lz = footTmp.z;
-            stampLocal(footTmp.x, footTmp.z, e.obj.rotation.y, e.h * 0.2, k === 0, e.boss ? "boss" : "claw");
+            stepPrint(e, k, footTmp);
           }
         }
       }

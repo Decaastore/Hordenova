@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v203",
+    dateIso: "2026-12-15",
+    category: "BOSSES",
+    title: {
+      en: "Every Boss Leaves Its Own Real Tracks",
+      ptBR: "Cada chefe deixa as próprias pegadas, de verdade",
+    },
+    description: {
+      en: "The tracks bosses, mini-bosses and elites leave now match the feet each one really has, and they fall like a real walk: left and right in turn, a full stride apart, without smearing into a streak.",
+      ptBR: "As pegadas que chefes, mini-chefes e elites deixam agora combinam com os pés que cada um realmente tem, e caem como uma caminhada de verdade: esquerda e direita alternadas, um passo inteiro de distância, sem virar um borrão.",
+    },
+    highlights: [
+      {
+        en: "Nine different prints, one per body: a beast's clawed paw, a giant bare foot, a lean clawed foot, a bare foot with long toes, a lugged combat boot, a strapped sandal, a sneaker's wavy tread and a huge round-toed shoe.",
+        ptBR: "Nove pegadas diferentes, uma para cada corpo: pata de fera com garras, pé gigante descalço, pé magro com garras, pé descalço de dedos longos, bota militar com cravos, sandália de tiras, solado ondulado de tênis e um sapatão de bico redondo.",
+      },
+      {
+        en: "Each print is sized to its creature's foot, turns slightly outward like a real step, and is deeper at the heel, with soil pushed up in front of the toes.",
+        ptBR: "Cada pegada tem o tamanho do pé da criatura, vira levemente para fora como num passo real e é mais funda no calcanhar, com a terra empurrada à frente dos dedos.",
+      },
+      {
+        en: "The walk now keeps pace with the ground: feet stay where they land instead of sliding, so the big bosses take slow, heavy steps.",
+        ptBR: "A caminhada agora acompanha o chão: o pé fica onde pisou em vez de deslizar, então os chefes grandes dão passos lentos e pesados.",
+      },
+      {
+        en: "Only the heaviest giants crack the ground, and the cracks are fine hairlines instead of drawn stars.",
+        ptBR: "Só os gigantes mais pesados racham o chão, e as rachaduras são finas, em vez de estrelas desenhadas.",
+      },
+    ],
+  },
+  {
     id: "v202",
     dateIso: "2026-12-09",
     category: "ITEMS",
