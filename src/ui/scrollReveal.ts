@@ -30,7 +30,9 @@ export function startScrollReveal(root: HTMLElement = document.body): () => void
         requestAnimationFrame(() => el.classList.add("rv-in"));
       }
     },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+    // threshold 0: a section reveals as soon as it reaches the screen. A share-of-section threshold never
+    // fires for a section taller than ~12 screens (the Bosses list on a phone), which then stayed invisible.
+    { rootMargin: "0px 0px -8% 0px", threshold: 0 },
   );
 
   const tag = (scope: ParentNode) => {

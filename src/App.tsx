@@ -1,6 +1,6 @@
 import { lazyScreen } from "./app/lazyScreen";
 import { UpdateNotice } from "./ui/UpdateNotice";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useTransition } from "react";
 import { startTelemetry, trackView } from "./telemetry/gameTelemetry";
 import { GamepadCursor } from "./ui/GamepadCursor";
 import { startScrollReveal } from "./ui/scrollReveal";
@@ -42,6 +42,51 @@ function prefetchPlay(): void {
   void import("./screens/GameScreen");
 }
 
+/**
+ * NO BLACK FLASH — the rest of the site's pages, fetched quietly one by one
+ * while the player is on the Home, so the first click on any of them opens
+ * at once. Skipped when the browser asks to save data.
+ */
+const SITE_PAGES: ReadonlyArray<() => Promise<unknown>> = [
+  () => import("./screens/RankingScreen"),
+  () => import("./screens/WikiScreen"),
+  () => import("./screens/NovidadesScreen"),
+  () => import("./screens/BossesScreen"),
+  () => import("./screens/StoreScreen"),
+  () => import("./screens/PassScreen"),
+  () => import("./screens/AccountScreen"),
+  () => import("./screens/FaqScreen"),
+  () => import("./screens/SupportScreen"),
+  () => import("./screens/TermsScreen"),
+  () => import("./screens/MarketplaceScreen"),
+  () => import("./screens/DuelScreen"),
+  () => import("./screens/ColossusScreen"),
+];
+
+function prefetchSite(): () => void {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (conn?.saveData) return () => {};
+  let i = 0;
+  let timer = 0;
+  let off = false;
+  const idle = (fn: () => void) => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(fn, { timeout: 2000 });
+    else window.setTimeout(fn, 200);
+  };
+  const next = () => {
+    if (off || i >= SITE_PAGES.length) return;
+    const load = SITE_PAGES[i++]!;
+    void load().catch(() => {}).finally(() => {
+      timer = window.setTimeout(() => idle(next), 150);
+    });
+  };
+  timer = window.setTimeout(() => idle(next), 4000);
+  return () => {
+    off = true;
+    window.clearTimeout(timer);
+  };
+}
+
 
 type View = NavView | "GAME" | "DUEL" | "COLOSSUS" | "ADMIN";
 
@@ -51,7 +96,11 @@ type View = NavView | "GAME" | "DUEL" | "COLOSSUS" | "ADMIN";
 
 export default function App() {
   // the owner's admin panel opens only from its own address (hordenova.vercel.app/?admin), never from a link on the site
-  const [view, setView] = useState<View>(() => (typeof window !== "undefined" && /(^|[?&#])admin\b/.test(window.location.search + window.location.hash) ? "ADMIN" : "HOME"));
+  const [view, setViewNow] = useState<View>(() => (typeof window !== "undefined" && /(^|[?&#])admin\b/.test(window.location.search + window.location.hash) ? "ADMIN" : "HOME"));
+  // NO BLACK FLASH — moving to a page whose code is still downloading keeps the current page on screen
+  // (with a thin bar at the top) until the new one is ready, instead of blanking the whole screen.
+  const [pending, beginTransition] = useTransition();
+  const setView = (next: View) => beginTransition(() => setViewNow(next));
   // MODO ETERNO — which castle the game screen plays.
   const [mode, setMode] = useState<GameMode>("SEASON");
   const playSeason = () => {
@@ -123,11 +172,13 @@ export default function App() {
     const t = window.setTimeout(prefetchPlay, 2500);
     return () => window.clearTimeout(t);
   }, []);
+  useEffect(() => prefetchSite(), []);
 
   return (
     <LanguageProvider>
       <GamepadCursor />
       <UpdateNotice inBattle={view === "GAME"} />
+      {pending && <div className="nav-pending" role="progressbar" aria-label="…" />}
       <Suspense fallback={<div className="screen-loading" aria-busy="true" />}>
       {view === "GAME" ? (
         <GameScreen

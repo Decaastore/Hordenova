@@ -285,6 +285,12 @@ nav.tn .tn-play:hover::after, .pg-btn:hover::after, .hn-play:hover::after { anim
 
 /* shown for the instant a screen is still downloading (App.tsx lazy screens): the site background, no flash */
 .screen-loading { position: fixed; inset: 0; background: #0d0a07; }
+/* NO BLACK FLASH — the page stays put while the next one downloads; a thin gold bar shows it is on its way (only if it takes a moment) */
+.nav-pending { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 10000; pointer-events: none; overflow: hidden; opacity: 0; animation: nav-pending-in 0.2s ease 0.15s forwards; }
+.nav-pending::before { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -40%; background: linear-gradient(90deg, transparent, #f0c060, #fff0b8, #f0c060, transparent); box-shadow: 0 0 10px rgba(240,192,96,0.8); animation: nav-pending-run 1s ease-in-out infinite; }
+@keyframes nav-pending-in { to { opacity: 1; } }
+@keyframes nav-pending-run { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .nav-pending::before { animation: none; left: 0; width: 100%; } }
 
 /* ---- site ambience: rising energy motes, haze, breathing rule diamond, scroll reveal (src/ui/AmbientEmbers.tsx, src/ui/scrollReveal.ts) ---- */
 .amb-wrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }

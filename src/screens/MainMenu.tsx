@@ -418,8 +418,8 @@ function HordeBand({ onNavigate }: { onNavigate: (view: NavView) => void }) {
             src={`${assetBase}bosses/${cur.boss.id}.mp4`}
             poster={`${assetBase}bosses/${cur.boss.id}.webp`}
             aria-label={name(cur.boss)}
-            width={460}
-            height={400}
+            width={920}
+            height={640}
             muted
             loop
             autoPlay
@@ -432,7 +432,7 @@ function HordeBand({ onNavigate }: { onNavigate: (view: NavView) => void }) {
           {regions.map((r, i) => (
             <li key={r.boss.id}>
               <button className={i === pick ? "is-on" : ""} onClick={() => setPick(i)} aria-pressed={i === pick} aria-label={t("menu.hordeShow", { name: name(r.boss) })}>
-                <img src={`${assetBase}bosses/${r.boss.id}.webp`} alt="" loading="lazy" width={460} height={400} />
+                <img src={`${assetBase}bosses/${r.boss.id}.webp`} alt="" loading="lazy" width={920} height={640} />
                 <span>{name(r.boss)}</span>
               </button>
             </li>
@@ -711,14 +711,14 @@ const HOME_CSS = `
 .hn-horde-now strong { display: block; margin-top: 4px; font-family: var(--display); font-weight: 700; font-size: clamp(28px, 2.8vw, 38px); line-height: 1.05; color: #fff1dc; }
 .hn-horde-now p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: #cdbfa6; }
 .hn-horde-now b { color: var(--bone); }
-.hn-horde-stage { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 460 / 400; background: #000;
+.hn-horde-stage { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 23 / 16; background: #000;
   border: 1px solid rgba(217,65,78,0.45); box-shadow: 0 30px 70px rgba(0,0,0,0.65), 0 0 60px rgba(200,40,55,0.22); }
 .hn-horde-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 80px rgba(0,0,0,0.75); }
 .hn-horde-stage video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hn-horde-row { grid-column: 1 / -1; list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(${HORDE_COUNT}, minmax(0, 1fr)); gap: 12px; }
 .hn-horde-row button { position: relative; display: block; width: 100%; padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer; background: #000;
   border: 1px solid rgba(239,229,210,0.14); transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
-.hn-horde-row img { display: block; width: 100%; aspect-ratio: 460 / 400; object-fit: cover; opacity: 0.72; transition: opacity 180ms ease; }
+.hn-horde-row img { display: block; width: 100%; aspect-ratio: 23 / 16; object-fit: cover; opacity: 0.72; transition: opacity 180ms ease; }
 .hn-horde-row span { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px; font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.1; text-align: left;
   background: linear-gradient(180deg, transparent, rgba(0,0,0,0.88)); }
 .hn-horde-row button:hover { border-color: rgba(217,65,78,0.6); transform: translateY(-2px); }

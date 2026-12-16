@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v210",
+    dateIso: "2026-12-16",
+    category: "INTERFACE",
+    title: {
+      en: "Sharp boss videos and pages that open without flashing",
+      ptBR: "Chefes nítidos e páginas que abrem sem piscar",
+    },
+    description: {
+      en: "The moving boss videos on the site were remade in much higher quality, and opening a page for the first time no longer flashes a black screen.",
+      ptBR: "Os vídeos dos chefes se mexendo no site foram refeitos com qualidade bem maior, e abrir uma página pela primeira vez não pisca mais a tela de preto.",
+    },
+    highlights: [
+      {
+        en: "All 32 bosses and mini-bosses were rendered again from their 3D models at twice the resolution: sharp on phones and high-density screens, bigger in the frame and better lit.",
+        ptBR: "Os 32 chefes e mini-chefes foram renderizados de novo a partir dos modelos 3D, com o dobro da resolução: nítidos no celular e em telas de alta densidade, maiores no quadro e com luz melhor.",
+      },
+      {
+        en: "Applies to the Home, the Season screen and the Bosses page.",
+        ptBR: "Vale para a Home, a tela da Temporada e a página de Chefes.",
+      },
+      {
+        en: "When a page is still loading, the current one stays on screen with a thin gold bar at the top, instead of a black screen. Pages are also fetched quietly in advance.",
+        ptBR: "Quando uma página ainda está carregando, a atual continua na tela com uma barrinha dourada no topo, em vez da tela preta. As páginas também são baixadas antes, em segundo plano.",
+      },
+      {
+        en: "Fixed: on phones, the boss lists further down the Bosses page could stay invisible.",
+        ptBR: "Corrigido: no celular, as listas de chefes mais abaixo na página de Chefes podiam ficar invisíveis.",
+      },
+    ],
+  },
+  {
     id: "v209",
     dateIso: "2026-12-16",
     category: "BOSSES",

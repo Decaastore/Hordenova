@@ -266,12 +266,12 @@ function BossArt({ boss, alt }: { boss: BossDefinition; alt: string }) {
   }, [still]);
   if (failed) return <div className="bs-card-fallback"><BossPortrait bossId={boss.id} size={boss.isMainBoss ? 120 : 100} /></div>;
   const poster = `${assetBase}bosses/${boss.id}.webp`;
-  if (still) return <img src={poster} alt={alt} loading="lazy" width={460} height={400} onError={() => setFailed(true)} />;
+  if (still) return <img src={poster} alt={alt} loading="lazy" width={920} height={640} onError={() => setFailed(true)} />;
   return (
     <>
       {/* the still underneath: if the clip can't play, the card still shows the boss */}
-      <img src={poster} alt="" aria-hidden="true" loading="lazy" width={460} height={400} onError={() => setFailed(true)} />
-      <video ref={ref} className="bs-card-clip" src={`${assetBase}bosses/${boss.id}.mp4`} poster={poster} aria-label={alt} width={460} height={400} muted loop playsInline preload="none" disablePictureInPicture />
+      <img src={poster} alt="" aria-hidden="true" loading="lazy" width={920} height={640} onError={() => setFailed(true)} />
+      <video ref={ref} className="bs-card-clip" src={`${assetBase}bosses/${boss.id}.mp4`} poster={poster} aria-label={alt} width={920} height={640} muted loop playsInline preload="none" disablePictureInPicture />
     </>
   );
 }
@@ -400,7 +400,7 @@ const BOSSES_CSS = `
 .bs-card-art { position: relative; aspect-ratio: 23 / 16; background: #0d0a07; border-bottom: 1px solid var(--line-soft); }
 .bs-card-fallback { display: grid; place-items: center; height: 100%; }
 .bs-card-art { overflow: hidden; }
-.bs-card-art img, .bs-card-art video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
+.bs-card-art img, .bs-card-art video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .bs-card-art video { position: absolute; inset: 0; background: transparent; transition: transform 0.6s ease; }
 /* the card answers the pointer: it lifts, its border catches the boss's light and the monster steps closer */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
