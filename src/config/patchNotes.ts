@@ -70,6 +70,29 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v205",
+    dateIso: "2026-12-16",
+    category: "FIXES",
+    title: {
+      en: "The Screen Never Shakes Anymore",
+      ptBR: "A tela não treme mais em nenhum momento",
+    },
+    description: {
+      en: "The last moments that still shook the map are gone, so the battlefield stays perfectly still during combat.",
+      ptBR: "Os últimos momentos que ainda faziam o mapa tremer foram removidos, e o campo de batalha fica totalmente firme durante o combate.",
+    },
+    highlights: [
+      {
+        en: "No more shake when a boss or elite strikes a tower, when a creature reaches the castle, or when a boss arrives.",
+        ptBR: "Sem tremor quando um chefe ou elite golpeia uma torre, quando um monstro chega ao castelo ou quando um chefe entra.",
+      },
+      {
+        en: "Those moments keep their impact bursts, flashes and sounds, so you still feel every hit.",
+        ptBR: "Esses momentos continuam com explosões de impacto, brilhos e sons, então você ainda sente cada golpe.",
+      },
+    ],
+  },
+  {
     id: "v204",
     dateIso: "2026-12-15",
     category: "CONTENT",

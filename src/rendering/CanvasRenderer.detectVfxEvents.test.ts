@@ -16,20 +16,9 @@ describe("CanvasRenderer.detectVfxEvents — camera shake gating (integration)",
     expect(vfx.getShakeOffset()).toEqual({ x: 0, y: 0 });
   });
 
-  it("transitioning INTO BOSS_INTRO triggers shake exactly once (on the transition, not every frame spent in it)", () => {
+  it("a boss's entrance doesn't shake the screen either (owner's call, Dec 2026)", () => {
     const vfx = new VfxManager();
     detectVfxEvents(emptySnapshot("BOSS_INTRO"), 1, "BOSS_INTRO", "RUNNING", vfx, new Map(), new Map(), new Map(), { x: 0, y: 0 });
-    const firedMagnitude = (vfx as unknown as { shakeMagnitude: number }).shakeMagnitude;
-    expect(firedMagnitude).toBeGreaterThan(0);
-
-    // Let the shake fully decay, then simulate several more frames still
-    // inside BOSS_INTRO (prevPhase === phase === "BOSS_INTRO") — it must
-    // NOT keep re-triggering every frame.
-    vfx.update(10_000);
-    expect(vfx.getShakeOffset()).toEqual({ x: 0, y: 0 });
-    for (let i = 0; i < 5; i++) {
-      detectVfxEvents(emptySnapshot("BOSS_INTRO"), 1, "BOSS_INTRO", "BOSS_INTRO", vfx, new Map(), new Map(), new Map(), { x: 0, y: 0 });
-    }
     expect(vfx.getShakeOffset()).toEqual({ x: 0, y: 0 });
   });
 

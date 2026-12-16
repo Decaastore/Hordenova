@@ -44,19 +44,15 @@ describe("VfxManager — camera shake gating", () => {
     expect(vfx.getShakeOffset()).toEqual({ x: 0, y: 0 });
   });
 
-  it("spawnCastleImpact (enemy reaches the castle) DOES trigger shake, escalating with HP tier", () => {
-    const low = new VfxManager();
-    low.spawnCastleImpact({ x: 0, y: 0 }, 1);
-    const lowOffset = low.getShakeOffset();
-    expect(lowOffset.x !== 0 || lowOffset.y !== 0).toBe(true);
-
-    const high = new VfxManager();
-    high.spawnCastleImpact({ x: 0, y: 0 }, 4);
-    // Can't compare instantaneous jittered offsets directly (randomized),
-    // but the underlying magnitude driving them must be strictly larger.
-    expect((high as unknown as { shakeMagnitude: number }).shakeMagnitude).toBeGreaterThan(
-      (low as unknown as { shakeMagnitude: number }).shakeMagnitude,
-    );
+  it("spawnCastleImpact and spawnTowerSiegeImpact never shake the screen (owner's call, Dec 2026)", () => {
+    for (const tier of [1, 2, 3, 4] as const) {
+      const vfx = new VfxManager();
+      vfx.spawnCastleImpact({ x: 0, y: 0 }, tier);
+      expect(vfx.getShakeOffset()).toEqual({ x: 0, y: 0 });
+    }
+    const vfx = new VfxManager();
+    vfx.spawnTowerSiegeImpact({ x: 0, y: 0 });
+    expect(vfx.getShakeOffset()).toEqual({ x: 0, y: 0 });
   });
 
   it("shake decays to exactly zero after its duration elapses (short, bounded, no continuous tremor)", () => {

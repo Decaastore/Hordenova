@@ -999,18 +999,12 @@ export function CanvasRenderer({
 }
 
 /**
- * Camera Shake spec: shake is reserved for genuinely important moments —
- * boss entrance, castle damage/destruction, tower siege impact — and MUST
- * stay at zero for every normal attack/hit/kill/build/upgrade. Every one of
- * those routine events above only ever calls a `spawn*` VFX method, none of
- * which touch `vfx.triggerShake`. The three calls below (boss entrance,
- * castle impact inside the enemy-reached-base branch, tower siege impact)
- * are the ONLY shake triggers in the entire renderer — see rendering/vfx.ts's
- * own triggerShake doc comment for why it can never accumulate across
- * repeated triggers.
+ * NO SCREEN SHAKE AT ALL (owner's call, Dec 2026: "a tela ainda está tremendo
+ * quando os bichos apanham"). The map never moves on its own: not for hits,
+ * kills, a boss's entrance, a creature reaching the castle or a siege blow on
+ * a tower — each of those has its own flash, burst and sound instead. (The 2D
+ * ground shaking under a still 3D layer read as the whole screen trembling.)
  */
-const BOSS_INTRO_SHAKE_MAGNITUDE = 4.5;
-const BOSS_INTRO_SHAKE_DURATION_MS = 320;
 
 export function detectVfxEvents(
   snapshot: RenderSnapshot,
@@ -1035,7 +1029,6 @@ export function detectVfxEvents(
   // already present in the snapshot (falls back to skipping the impact,
   // never the shake, if the boss hasn't spawned into the world yet).
   if (phase === "BOSS_INTRO" && prevPhase !== null && prevPhase !== "BOSS_INTRO") {
-    vfx.triggerShake(BOSS_INTRO_SHAKE_MAGNITUDE, BOSS_INTRO_SHAKE_DURATION_MS);
     const enteringBoss = snapshot.enemies.find((e) => e.boss?.isMainBoss);
     if (enteringBoss) {
       vfx.spawnBossEntranceImpact(enteringBoss.position, getEnemyVfxProfile(enteringBoss).family);

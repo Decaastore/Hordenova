@@ -348,7 +348,7 @@ export class VfxManager {
         curve: (Math.random() - 0.5) * 1.2,
       })),
     });
-    this.triggerShake(1.5 + severity * 1.3, 140 + severity * 40);
+    // NO SCREEN SHAKE (owner's call, Dec 2026: "a tela não pode tremer") — the burst and the castle's own red flash carry the hit.
   }
 
   /**
@@ -371,7 +371,7 @@ export class VfxManager {
         curve: (Math.random() - 0.5) * 1.2,
       })),
     });
-    this.triggerShake(3, 180);
+    // NO SCREEN SHAKE (owner's call, Dec 2026) — the burst and the tower's own hit effects carry it.
   }
 
   /** Bounded, additive camera shake — a new trigger while one is active just refreshes toward the stronger of the two rather than stacking indefinitely. */
