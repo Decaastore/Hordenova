@@ -29,6 +29,7 @@ import { Effects, hasSkinShotFx, SKIN_BOLT_COLORS } from "@/battlefield3d/fx";
 import { animateTowerParts, buildTowerModel, type TowerModel } from "@/battlefield3d/models/towerModel";
 import { getTowerVisualStage, TOWER_PRESENTATION_SCALE } from "@/config/towerStats";
 import { getTowerStats, type TowerInstance } from "@/entities/Tower";
+import { MAX_TOWER_LEVEL } from "@/config/towerStats";
 import { AURA_RADIUS } from "@/config/itemRolls";
 import { MANA_MAX } from "@/config/towerMana";
 import { castleDressingFor } from "@/rendering/castleSprites";
@@ -1708,7 +1709,97 @@ function dropRelic(g: THREE.Object3D, r: NonNullable<LiveTower["relic"]>) {
   }
 }
 
+/**
+ * TOWER LEVEL, IN PLAIN SIGHT (owner's call, Dec 2026: "o nível das torres tem
+ * que ficar aparente do lado delas"): a small heraldic shield beside each
+ * tower's base with its level, drawn over everything so the 3D body never hides
+ * it. The rim tells the stage at a glance — bronze, silver, gold, and glowing
+ * gold at the maximum — and a bar on top carries the tower's own colour.
+ */
+const LEVEL_TOWER_COLOR: Record<TowerInstance["type"], string> = { IRONWOOD: "#9ccf6a", INFERNO: "#ff7a3a", FROSTBORN: "#7fd4ff", STORMCALLER: "#b98bff" };
+const levelTexCache = new Map<string, THREE.CanvasTexture>();
+function levelRim(level: number): { rim: string; hi: string; glow: boolean } {
+  if (level >= MAX_TOWER_LEVEL) return { rim: "#ffd25a", hi: "#fff4c2", glow: true };
+  if (level >= 40) return { rim: "#e8b84a", hi: "#ffe7a0", glow: false };
+  if (level >= 20) return { rim: "#c9d2dc", hi: "#f4f8fc", glow: false };
+  return { rim: "#b9804a", hi: "#e8c08e", glow: false };
+}
+function levelTexture(level: number, type: TowerInstance["type"]): THREE.CanvasTexture {
+  const key = `${type}:${level}`;
+  let tex = levelTexCache.get(key);
+  if (tex) return tex;
+  const c = document.createElement("canvas");
+  c.width = 96;
+  c.height = 112;
+  const g = c.getContext("2d")!;
+  const { rim, hi, glow } = levelRim(level);
+  const shield = (inset: number) => {
+    const l = 10 + inset;
+    const r = 86 - inset;
+    const t = 10 + inset;
+    g.beginPath();
+    g.moveTo(l, t + 6);
+    g.quadraticCurveTo(l, t, l + 6, t);
+    g.lineTo(r - 6, t);
+    g.quadraticCurveTo(r, t, r, t + 6);
+    g.lineTo(r, 58);
+    g.bezierCurveTo(r, 80 - inset * 0.4, 66, 94 - inset, 48, 102 - inset);
+    g.bezierCurveTo(30, 94 - inset, l, 80 - inset * 0.4, l, 58);
+    g.closePath();
+  };
+  if (glow) {
+    g.shadowColor = "rgba(255,210,90,0.9)";
+    g.shadowBlur = 12;
+  } else {
+    g.shadowColor = "rgba(0,0,0,0.55)";
+    g.shadowBlur = 6;
+    g.shadowOffsetY = 2;
+  }
+  // the rim
+  shield(0);
+  const rg = g.createLinearGradient(0, 10, 0, 102);
+  rg.addColorStop(0, hi);
+  rg.addColorStop(0.5, rim);
+  rg.addColorStop(1, rim);
+  g.fillStyle = rg;
+  g.fill();
+  g.shadowColor = "transparent";
+  // the plate
+  shield(5);
+  const pg = g.createLinearGradient(0, 15, 0, 97);
+  pg.addColorStop(0, "#3a2617");
+  pg.addColorStop(1, "#160d07");
+  g.fillStyle = pg;
+  g.fill();
+  // the tower's colour, a band across the top of the plate
+  g.save();
+  shield(5);
+  g.clip();
+  g.fillStyle = LEVEL_TOWER_COLOR[type];
+  g.globalAlpha = 0.9;
+  g.fillRect(0, 15, 96, 9);
+  g.restore();
+  // the number
+  const text = String(level);
+  g.fillStyle = "#fbf3df";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.font = `700 ${text.length > 1 ? 44 : 50}px Georgia, "Times New Roman", serif`;
+  g.shadowColor = "rgba(0,0,0,0.7)";
+  g.shadowBlur = 3;
+  g.shadowOffsetY = 1.5;
+  g.fillText(text, 48, 60);
+  tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  levelTexCache.set(key, tex);
+  return tex;
+}
+
 interface LiveTower {
+  /** TOWER LEVEL — the shield beside the base, and which level/type its picture shows. */
+  levelBadge?: THREE.Sprite;
+  levelKey?: string;
   /** TOP ITEMS — the crown / eye floating over the tower, and the aura's next pulse. */
   relic?: { kind: "CROWN" | "EYE"; obj: THREE.Group; pulseAt: number; aura?: THREE.Mesh; wave?: THREE.Mesh; waveT?: number };
   /** ATAQUES CONTRA AS TORRES — last hit counter played, and the warning-ring timer. */
@@ -1986,6 +2077,9 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
           if (e.stars) g.remove(e.stars);
           if (e.relic) dropRelic(g, e.relic);
           e.relic = undefined;
+          if (e.levelBadge) g.remove(e.levelBadge);
+          e.levelBadge = undefined;
+          e.levelKey = undefined;
         }
         const kit = towerKit(tw.type, stage, skin, fusedType);
         const obj = kit.root.clone(true);
@@ -2148,6 +2242,26 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
         if (disabled && tw.lastSiegeStyle === "FREEZE" && Math.random() < 0.35) fx.mote(base.clone().setY(base.y + 6), "#9fdcff", 12, 12);
         if (!disabled && tw.hp < tw.maxHp * 0.5 && Math.random() < 0.06) fx.smokePuff(base.clone().setY(base.y + 22), 0.35);
       }
+      // TOWER LEVEL — the shield beside the base, always on top so the body never hides it
+      {
+        const key = `${tw.type}:${tw.level}`;
+        if (!e.levelBadge) {
+          e.levelBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false }));
+          e.levelBadge.renderOrder = 20;
+          g.add(e.levelBadge);
+        }
+        if (e.levelKey !== key) {
+          e.levelKey = key;
+          (e.levelBadge.material as THREE.SpriteMaterial).map = levelTexture(tw.level, tw.type);
+          (e.levelBadge.material as THREE.SpriteMaterial).needsUpdate = true;
+        }
+        const selected = tw.id === snap.selectedTowerId;
+        const spot = loc({ x: tw.position.x + 25, y: tw.position.y + 10 }, 9);
+        const unit = loc({ x: tw.position.x + 10, y: tw.position.y }).distanceTo(loc(tw.position)) / 10;
+        const hgt = (selected ? 30 : 25) * unit;
+        e.levelBadge.position.copy(spot);
+        e.levelBadge.scale.set(hgt * (96 / 112), hgt, 1);
+      }
       // TOP ITEMS — a Mythic crown (with its aura pulsing over the towers around it) or a Legendary eye over the tower
       {
         const ib = tw.itemBonus;
@@ -2284,6 +2398,10 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
         g.remove(e.obj);
         if (e.stars) g.remove(e.stars);
         if (e.relic) dropRelic(g, e.relic);
+        if (e.levelBadge) {
+          g.remove(e.levelBadge);
+          (e.levelBadge.material as THREE.Material).dispose();
+        }
         for (const gl of e.glows) gl.mat.dispose();
         for (const h of e.halos) h.sprite.material.dispose();
         live.current.delete(id);

@@ -70,6 +70,29 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v206",
+    dateIso: "2026-12-16",
+    category: "TOWERS",
+    title: {
+      en: "Every Tower's Level, Right Beside It",
+      ptBR: "O nível de cada torre, bem ao lado dela",
+    },
+    description: {
+      en: "Each tower now shows its level on a clear shield next to its base, always in front so the tower itself never hides it.",
+      ptBR: "Cada torre agora mostra o nível num escudo bem visível ao lado da base, sempre na frente, para a própria torre nunca esconder.",
+    },
+    highlights: [
+      {
+        en: "The shield's rim shows the stage at a glance: bronze, silver from level 20, gold from 40 and glowing gold at the maximum level.",
+        ptBR: "A borda do escudo mostra o estágio de relance: bronze, prata a partir do nível 20, ouro a partir do 40 e ouro brilhante no nível máximo.",
+      },
+      {
+        en: "A band in the tower's own colour sits on top of the shield, and the selected tower's shield grows a little.",
+        ptBR: "Uma faixa na cor da torre fica no topo do escudo, e o escudo da torre selecionada aumenta um pouco.",
+      },
+    ],
+  },
+  {
     id: "v205",
     dateIso: "2026-12-16",
     category: "FIXES",

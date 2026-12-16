@@ -403,10 +403,17 @@ export function drawTower(
   // VISUAL POLISH (fase 260 feedback) — a bright badge on every tower read
   // as clutter across the whole map. It's now smaller and dimmed, and only
   // returns to full size/brightness on the selected tower.
+  // TOWER LEVEL, IN PLAIN SIGHT (owner's call, Dec 2026): always fully visible beside the tower.
+  // With the 3D layer on, it draws its own shield over the 3D body (hybrid3d/HybridOverlay.tsx), so none here.
+  if (!hudOnly) drawLevelBadge2D(ctx, tower, stats.level, theme.accent, visualScale, selected);
+
+  drawTowerManaBar(ctx, tower, visualScale, timeMs, selected);
+}
+
+function drawLevelBadge2D(ctx: CanvasRenderingContext2D, tower: TowerInstance, level: number, accent: string, visualScale: number, selected: boolean): void {
   ctx.save();
-  ctx.translate(tower.position.x + 17 * visualScale, tower.position.y + 18 * visualScale);
-  const badgeR = selected ? 7 : 5.6;
-  ctx.globalAlpha = selected ? 1 : 0.62;
+  ctx.translate(tower.position.x + 19 * visualScale, tower.position.y + 16 * visualScale);
+  const badgeR = selected ? 8.5 : 7.2;
   ctx.beginPath();
   ctx.arc(0.4, 0.6, badgeR, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(0,0,0,0.35)";
@@ -415,17 +422,20 @@ export function drawTower(
   ctx.arc(0, 0, badgeR, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(35,23,14,0.92)";
   ctx.fill();
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = selected ? 1.2 : 0.8;
+  ctx.strokeStyle = level >= 40 ? "#e8b84a" : level >= 20 ? "#c9d2dc" : "#b9804a";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.arc(0, 0, badgeR - 1.8, 0, Math.PI * 2);
   ctx.stroke();
   ctx.fillStyle = "#fdf6e8";
-  ctx.font = `bold ${selected ? 9 : 7}px system-ui, sans-serif`;
+  ctx.font = `bold ${selected ? 10 : 8.5}px Georgia, "Times New Roman", serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(String(stats.level), 0, 0.5);
+  ctx.fillText(String(level), 0, 0.6);
   ctx.restore();
-
-  drawTowerManaBar(ctx, tower, visualScale, timeMs, selected);
 }
 
 /**
