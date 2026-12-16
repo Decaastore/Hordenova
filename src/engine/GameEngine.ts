@@ -131,7 +131,7 @@ import {
   type WaveManagerState,
 } from "./WaveManager";
 import { createBossInstance, ENRAGE_HP_THRESHOLD, tickBossAbilities, tickBossFury, tickBossSiege, tickEliteThrower, type SiegeHitEvent } from "./BossManager";
-import { getRepairCost, isThrowerEliteWave, THROWER_FIRST_THROW_MS } from "@/config/towerAssault";
+import { BURN_MS, CURSE_MS, FREEZE_MS, getRepairCost, isThrowerEliteWave, THROWER_FIRST_THROW_MS } from "@/config/towerAssault";
 import {
   BOSS_RETREAT_RECOVERY,
   bossWeakness,
@@ -142,6 +142,7 @@ import {
   type BossSiegeState,
 } from "@/config/bossAssault";
 import { SIEGE_DISABLE_ON_DEPLETION_MS } from "@/config/bossSiege";
+import { BOSS_ALERT_BADGE_MS } from "@/config/bossFury";
 import {
   createBattleStats,
   finalizeBattleStats,
@@ -273,6 +274,8 @@ export interface HudSnapshot {
   targetMode: TargetMode;
   /** Towers of each type on the map + bench, for the per-type build limit (MAX_TOWERS_PER_TYPE). */
   towersByType: Record<TowerType, number>;
+  /** BOSS ALERT — the latest time the main boss hurt the player's towers (roar stun or a landed assault); `seq` grows with each one. */
+  towerAlert: TowerAlert | null;
   /** BOSS SIEGE: about the main boss being announced/fought now — its weakness, which assault this is, and its state. Null outside a boss fight. */
   bossFight: { weakness: TowerType | null; assault: number; enraged: boolean; exhausted: boolean } | null;
   /** Set during VICTORY: how many assaults the boss took (1 = first-assault kill, which pays a bonus). */
@@ -410,8 +413,26 @@ export interface RenderSnapshot {
   blessingElement?: WaveElement | null;
 }
 
+/** BOSS ALERT — what the main boss just did to the player's towers. */
+export type TowerAlertKind = "ROAR" | "CRUSH" | "FREEZE" | "BURN" | "CURSE" | "DOWN";
+export interface TowerAlert {
+  seq: number;
+  kind: TowerAlertKind;
+  towerIds: string[];
+  /** The hit tower's type (the first one for a roar). */
+  towerType: TowerType;
+  /** HP left on the hit tower, 0..100 (100 for a roar, which does no damage). */
+  hpPct: number;
+  /** How long the effect lasts, in seconds (stun, freeze, knocked down, fire, curse); 0 for a plain blow. */
+  seconds: number;
+}
+
+const STYLE_ALERT_MS = { CRUSH: 0, FREEZE: FREEZE_MS, BURN: BURN_MS, CURSE: CURSE_MS } as const;
+
+
 function hudSnapshotsEqual(a: HudSnapshot, b: HudSnapshot): boolean {
   return (
+    a.towerAlert?.seq === b.towerAlert?.seq &&
     a.phase === b.phase &&
     a.wave === b.wave &&
     a.phaseId === b.phaseId &&
@@ -693,6 +714,8 @@ export class GameEngine {
   /** Last wave whose end was already processed (adaptation + city), so it's never applied twice. */
   private lastFinishedWave: number | null = null;
   private cityEventSeq = 0;
+  private towerAlertSeq = 0;
+  private lastTowerAlert: TowerAlert | null = null;
   private lastCityEvent: { seq: number; kind: "BUILT" | "BURNED" | "REBUILT" | "INCOME"; ids: CityBuildingId[]; amount: number } | null = null;
   private specialsHeldWave = 0;
   /** Permanent per-TYPE Mastery ownership (the one-time Gold purchase, FASE 6) — never reset by a Season boundary. */
@@ -1214,12 +1237,31 @@ export class GameEngine {
   }
 
   /** Lands one telegraphed hit on its tower (style effects: config/towerAssault.ts). */
-  private landTowerAssault(hit: SiegeHitEvent | null): void {
+  private landTowerAssault(hit: SiegeHitEvent | null, fromMainBoss = false): void {
     if (!hit) return;
     const target = this.towers.find((t) => t.id === hit.targetTowerId);
     if (!target) return;
-    applyTowerAssault(target, hit.rawDamage, hit.style, hit.from, SIEGE_DISABLE_ON_DEPLETION_MS);
+    const result = applyTowerAssault(target, hit.rawDamage, hit.style, hit.from, SIEGE_DISABLE_ON_DEPLETION_MS);
     this.emitAudio({ type: "tower_siege_hit" });
+    if (!fromMainBoss) return;
+    const down = result.towerJustDisabled;
+    this.raiseTowerAlert(down ? "DOWN" : hit.style, [target], down ? SIEGE_DISABLE_ON_DEPLETION_MS : STYLE_ALERT_MS[hit.style]);
+  }
+
+  /** BOSS ALERT — tells the player the main boss just hurt these towers (a banner in the HUD, a red badge over each tower). */
+  private raiseTowerAlert(kind: TowerAlertKind, towers: readonly TowerInstance[], outMs: number): void {
+    const first = towers[0];
+    if (!first) return;
+    for (const t of towers) t.bossAlertMs = BOSS_ALERT_BADGE_MS;
+    this.towerAlertSeq += 1;
+    this.lastTowerAlert = {
+      seq: this.towerAlertSeq,
+      kind,
+      towerIds: towers.map((t) => t.id),
+      towerType: first.type,
+      hpPct: first.maxHp > 0 ? Math.round((first.hp / first.maxHp) * 100) : 100,
+      seconds: Math.round(outMs / 100) / 10,
+    };
   }
 
   /** Gold to fully repair this tower right now (0 = nothing to repair) — see config/towerAssault.ts getRepairCost. */
@@ -3143,11 +3185,15 @@ export class GameEngine {
         bossSummons.push(...fury.summons);
         if (fury.roarWindup) this.emitAudio({ type: "boss_roar_windup" });
         if (fury.roarStunned) this.emitAudio({ type: "boss_roar" });
+        if (fury.roarStunned && fury.roarStunned.length > 0 && enemy.boss.isMainBoss) {
+          const hit = this.towers.filter((t) => fury.roarStunned!.includes(t.id));
+          this.raiseTowerAlert("ROAR", hit, Math.max(0, ...hit.map((t) => t.roarStunMs ?? 0)));
+        }
         if (fury.barrierUp) this.emitAudio({ type: "boss_barrier" });
       }
       // Master Implementation Pass spec section 13 — Boss Siege Attack.
       // Fully independent of tickBossAbilities' own cadence above.
-      if (enemy.boss) this.landTowerAssault(tickBossSiege(enemy, nowMs, scaledDt, this.towers, this.bossDamageByTower));
+      if (enemy.boss) this.landTowerAssault(tickBossSiege(enemy, nowMs, scaledDt, this.towers, this.bossDamageByTower), enemy.boss.isMainBoss);
       // ATAQUES CONTRA AS TORRES — the Elite Thrower's boulders.
       if (enemy.thrower) this.landTowerAssault(tickEliteThrower(enemy, nowMs, scaledDt, this.towers));
     }
@@ -4013,6 +4059,7 @@ export class GameEngine {
       mapLayoutId: this.layout.id,
       towerCount: this.towers.length,
       deployBench: this.deployBench.map((t) => ({ id: t.id, type: t.type, level: t.level })),
+      towerAlert: this.lastTowerAlert,
       bossFight: this.bossFightInfo(),
       bossVictoryAssaults: this.phase === "VICTORY" ? this.lastBossAssaults : null,
       bossSiege: this.bossSiege

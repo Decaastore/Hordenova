@@ -3639,6 +3639,63 @@ export function drawBossFury(ctx: CanvasRenderingContext2D, enemy: EnemyInstance
   ctx.restore();
 }
 
+/**
+ * BOSS ALERT — a tower the main boss just hurt: a red ring ripples out from
+ * its foot and a warning badge with "!" bobs over it, fading out as
+ * tower.bossAlertMs runs down (GameEngine.raiseTowerAlert sets it).
+ */
+export function drawTowerBossAlert(ctx: CanvasRenderingContext2D, tower: { position: { x: number; y: number }; bossAlertMs?: number }, timeMs: number, totalMs: number): void {
+  const left = tower.bossAlertMs ?? 0;
+  if (left <= 0) return;
+  const { x, y } = tower.position;
+  const fade = Math.min(1, left / 600) * Math.min(1, (totalMs - left) / 120 + 0.2);
+  ctx.save();
+  // two rings rippling out from the tower's foot
+  for (let k = 0; k < 2; k++) {
+    const p = ((timeMs / 900) + k * 0.5) % 1;
+    ctx.globalAlpha = fade * (1 - p) * 0.85;
+    ctx.strokeStyle = "#ff3a32";
+    ctx.lineWidth = 2.5 * (1 - p) + 0.8;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 16 + p * 26, (16 + p * 26) * 0.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // the badge: a red shield with a white "!"
+  const bob = Math.sin(timeMs / 170) * 2.2;
+  const pop = Math.min(1, (totalMs - left) / 180);
+  const s = (0.6 + 0.4 * pop) * (1 + 0.06 * Math.sin(timeMs / 120));
+  const bx = x, by = y - 60 + bob;
+  ctx.globalAlpha = fade;
+  ctx.translate(bx, by);
+  ctx.scale(s, s);
+  ctx.shadowColor = "rgba(255,40,30,0.9)";
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.quadraticCurveTo(10, -11, 11, -9);
+  ctx.quadraticCurveTo(11, 4, 0, 13);
+  ctx.quadraticCurveTo(-11, 4, -11, -9);
+  ctx.quadraticCurveTo(-10, -11, 0, -13);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, -13, 0, 13);
+  g.addColorStop(0, "#ff5a48");
+  g.addColorStop(1, "#a8101a");
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = "#ffe2c8";
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  ctx.roundRect(-1.8, -8, 3.6, 10, 1.6);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 6, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 /** BOSS FURY — a tower stunned by a roar: golden stars wheeling over its top. */
 export function drawTowerStun(ctx: CanvasRenderingContext2D, tower: { position: { x: number; y: number }; roarStunMs?: number }, timeMs: number): void {
   if (!tower.roarStunMs || tower.roarStunMs <= 0) return;

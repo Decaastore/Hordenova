@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v209",
+    dateIso: "2026-12-16",
+    category: "BOSSES",
+    title: {
+      en: "A warning when the Boss hurts your towers",
+      ptBR: "Aviso quando o Chefe prejudica suas torres",
+    },
+    description: {
+      en: "Whenever the main Boss stuns, strikes, freezes, burns, curses or knocks down one of your towers, you now get a clear warning right away, and the tower is marked on the map.",
+      ptBR: "Sempre que o Chefe principal atordoa, golpeia, congela, queima, amaldiçoa ou derruba uma torre sua, agora aparece um aviso claro na hora, e a torre fica marcada no mapa.",
+    },
+    highlights: [
+      {
+        en: "The warning says what happened, to which tower, how much life it has left and how long the effect lasts.",
+        ptBR: "O aviso diz o que aconteceu, com qual torre, quanta vida ela ainda tem e quanto tempo dura o efeito.",
+      },
+      {
+        en: "Each tower that was hit gets a red badge with \"!\" and a ring on the map for a few seconds, visible above everything.",
+        ptBR: "Cada torre atingida ganha no mapa um escudo vermelho com \"!\" e um anel por alguns segundos, visível por cima de tudo.",
+      },
+      {
+        en: "\"Show the tower\" selects it, and \"Repair\" fixes it right from the warning with run Gold.",
+        ptBR: "\"Mostrar a torre\" seleciona a torre, e \"Consertar\" arruma ela direto do aviso com o Ouro da partida.",
+      },
+    ],
+  },
+  {
     id: "v208",
     dateIso: "2026-12-16",
     category: "INTERFACE",

@@ -38,3 +38,6 @@ export const ROAR_IMMUNITY_MS = 3_500;
 
 export const BARRIER = { hpFraction: 0.6, durationMs: 3_500, damageReduction: 0.9, guards: 2 } as const;
 export const MINI_HARDEN = { hpFraction: 0.5, durationMs: 2_200, damageReduction: 0.7 } as const;
+
+/** BOSS ALERT — how long a tower keeps its red warning badge on the map after the main boss hurts it (game time). */
+export const BOSS_ALERT_BADGE_MS = 3500;

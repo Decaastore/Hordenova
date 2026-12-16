@@ -15,6 +15,7 @@ import { getCityPlots } from "@/data/cityPlots";
 import { builtBuildings, type CityBuildingId } from "@/config/city";
 import { useEffect, useRef, type MutableRefObject, type RefObject } from "react";
 import type { GameEngine, RenderSnapshot } from "@/engine/GameEngine";
+import { BOSS_ALERT_BADGE_MS } from "@/config/bossFury";
 import type { EnemyInstance } from "@/entities/Enemy";
 import type { CombatVfxEvent } from "@/engine/CombatVfxEvents";
 import type { TowerType } from "@/config/towerStats";
@@ -51,7 +52,7 @@ import {
   drawSlot,
   drawVignette,
 } from "./MapRenderer";
-import { drawBossAura, drawEliteAura, drawEnemy, drawEnemyHpBar, drawEnrageShieldRing, drawProjectile, drawTower, getEnemyVfxProfile, drawBossFury, drawTowerStun, drawTowerRelic, drawEnemyMark } from "./EntityRenderer";
+import { drawBossAura, drawEliteAura, drawEnemy, drawEnemyHpBar, drawEnrageShieldRing, drawProjectile, drawTower, getEnemyVfxProfile, drawBossFury, drawTowerStun, drawTowerRelic, drawEnemyMark, drawTowerBossAlert } from "./EntityRenderer";
 import { AURA_RADIUS } from "@/config/itemRolls";
 import { VfxManager } from "./vfx";
 import { SpecialVfxLayer } from "./specialVfx";
@@ -851,6 +852,15 @@ export function CanvasRenderer({
       }
       combatFx.drawEmissive(actx);
       vfx.draw(actx);
+
+      // BOSS ALERT — towers the main boss just hurt: a red ring and a "!" badge, on the air layer so no 3D body or lava hides it.
+      for (const tower of snapshot.towers) {
+        if (!tower.bossAlertMs) continue;
+        actx.save();
+        upright(actx, tower.position.x, tower.position.y);
+        drawTowerBossAlert(actx, tower, timestamp, BOSS_ALERT_BADGE_MS);
+        actx.restore();
+      }
 
       // AUDITORIA E CORREÇÃO GERAL spec section 33 — HP bars are drawn in
       // their OWN pass, after every projectile/particle/damage-number, so

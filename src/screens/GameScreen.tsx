@@ -42,6 +42,7 @@ import { useTabPresence } from "@/hooks/useTabPresence";
 import { formatDurationShort } from "@/utils/formatDuration";
 import { ProgressionStoppedBar, ProgressionStoppedOverlay } from "@/ui/ProgressionStoppedOverlay";
 import { BossBanner } from "@/ui/BossBanner";
+import { TowerAlertBanner } from "@/ui/TowerAlertBanner";
 import { SpecialsPanel } from "@/ui/SpecialsPanel";
 import { WelcomeBackOverlay } from "@/ui/WelcomeBackOverlay";
 import { PhaseBanner } from "@/ui/PhaseBanner";
@@ -653,6 +654,12 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
           <VictoryClipCard clip={victoryClip.clip} bossName={victoryClip.bossName} wave={victoryClip.wave} onClose={() => setVictoryClip(null)} />
         )}
         <BossBanner hud={hud} />
+        <TowerAlertBanner
+          alert={hud.towerAlert}
+          engine={engine}
+          gold={hud.gold}
+          top={hud.phase === "BOSS_INTRO" || hud.phase === "BOSS_BATTLE" || hud.phase === "VICTORY" ? 104 : 12}
+        />
         <PhaseBanner phaseId={hud.phaseId} phaseI18nKey={hud.phaseI18nKey} />
         {engine.getEndgameWallReport() && (
           <EndgameWallBanner report={engine.getEndgameWallReport()!} onDismiss={acknowledgeEndgameWallReport} />

@@ -14,6 +14,7 @@ import type { HudSnapshot } from "@/engine/GameEngine";
 function makeHud(overrides: Partial<HudSnapshot> = {}): HudSnapshot {
   return {
     phase: "RUNNING",
+    towerAlert: null,
     wave: 14,
     phaseId: "whispering-woods",
     phaseI18nKey: "whispering-woods",
