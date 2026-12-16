@@ -418,8 +418,8 @@ function HordeBand({ onNavigate }: { onNavigate: (view: NavView) => void }) {
             src={`${assetBase}bosses/${cur.boss.id}.mp4`}
             poster={`${assetBase}bosses/${cur.boss.id}.webp`}
             aria-label={name(cur.boss)}
-            width={920}
-            height={640}
+            width={1104}
+            height={768}
             muted
             loop
             autoPlay
@@ -432,7 +432,7 @@ function HordeBand({ onNavigate }: { onNavigate: (view: NavView) => void }) {
           {regions.map((r, i) => (
             <li key={r.boss.id}>
               <button className={i === pick ? "is-on" : ""} onClick={() => setPick(i)} aria-pressed={i === pick} aria-label={t("menu.hordeShow", { name: name(r.boss) })}>
-                <img src={`${assetBase}bosses/${r.boss.id}.webp`} alt="" loading="lazy" width={920} height={640} />
+                <img src={`${assetBase}bosses/${r.boss.id}.webp`} alt="" loading="lazy" width={1104} height={768} />
                 <span>{name(r.boss)}</span>
               </button>
             </li>

@@ -751,6 +751,7 @@ export const ptBR: TranslationSchema = {
     home: "Início",
     play: "Jogar",
     season: "Season",
+    modes: "Modos de jogo",
     ranking: "Ranking",
     wiki: "Wiki",
     account: "Conta",

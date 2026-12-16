@@ -266,12 +266,12 @@ function BossArt({ boss, alt }: { boss: BossDefinition; alt: string }) {
   }, [still]);
   if (failed) return <div className="bs-card-fallback"><BossPortrait bossId={boss.id} size={boss.isMainBoss ? 120 : 100} /></div>;
   const poster = `${assetBase}bosses/${boss.id}.webp`;
-  if (still) return <img src={poster} alt={alt} loading="lazy" width={920} height={640} onError={() => setFailed(true)} />;
+  if (still) return <img src={poster} alt={alt} loading="lazy" width={1104} height={768} onError={() => setFailed(true)} />;
   return (
     <>
       {/* the still underneath: if the clip can't play, the card still shows the boss */}
-      <img src={poster} alt="" aria-hidden="true" loading="lazy" width={920} height={640} onError={() => setFailed(true)} />
-      <video ref={ref} className="bs-card-clip" src={`${assetBase}bosses/${boss.id}.mp4`} poster={poster} aria-label={alt} width={920} height={640} muted loop playsInline preload="none" disablePictureInPicture />
+      <img src={poster} alt="" aria-hidden="true" loading="lazy" width={1104} height={768} onError={() => setFailed(true)} />
+      <video ref={ref} className="bs-card-clip" src={`${assetBase}bosses/${boss.id}.mp4`} poster={poster} aria-label={alt} width={1104} height={768} muted loop playsInline preload="none" disablePictureInPicture />
     </>
   );
 }

@@ -201,13 +201,13 @@ export default function App() {
         <DuelScreen onExit={() => setView("SEASON")} />
       ) : view === "COLOSSUS" ? (
         <ColossusScreen onExit={() => setView("SEASON")} />
-      ) : view === "SEASON" ? (
+      ) : view === "SEASON" || view === "MODES" ? (
         // CORREÇÃO DE REQUISITOS (SEASON COMPETITIVA) — the ONLY "JOGAR"
         // that goes straight into gameplay: the player is already looking
         // at the current Season (name/theme/timer/best/ranking) before this
         // fires, satisfying the required HOME -> JOGAR -> SEASON ATUAL ->
         // INICIAR/CONTINUAR RUN -> GAMEPLAY flow.
-        <SeasonScreen onNavigate={navigate} onPlay={playSeason} onPlayEternal={() => playEternal()} onOpenEternalMerchant={() => playEternal(true)} onPlayDuel={() => setView("DUEL")} onPlayColossus={() => setView("COLOSSUS")} onPlayHunt={() => { setHuntSeq((n) => n + 1); setMode("HUNT"); setView("GAME"); }} />
+        <SeasonScreen onNavigate={navigate} focusModes={view === "MODES"} onPlay={playSeason} onPlayEternal={() => playEternal()} onOpenEternalMerchant={() => playEternal(true)} onPlayDuel={() => setView("DUEL")} onPlayColossus={() => setView("COLOSSUS")} onPlayHunt={() => { setHuntSeq((n) => n + 1); setMode("HUNT"); setView("GAME"); }} />
       ) : view === "RANKING" ? (
         <RankingScreen onNavigate={navigate} onPlay={() => setView("SEASON")} />
       ) : view === "WIKI" ? (

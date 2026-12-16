@@ -750,6 +750,7 @@ export const en = {
     home: "Home",
     play: "Play",
     season: "Season",
+    modes: "Game modes",
     ranking: "Ranking",
     wiki: "Wiki",
     account: "Account",

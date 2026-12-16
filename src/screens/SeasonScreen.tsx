@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PageAmbience } from "@/ui/AmbientEmbers";
 import { beginHunt, loadHuntMeta } from "@/engine/SaveSystem";
 import { canHuntPhase } from "@/config/hunt";
@@ -33,6 +33,8 @@ import { SeasonPassSection } from "@/ui/SeasonPassSection";
 
 interface SeasonScreenProps {
   onNavigate: (view: NavView) => void;
+  /** Opened from the "Game modes" tab: the page scrolls to its game modes and that tab is the one marked. */
+  focusModes?: boolean;
   onPlay: () => void;
   /** MODO ETERNO — opens the Eternal castle. */
   onPlayEternal?: () => void;
@@ -71,8 +73,17 @@ const CASTLE_DRESSING: Record<string, string> = { ancient_forest: "ANCIENT_FORES
 /** The tester-only Season reset shows in development, or on the live site with ?testes in the address. */
 const SHOW_TESTING_TOOLS = import.meta.env.DEV || (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("testes"));
 
-export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalMerchant, onPlayDuel, onPlayColossus, onPlayHunt }: SeasonScreenProps) {
+export function SeasonScreen({ onNavigate, focusModes = false, onPlay, onPlayEternal, onOpenEternalMerchant, onPlayDuel, onPlayColossus, onPlayHunt }: SeasonScreenProps) {
   const { t, language } = useLanguage();
+  // the "Game modes" tab opens this page right at its game modes; the "Season" tab, at the top
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const target = focusModes ? box.querySelector<HTMLElement>("[data-testid=game-modes]") : null;
+    const top = target ? target.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12 : 0;
+    box.scrollTo({ top, behavior: focusModes && box.scrollTop > 0 ? "smooth" : "auto" });
+  }, [focusModes]);
   const locale = language === "ptBR" ? "pt-BR" : "en-US";
   const [panelOpen, setPanelOpen] = useState(false);
   // the 7-day reward shows here while today's is waiting (claimed → stays until you leave the page)
@@ -230,8 +241,8 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
     <div className="pg-root">
       <style>{PAGE_CSS + ETERNAL_CSS}</style>
       {onPlayColossus && <ColossusAlert onOpen={onPlayColossus} />}
-      <TopNav active="SEASON" onNavigate={onNavigate} onPlay={onPlay} />
-      <div className="pg-scroll">
+      <TopNav active={focusModes ? "MODES" : "SEASON"} onNavigate={onNavigate} onPlay={onPlay} />
+      <div className="pg-scroll" ref={scrollRef}>
         <header className="pg-hero ss-hero">
           <div className="pg-hero-art ss-hero-art" style={{ backgroundImage: `url(${heroArt(art)})` }} aria-hidden="true" />
           <PageAmbience />
@@ -264,7 +275,7 @@ export function SeasonScreen({ onNavigate, onPlay, onPlayEternal, onOpenEternalM
             <div className="ss-hero-side">
               {/* the boss waiting at the end of the player's season phase — its real battle clip */}
               <figure className="ss-hero-boss">
-                <video key={heroBoss.id} src={`${assetBase}bosses/${heroBoss.id}.mp4`} poster={`${assetBase}bosses/${heroBoss.id}.webp`} width={920} height={640} muted loop autoPlay playsInline preload="metadata" disablePictureInPicture aria-hidden="true" />
+                <video key={heroBoss.id} src={`${assetBase}bosses/${heroBoss.id}.mp4`} poster={`${assetBase}bosses/${heroBoss.id}.webp`} width={1104} height={768} muted loop autoPlay playsInline preload="metadata" disablePictureInPicture aria-hidden="true" />
                 <figcaption>{t("season.heroBoss", { region: t(`phases.${bestPhase.i18nKey}.name` as TranslationKey), boss: t(`bosses.${heroBoss.i18nKey}.name` as TranslationKey) })}</figcaption>
               </figure>
               <dl className="pg-score ss-score">
@@ -440,11 +451,10 @@ const ETERNAL_CSS = `
 .ss-h1 { font-size: clamp(52px, 7.4vw, 104px); text-shadow: 0 6px 36px rgba(0,0,0,0.7), 0 0 40px rgba(232,176,75,0.18); }
 .ss-hero .pg-progress { max-width: 460px; }
 .ss-hero-side { display: grid; gap: 14px; justify-items: stretch; }
-.ss-hero-boss { position: relative; margin: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 23 / 16; background: #000;
+.ss-hero-boss { position: relative; margin: 0; border-radius: 18px; overflow: hidden; background: #0b0806;
   border: 1px solid rgba(217,65,78,0.5); box-shadow: 0 28px 64px rgba(0,0,0,0.6), 0 0 50px rgba(200,40,55,0.22); }
-.ss-hero-boss video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.ss-hero-boss::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px rgba(0,0,0,0.75); }
-.ss-hero-boss figcaption { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 30px 18px 14px; font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.2; color: #fff1dc; background: linear-gradient(180deg, transparent, rgba(0,0,0,0.9)); }
+.ss-hero-boss video { display: block; width: 100%; height: auto; aspect-ratio: 23 / 16; object-fit: cover; }
+.ss-hero-boss figcaption { padding: 12px 18px 14px; font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.25; color: #fff1dc; background: linear-gradient(180deg, rgba(40,14,14,0.9), rgba(16,10,8,0.98)); border-top: 1px solid rgba(217,65,78,0.35); }
 .ss-score { text-align: left; padding: 16px 20px; border-radius: 14px; border: 1px solid rgba(232,176,75,0.35); background: rgba(20,14,8,0.88); }
 .ss-score p { margin-left: 0; max-width: none; }
 @media (max-width: 900px) {

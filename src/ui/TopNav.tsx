@@ -7,7 +7,7 @@ import { BrandLogo } from "./BrandLogo";
 import { getPassView } from "@/engine/SeasonPassService";
 import { PASS_CHANGED_EVENT } from "./SeasonPassSection";
 
-export type NavView = "HOME" | "SEASON" | "PASS" | "RANKING" | "WIKI" | "NOVIDADES" | "MARKETPLACE" | "STORE" | "ACCOUNT" | "SUPPORT" | "BOSSES" | "FAQ" | "TERMS";
+export type NavView = "HOME" | "SEASON" | "MODES" | "PASS" | "RANKING" | "WIKI" | "NOVIDADES" | "MARKETPLACE" | "STORE" | "ACCOUNT" | "SUPPORT" | "BOSSES" | "FAQ" | "TERMS";
 
 interface TopNavProps {
   active: NavView;
@@ -72,6 +72,7 @@ export function TopNav({ active, onNavigate, onPlay }: TopNavProps) {
       </button>
       <div className="tn-links" ref={linksRef}>
         {link("SEASON", t("nav.season"))}
+        {link("MODES", t("nav.modes"))}
         {link("PASS", t("nav.pass"), { dot: passClaimable > 0, dotTitle: t("nav.passReady", { n: passClaimable }) })}
         {link("BOSSES", t("nav.bosses"))}
         {link("RANKING", t("nav.ranking"))}
@@ -153,9 +154,15 @@ nav.tn .tn-play {
 }
 nav.tn .tn-play:hover { filter: brightness(1.15); transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), inset 0 0 0 1px rgba(0,0,0,0.35), 0 0 28px rgba(226,49,63,0.7), 0 2px 0 #3d0508; }
 nav.tn .tn-play:active { transform: translateY(1px); }
-@media (max-width: 1440px) and (min-width: 901px) {
-  nav.tn .tn-link { padding: 0 5px; letter-spacing: 0.9px; font-size: 12px; }
+@media (max-width: 1720px) and (min-width: 901px) {
+  nav.tn .tn-links { gap: 2px; }
+  nav.tn .tn-link { padding: 0 6px; letter-spacing: 0.6px; font-size: 12px; }
   nav.tn .tn-play { padding: 10px 18px; }
+}
+@media (max-width: 1320px) and (min-width: 901px) {
+  nav.tn .tn-link { padding: 0 4px; letter-spacing: 0.2px; font-size: 11.5px; }
+  nav.tn .tn-play { padding: 10px 14px; margin-left: 2px; }
+  .tn-tools { gap: 6px; }
 }
 @media (max-width: 900px) {
   .tn { flex-wrap: wrap; padding-top: 8px; }

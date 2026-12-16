@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v211",
+    dateIso: "2026-12-16",
+    category: "INTERFACE",
+    title: {
+      en: "Game Modes in the top bar, and bosses fully in frame",
+      ptBR: "Modos de jogo na barra de cima e chefes inteiros no quadro",
+    },
+    description: {
+      en: "Game Modes now has its own tab in the site's top bar, and the boss videos were redone again so every boss fits in its frame, sharper than before.",
+      ptBR: "Os Modos de jogo agora têm uma aba própria na barra de cima do site, e os vídeos dos chefes foram refeitos de novo para todos caberem no quadro, mais nítidos que antes.",
+    },
+    highlights: [
+      {
+        en: "New \"Game Modes\" tab: it opens the Season page right at the game modes (Season run, Eternal, Duel and the rest).",
+        ptBR: "Nova aba \"Modos de jogo\": abre a página da Season direto nos modos de jogo (Season, Eterno, Duelo e os outros).",
+      },
+      {
+        en: "Bosses and mini-bosses no longer have feet or heads cut off or look oversized, and the videos are now 1104×768.",
+        ptBR: "Chefes e mini-chefes não ficam mais com pés ou cabeça cortados nem grandes demais, e os vídeos agora têm 1104×768.",
+      },
+      {
+        en: "On the Season page, the boss's caption now sits below the video instead of covering it.",
+        ptBR: "Na página da Season, a legenda do chefe agora fica embaixo do vídeo em vez de cobrir o chefe.",
+      },
+      {
+        en: "The top bar fits on more screen sizes.",
+        ptBR: "A barra de cima cabe inteira em mais tamanhos de tela.",
+      },
+    ],
+  },
+  {
     id: "v210",
     dateIso: "2026-12-16",
     category: "INTERFACE",
