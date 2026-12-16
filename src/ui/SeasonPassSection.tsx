@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { loadSave } from "@/engine/SaveSystem";
-import { claimAllFreePassLevels, claimFreePassLevel, getPassView } from "@/engine/SeasonPassService";
+import { claimAllFreePassLevels, claimFreePassLevel, getPassView, type PassView } from "@/engine/SeasonPassService";
 import { freeRewardForLevel, PASS_LEVELS, PASS_XP, PREMIUM_PASS_PRICE_BRL, premiumRewardForLevel, SUPREME_PASS_PRICE_BRL, supremeOnSale, supremeRewardForLevel, type PassReward } from "@/config/seasonPass";
 import { formatDurationShort } from "@/utils/formatDuration";
 import { REAL_MONEY_PAYMENTS_ENABLED } from "@/config/store";
@@ -18,11 +18,23 @@ import { RewardArt, rewardGlow } from "./PassArt";
 /** Fired after a claim so other parts of the page (the PASSE dot in the top nav) refresh. */
 export const PASS_CHANGED_EVENT = "hn-pass-changed";
 
-export function SeasonPassSection({ showTitle = true }: { showTitle?: boolean } = {}) {
+/**
+ * Where the track reads and claims from. On the site that is the save itself;
+ * inside a battle it is the running game (so a claim goes straight into the
+ * run, and its next autosave keeps it).
+ */
+export interface PassSource {
+  view: () => PassView;
+  /** Claims one level, or every reached level with none; returns the levels it gave. */
+  claim: (level?: number) => number[];
+  currentWave: number;
+}
+
+export function SeasonPassSection({ showTitle = true, source, onClaimed }: { showTitle?: boolean; source?: PassSource; onClaimed?: (levels: number[]) => void } = {}) {
   const { t, language } = useLanguage();
   const locale = language === "ptBR" ? "pt-BR" : "en-US";
   const [tick, setTick] = useState(0);
-  const view = useMemo(() => getPassView(loadSave()), [tick]);
+  const view = useMemo(() => (source ? source.view() : getPassView(loadSave())), [tick, source]);
   const levels = Array.from({ length: PASS_LEVELS }, (_, i) => i + 1);
   const brl = new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" }).format(PREMIUM_PASS_PRICE_BRL);
 
@@ -31,7 +43,7 @@ export function SeasonPassSection({ showTitle = true }: { showTitle?: boolean } 
   const seasonWindow = seasonClock.getCurrentSeasonWindow();
   const season = seasonWindow.seasonNumber;
   const supremeLeft = supremeOnSale(seasonWindow, seasonClock.now());
-  const label = (r: PassReward) => <RewardPartsLabel parts={r} currentWave={save.currentWave} />;
+  const label = (r: PassReward) => <RewardPartsLabel parts={r} currentWave={source ? source.currentWave : save.currentWave} />;
   const trackRef = useRef<HTMLDivElement>(null);
   const fillPct = Math.min(100, ((Math.min(view.level, PASS_LEVELS) - 1 + (view.level >= PASS_LEVELS ? 1 : view.xpIntoLevel / view.xpPerLevel)) / (PASS_LEVELS - 1)) * 100);
 
@@ -42,10 +54,19 @@ export function SeasonPassSection({ showTitle = true }: { showTitle?: boolean } 
     if (el && track) track.scrollLeft = Math.max(0, el.offsetLeft - track.clientWidth / 2 + el.clientWidth / 2);
   }, []);
   const scrollBy = (dir: number) => trackRef.current?.scrollBy({ left: dir * 480, behavior: "smooth" });
-  const claim = (fn: () => void) => {
-    fn();
+  const claim = (level?: number) => {
+    let given: number[];
+    if (source) given = source.claim(level);
+    else {
+      const before = view.claimable;
+      if (level === undefined) claimAllFreePassLevels();
+      else claimFreePassLevel(level);
+      const left = new Set(getPassView(loadSave()).claimable);
+      given = before.filter((l) => !left.has(l));
+    }
     setTick((n) => n + 1);
     window.dispatchEvent(new Event(PASS_CHANGED_EVENT));
+    if (given.length) onClaimed?.(given);
   };
 
   return (
@@ -58,7 +79,7 @@ export function SeasonPassSection({ showTitle = true }: { showTitle?: boolean } 
         {!showTitle && <h2 className="pg-h2 sp-track-title">{t("pass.trackTitle")}</h2>}
         <div className="sp-head-tools">
           {view.claimable.length > 0 && (
-            <button className="sp-claim-all" data-testid="pass-claim-all" onClick={() => claim(() => claimAllFreePassLevels())}>
+            <button className="sp-claim-all" data-testid="pass-claim-all" onClick={() => claim()}>
               {t("pass.claimAll", { n: view.claimable.length })}
             </button>
           )}
@@ -115,7 +136,7 @@ export function SeasonPassSection({ showTitle = true }: { showTitle?: boolean } 
                   <RewardArt reward={free} size={milestone ? 50 : 44} />
                   <span className="sp-label">{label(free)}</span>
                   {reached && !claimed && (
-                    <button className="sp-claim" data-testid={`pass-claim-${level}`} onClick={() => claim(() => claimFreePassLevel(level))}>
+                    <button className="sp-claim" data-testid={`pass-claim-${level}`} onClick={() => claim(level)}>
                       {t("pass.claim")}
                     </button>
                   )}

@@ -70,6 +70,41 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v208",
+    dateIso: "2026-12-16",
+    category: "INTERFACE",
+    title: {
+      en: "The Pass in battle, and brighter battle buttons",
+      ptBR: "O Passe dentro da partida e botões mais bonitos",
+    },
+    description: {
+      en: "You can now open the Season Pass in the middle of a run and claim your rewards without leaving the fight. The battle buttons were redone too, each with its own color.",
+      ptBR: "Agora dá para abrir o Passe da Temporada no meio da partida e pegar as recompensas sem sair da luta. Os botões da partida também foram refeitos, cada um com a sua cor.",
+    },
+    highlights: [
+      {
+        en: "New golden Pass button in the battle bar. It shines and shows how many rewards are waiting when there is something to claim.",
+        ptBR: "Novo botão dourado do Passe na barra da partida. Ele brilha e mostra quantas recompensas estão esperando quando há algo para pegar.",
+      },
+      {
+        en: "Claim one level or all of them at once. What you claim goes straight into your run and is kept.",
+        ptBR: "Pegue um nível ou todos de uma vez. O que você pega entra direto na partida e fica guardado.",
+      },
+      {
+        en: "Every claim gets a celebration: a burst of golden light with your rewards rising out of it.",
+        ptBR: "Cada resgate tem uma comemoração: um clarão dourado com as recompensas subindo dele.",
+      },
+      {
+        en: "The fight keeps going while the panel is open.",
+        ptBR: "A luta continua enquanto o painel está aberto.",
+      },
+      {
+        en: "Battle buttons now have a tinted body and border in the color of what they do, so each one is easy to spot.",
+        ptBR: "Os botões da partida agora têm fundo e borda na cor da sua função, então cada um é fácil de achar.",
+      },
+    ],
+  },
+  {
     id: "v207",
     dateIso: "2026-12-16",
     category: "FIXES",

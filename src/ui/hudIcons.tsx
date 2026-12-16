@@ -9,9 +9,10 @@ import { Medallion, type GameIconName } from "./gameIcons";
  * also gets a turning ring of light around its emblem (HUD.tsx).
  */
 
-export type EmblemTone = "missions" | "expeditions" | "forge" | "talents" | "rift" | "eternal" | "city" | "garrison" | "bestiary" | "inventory";
+export type EmblemTone = "pass" | "missions" | "expeditions" | "forge" | "talents" | "rift" | "eternal" | "city" | "garrison" | "bestiary" | "inventory";
 
 export const EMBLEM_COLOR: Record<EmblemTone, string> = {
+  pass: "#d89a1a",
   missions: "#e89a2a",
   expeditions: "#2f8a4a",
   forge: "#ff6a22",
@@ -25,6 +26,7 @@ export const EMBLEM_COLOR: Record<EmblemTone, string> = {
 };
 
 const EMBLEM_ICON: Record<EmblemTone, GameIconName> = {
+  pass: "crown",
   missions: "scroll",
   expeditions: "compass",
   forge: "anvil",

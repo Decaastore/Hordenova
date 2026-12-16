@@ -118,4 +118,30 @@ describe("Season Pass item rarities", () => {
     expect(supremeOnSale({ startAtMs: 0 }, 2 * DAY)).toBe((SUPREME_SALE_DAYS - 2) * DAY);
     expect(supremeOnSale({ startAtMs: 0 }, SUPREME_SALE_DAYS * DAY)).toBeNull();
   });
+
+  it("in battle: the run claims reached levels and keeps what they gave through the next autosave", () => {
+    updateSave({ currentWave: 5, gold: 100, seasonPass: { seasonNumber: season(), xp: PASS_XP_PER_LEVEL * 3 + 1, claimedFree: [] } });
+    const engine = new GameEngine();
+    engine.startRun();
+    expect(engine.hasSeasonPass).toBe(true);
+    expect(engine.getPassView().claimable).toEqual([1, 2, 3]);
+    const before = engine.getHudSnapshot();
+    expect(engine.claimPass(2)).toBe(true);
+    expect(engine.getPassView().claimable).toEqual([1, 3]);
+    expect(engine.claimPass(2)).toBe(false); // never twice
+    expect(engine.claimPass()).toBe(true);
+    expect(engine.getPassView().claimable).toEqual([]);
+    const after = engine.getHudSnapshot();
+    const total = [1, 2, 3].flatMap((l) => freeRewardForLevel(l));
+    const shards = total.reduce((n, p) => n + (p.kind === "SHARDS" ? p.amount : 0), 0);
+    const gems = total.reduce((n, p) => n + (p.kind === "GEMS" ? p.amount : 0), 0);
+    expect(after.gemShards - before.gemShards).toBe(shards);
+    expect(after.freeGems - before.freeGems).toBe(gems);
+    // the run's next save doesn't wipe it
+    engine.update(100);
+    (engine as unknown as { persist: () => void }).persist();
+    expect(loadSave().seasonPass!.claimedFree.sort()).toEqual([1, 2, 3]);
+    expect(loadSave().gemShards).toBe(after.gemShards);
+    expect(loadSave().freeGems).toBe(after.freeGems);
+  });
 });

@@ -107,6 +107,7 @@ import { gemPriceForCurrency, type DualGemPrice, type GemCurrency } from "@/conf
 import { hasMarketAccess } from "@/config/marketplace";
 import { getCurrentDayIndex } from "./DailyClock";
 import { freshPassState, PASS_XP, type PassXpSource, type SeasonPassState } from "@/config/seasonPass";
+import { claimAllFreePassLevels, claimFreePassLevel, getPassView, type PassView } from "./SeasonPassService";
 import { seasonClock } from "./SeasonClock";
 import { freshMissionsState, MISSION_REWARD_KILLS_WORTH_OF_GOLD, MISSION_REWARD_SHARDS, missionsForDay, type DailyMissionsState, type MissionKind } from "@/config/dailyMissions";
 import {
@@ -153,7 +154,7 @@ import {
   type FailureReport,
 } from "./BattleDiagnostics";
 import { computeOfflineCapacityMs, FROZEN_TAB_INEFFICIENCY_MULTIPLIER, OFFLINE_GOLD_SHARE, MAX_OFFLINE_CAPACITY_MS, simulateOfflineDefense, type OfflineSimulationResult } from "./OfflineDefense";
-import { loadSave, recordRunResult, updateSave } from "./SaveSystem";
+import { loadSave, recordRunResult, updateSave, type SaveData } from "./SaveSystem";
 import type { RunPhase } from "./types";
 import type { CombatVfxEvent } from "./CombatVfxEvents";
 import { getMilestoneUnlockForLevel } from "@/config/towerStats";
@@ -2165,6 +2166,47 @@ export class GameEngine {
   }
 
   /** Grants a finished mission's reward (Gem Shards + Gold) once. */
+  /**
+   * THE PASS IN BATTLE (owner's call, Dec 2026: "botão de passe na tela do
+   * jogo para pegar as recompensas jogando"). The track as this run sees it
+   * (its XP is earned here, in memory, before any save).
+   */
+  /** Whether this run is the Season run (the one the Pass belongs to). */
+  get hasSeasonPass(): boolean {
+    return this.storageKey === SAVE_STORAGE_KEY;
+  }
+
+  getPassView(): PassView {
+    return getPassView({ seasonPass: this.seasonPass } as SaveData);
+  }
+
+  /**
+   * Claims one reached free level (or every one, with no level) mid-battle:
+   * the run is saved first, the claim is made on the save exactly as on the
+   * Pass page, and what it gave (gold, Gems, shards, items, skins, slots) is
+   * taken back into the run — so nothing is lost to the next autosave.
+   */
+  claimPass(level?: number): boolean {
+    // the Pass lives on the Season save: only the Season run claims it (Eternal and Hunt keep their own saves)
+    if (!this.hasSeasonPass) return false;
+    this.persist();
+    const before = getPassView(loadSave()).claimable.length;
+    const save = level === undefined ? claimAllFreePassLevels() : claimFreePassLevel(level);
+    if (!save || getPassView(save).claimable.length === before) return false;
+    this.gold = save.gold;
+    this.gemShards = save.gemShards;
+    this.freeGems = save.freeGems;
+    this.purchasedGems = save.purchasedGems;
+    this.inventoryCapacity = save.inventoryCapacity;
+    this.inventory = save.inventory;
+    this.overflowInventory = save.overflowInventory;
+    this.ownedTowerSkinIds = new Set(save.ownedTowerSkinIds);
+    this.unlockedCastleSkinIds = save.unlockedCastleSkinIds;
+    if (save.seasonPass) this.seasonPass = save.seasonPass;
+    this.notify();
+    return true;
+  }
+
   claimDailyMission(index: number): boolean {
     const state = this.currentMissions();
     const def = missionsForDay(state.dayIndex)[index];

@@ -1,3 +1,4 @@
+import { PassBattlePanel } from "@/ui/PassBattlePanel";
 import { useImmersive } from "@/ui/immersiveMode";
 import { RENDER_PROFILE } from "@/rendering/performanceProfile";
 import { useQualityStep } from "@/rendering/useQualityStep";
@@ -148,6 +149,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
   const [reportDismissed, setReportDismissed] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
+  const [passOpen, setPassOpen] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
   const [riftOpen, setRiftOpen] = useState(false);
   const [talentsOpen, setTalentsOpen] = useState(false);
@@ -540,7 +542,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
           }}
         />
       )}
-      <HUD hud={hud} onSetSpeed={engine.setSpeed.bind(engine)} onOpenInventory={() => setInventoryOpen((open) => !open)} onExitToHome={onExitToMenu} onOpenStore={onOpenStore} onToggleMissions={() => setMissionsOpen((open) => !open)} onToggleCity={() => setCityOpen((open) => !open)} onToggleRift={() => setRiftOpen((open) => !open)} onToggleTalents={() => setTalentsOpen((open) => !open)} onToggleBestiary={() => setBestiaryOpen((open) => !open)} onToggleGarrison={() => setGarrisonOpen((open) => !open)} onToggleEternal={() => setEternalOpen((open) => !open)} onToggleExpeditions={() => setExpeditionsOpen((open) => (open === "trips" ? null : "trips"))} onToggleForge={() => setExpeditionsOpen((open) => (open === "forge" ? null : "forge"))} />
+      <HUD hud={hud} onSetSpeed={engine.setSpeed.bind(engine)} onOpenInventory={() => setInventoryOpen((open) => !open)} onExitToHome={onExitToMenu} onOpenStore={onOpenStore} onTogglePass={engine.hasSeasonPass ? () => setPassOpen((open) => !open) : undefined} passClaimable={engine.hasSeasonPass ? engine.getPassView().claimable.length : 0} onToggleMissions={() => setMissionsOpen((open) => !open)} onToggleCity={() => setCityOpen((open) => !open)} onToggleRift={() => setRiftOpen((open) => !open)} onToggleTalents={() => setTalentsOpen((open) => !open)} onToggleBestiary={() => setBestiaryOpen((open) => !open)} onToggleGarrison={() => setGarrisonOpen((open) => !open)} onToggleEternal={() => setEternalOpen((open) => !open)} onToggleExpeditions={() => setExpeditionsOpen((open) => (open === "trips" ? null : "trips"))} onToggleForge={() => setExpeditionsOpen((open) => (open === "forge" ? null : "forge"))} />
 
       {/*
         MUNDO 3D — `zIndex: 0` here (instead of leaving it "auto") is load-
@@ -940,6 +942,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
           <CityPanel seasonBestWave={hud.seasonBestWave} burning={hud.city.burning} goldShare={hud.city.goldShare} onClose={() => setCityOpen(false)} />
         )}
 
+        {passOpen && <PassBattlePanel engine={engine} onClose={() => setPassOpen(false)} />}
         {missionsOpen && (
           <DailyMissionsPanel missions={engine.getDailyMissions()} onClaim={(i) => engine.claimDailyMission(i)} onClose={() => setMissionsOpen(false)} />
         )}

@@ -26,6 +26,10 @@ interface HUDProps {
   onOpenStore?: () => void;
   /** Opens/closes the daily missions panel. */
   onToggleMissions?: () => void;
+  /** PASSE — opens the Season Pass over the battle (claim rewards while playing). */
+  onTogglePass?: () => void;
+  /** Reached Pass levels not claimed yet (lights the Pass button up). */
+  passClaimable?: number;
   /** Opens/closes the city panel (config/city.ts). */
   onToggleCity?: () => void;
   /** FENDAS — opens the Rift panel. */
@@ -44,7 +48,7 @@ interface HUDProps {
   onToggleForge?: () => void;
 }
 
-export function HUD({ hud, onSetSpeed, onOpenInventory, onExitToHome, onOpenStore, onToggleMissions, onToggleCity, onToggleRift, onToggleTalents, onToggleBestiary, onToggleGarrison, onToggleEternal, onToggleExpeditions, onToggleForge }: HUDProps) {
+export function HUD({ hud, onSetSpeed, onOpenInventory, onExitToHome, onOpenStore, onTogglePass, passClaimable = 0, onToggleMissions, onToggleCity, onToggleRift, onToggleTalents, onToggleBestiary, onToggleGarrison, onToggleEternal, onToggleExpeditions, onToggleForge }: HUDProps) {
   const { t } = useLanguage();
   const hpRatio = Math.max(0, Math.min(1, hud.baseHp / Math.max(1, hud.maxBaseHp)));
   const hpColor = hpRatio > 0.5 ? PALETTE.success : hpRatio > 0.2 ? PALETTE.gold : PALETTE.danger;
@@ -172,6 +176,21 @@ export function HUD({ hud, onSetSpeed, onOpenInventory, onExitToHome, onOpenStor
               </button>
             ))}
           </div>
+          {onTogglePass && (
+            <button onClick={onTogglePass} className={`hh-btn hh-pass${passClaimable > 0 ? " is-live is-claimable" : ""}`} data-testid="pass-button" title={t("pass.inGameTooltip")}>
+              <span className="hh-pass-shine" aria-hidden="true" />
+              {passClaimable > 0 && (
+                <span className="hh-pass-sparks" aria-hidden="true">
+                  {Array.from({ length: 6 }, (_, i) => (
+                    <i key={i} style={{ ["--i" as string]: i } as CSSProperties} />
+                  ))}
+                </span>
+              )}
+              <HudEmblem tone="pass" />
+              <span className="hh-btn-txt hh-pass-txt">{t("pass.button")}</span>
+              {passClaimable > 0 && <span className="hh-badge is-pass">{passClaimable}</span>}
+            </button>
+          )}
           {onToggleMissions && (
             <button onClick={onToggleMissions} className={`hh-btn${hud.missionsClaimable > 0 ? " is-live" : ""}`} data-testid="missions-button" title={t("hud.missionsTooltip")}>
               <HudEmblem tone="missions" />
@@ -558,14 +577,16 @@ div.hh-brand { cursor: default; }
   color: ${PALETTE.uiTextDim}; font-weight: 700; font-size: 11.5px; cursor: pointer; transition: background 120ms ease, color 120ms ease; }
 .hh-speed-btn:hover { color: ${PALETTE.uiText}; }
 .hh-speed-btn.is-on { background: rgba(255,210,87,0.18); border-color: ${PALETTE.uiAccent}; color: ${PALETTE.uiAccentBright}; }
-.hh-btn { position: relative; display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 4px; border-radius: 16px 7px 7px 16px;
-  border: 1px solid rgba(214,168,92,0.55);
+/* every button wears its function's colour: a tinted enamel body, a bright edge of that colour, a lit top */
+.hh-btn { position: relative; display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px 0 4px; border-radius: 17px 8px 8px 17px;
+  border: 1px solid color-mix(in srgb, var(--btn-tone, #d6a85c) 70%, #f3d79a);
   background:
-    linear-gradient(180deg, rgba(255,226,170,0.10) 0%, rgba(255,226,170,0) 42%),
-    linear-gradient(180deg, #3e2b18 0%, #2a1c0f 55%, #1f150b 100%);
-  box-shadow: inset 0 1px 0 rgba(255,232,180,0.22), inset 0 -1px 0 rgba(0,0,0,0.5), 0 2px 4px rgba(0,0,0,0.45);
-  color: #f1dfb8; font-weight: 800; font-size: 10.5px; letter-spacing: 0.9px; text-transform: uppercase; cursor: pointer; white-space: nowrap;
-  text-shadow: 0 1px 1px rgba(0,0,0,0.7);
+    linear-gradient(180deg, rgba(255,236,190,0.16) 0%, rgba(255,226,170,0) 46%),
+    radial-gradient(120% 140% at 18% 0%, color-mix(in srgb, var(--btn-tone, #d6a85c) 34%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--btn-tone, #d6a85c) 22%, #3e2b18) 0%, #2a1c0f 58%, #1a1109 100%);
+  box-shadow: inset 0 1px 0 rgba(255,236,190,0.3), inset 0 -2px 0 color-mix(in srgb, var(--btn-tone, #d6a85c) 45%, transparent), 0 2px 5px rgba(0,0,0,0.5);
+  color: #fbecc8; font-weight: 800; font-size: 11px; letter-spacing: 0.9px; text-transform: uppercase; cursor: pointer; white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0,0,0,0.8);
   transition: border-color 160ms ease, color 160ms ease, transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, background 220ms ease; }
 .hh-btn:not(:has(.hh-emb)) { padding: 0 10px; border-radius: 7px; }
 .hh-btn:hover { transform: translateY(-2px); color: #fff3d2; border-color: color-mix(in srgb, var(--btn-tone, #e8b04b) 80%, #ffe2a0);
@@ -579,7 +600,43 @@ div.hh-brand { cursor: default; }
 .hh-btn:has(.hh-emb-forge) { --btn-tone: #ff6a22; } .hh-btn:has(.hh-emb-talents) { --btn-tone: #ffc93a; }
 .hh-btn:has(.hh-emb-rift) { --btn-tone: #a96bff; } .hh-btn:has(.hh-emb-eternal) { --btn-tone: #58d2c8; }
 .hh-btn:has(.hh-emb-city) { --btn-tone: #6aa6ff; } .hh-btn:has(.hh-emb-bestiary) { --btn-tone: #ff3f35; }
-.hh-btn:has(.hh-emb-inventory) { --btn-tone: #c98a4e; }
+.hh-btn:has(.hh-emb-inventory) { --btn-tone: #c98a4e; } .hh-btn:has(.hh-emb-garrison) { --btn-tone: #9aaabb; }
+/* something waiting: the whole button breathes in its colour */
+.hh-btn.is-live { animation: hh-live 2.2s ease-in-out infinite; }
+@keyframes hh-live { 0%, 100% { box-shadow: inset 0 1px 0 rgba(255,236,190,0.3), inset 0 -2px 0 color-mix(in srgb, var(--btn-tone, #d6a85c) 45%, transparent), 0 2px 5px rgba(0,0,0,0.5), 0 0 0 color-mix(in srgb, var(--btn-tone, #e8b04b) 0%, transparent); }
+  50% { box-shadow: inset 0 1px 0 rgba(255,236,190,0.36), inset 0 -2px 0 color-mix(in srgb, var(--btn-tone, #d6a85c) 70%, transparent), 0 2px 5px rgba(0,0,0,0.5), 0 0 16px color-mix(in srgb, var(--btn-tone, #e8b04b) 60%, transparent); } }
+
+/* PASSE — the crown jewel of the bar: a gold-leaf body, an edge of light running round it, a shine sweeping
+   across, and when rewards wait, sparks rising off it and a glow that pulses until they're claimed */
+.hh-pass { --btn-tone: #ffc24a; isolation: isolate; padding-right: 15px; border: 1px solid transparent; color: #2a1604; text-shadow: 0 1px 0 rgba(255,240,200,0.6);
+  background:
+    linear-gradient(180deg, #fff1c4 0%, #f2c45a 38%, #c98a1e 72%, #9a5e10 100%) padding-box,
+    conic-gradient(from var(--hh-pass-a, 0deg), #fff6d6, #b8760f 25%, #fff0b8 50%, #8a540a 75%, #fff6d6) border-box;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), inset 0 -2px 0 rgba(120,60,0,0.45), 0 3px 8px rgba(0,0,0,0.5), 0 0 14px rgba(255,190,70,0.35);
+  animation: hh-pass-edge 5s linear infinite; }
+.hh-pass .hh-pass-txt { font-size: 11.5px; letter-spacing: 1.2px; font-weight: 900; }
+.hh-pass .hh-emb { filter: drop-shadow(0 1px 2px rgba(80,40,0,0.7)) drop-shadow(0 0 6px rgba(255,220,120,0.9)); }
+.hh-pass:hover { color: #1e0f02; border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), inset 0 -2px 0 rgba(120,60,0,0.45), 0 8px 18px rgba(0,0,0,0.5), 0 0 26px rgba(255,200,80,0.7); }
+.hh-pass-shine { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: -1; }
+.hh-pass-shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.85), transparent); transform: skewX(-18deg); animation: hh-pass-shine 3.2s ease-in-out infinite; }
+.hh-pass.is-claimable { animation: hh-pass-edge 2.4s linear infinite, hh-pass-pulse 1.4s ease-in-out infinite; }
+.hh-pass.is-claimable .hh-emb { animation: hh-pass-crown 1.4s ease-in-out infinite; }
+.hh-pass-sparks { position: absolute; inset: 0; pointer-events: none; }
+.hh-pass-sparks i { position: absolute; bottom: 40%; left: calc(14% + var(--i) * 14%); width: 4px; height: 4px; border-radius: 50%;
+  background: radial-gradient(circle, #fff, #ffd25a 55%, transparent 70%); opacity: 0; animation: hh-pass-spark 1.6s ease-out infinite; animation-delay: calc(var(--i) * -0.27s); }
+.hh-badge.is-pass { background: linear-gradient(180deg, #ff6a4a, #c8201a); color: #fff; border: 1px solid #ffd0a0; text-shadow: none; }
+@property --hh-pass-a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes hh-pass-edge { to { --hh-pass-a: 360deg; } }
+@keyframes hh-pass-shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes hh-pass-pulse { 0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), inset 0 -2px 0 rgba(120,60,0,0.45), 0 3px 8px rgba(0,0,0,0.5), 0 0 12px rgba(255,190,70,0.45); }
+  50% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), inset 0 -2px 0 rgba(120,60,0,0.45), 0 3px 8px rgba(0,0,0,0.5), 0 0 30px rgba(255,200,80,0.95), 0 0 60px rgba(255,150,40,0.35); } }
+@keyframes hh-pass-crown { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(-8deg) scale(1.08); } }
+@keyframes hh-pass-spark { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px) scale(1.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .hh-pass, .hh-pass.is-claimable, .hh-pass-shine::before, .hh-pass .hh-emb, .hh-pass-sparks i, .hh-btn.is-live { animation: none !important; }
+}
 
 /* the emblem: an enamel disc in the function's colour, in a bronze rim */
 .hh-emb { position: relative; flex: none; width: 30px; height: 30px; margin-left: -3px; display: inline-flex; line-height: 0;
