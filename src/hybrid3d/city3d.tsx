@@ -173,6 +173,14 @@ function firstRoadMeet(a: Vector2, b: Vector2, path: readonly Vector2[]): RoadPo
   return null;
 }
 
+/** Frees a building's own shapes (each one is built fresh); materials are shared across the town and stay. */
+function freeShapes(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) m.geometry.dispose();
+  });
+}
+
 /** Is any creature near enough to this crossing that stepping out would be dangerous? */
 function roadBusy(at: Vector2, enemies: readonly { position: Vector2; hp: number; boss?: unknown }[]): boolean {
   for (const e of enemies) {
@@ -203,6 +211,8 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
       root.add(v.root);
     }
     return () => {
+      // a new map: the old town's shapes are freed from the graphics card, not just taken off the scene
+      for (const p of placed.current.values()) freeShapes(p.group);
       root.clear();
       placed.current.clear();
     };
@@ -250,6 +260,7 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
         if (fresh) fx.smoke.emit(at.clone().add(new THREE.Vector3(0, 3, 0)), { count: 18, color: "#b8a888", colorEnd: "#6a5a48", size: 18, life: 1.6, speed: 30, up: 6, grow: 2, alpha: 0.5, drag: 2, radius: 14 });
       } else if (!built.has(plot.id) && have) {
         root.remove(have.group);
+        freeShapes(have.group);
         placed.current.delete(plot.id);
       }
     }

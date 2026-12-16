@@ -173,11 +173,13 @@ export function canvasDpr(profile: RenderProfile = RENDER_PROFILE): number {
 }
 
 /**
- * Watches the gaps between drawn frames; when they stay long for a couple of
- * seconds (below ~22 fps on a phone, which aims for 30; below ~40 fps on a
- * computer, which aims for 60) it lowers the quality one step and calls
- * `onLower` so the canvas can resize. Long pauses (a hidden tab, a pause
- * menu) don't count.
+ * Watches the gaps between drawn frames; when the TYPICAL frame (the median,
+ * so one stall — a shader warming up, a save — can't sway it) stays slow
+ * for two windows in a row (below ~22 fps on a phone, which aims for 30;
+ * below ~40 fps on a computer, which aims for 60) it lowers the quality one
+ * step and calls `onLower` so the canvas can resize. Long pauses (a hidden
+ * tab, a pause menu) don't count. (Dec 2026: a single hiccup used to drop the
+ * resolution for good, and the resize itself was another visible hitch.)
  */
 export function createFrameGovernor(onLower: () => void, profile: RenderProfile = RENDER_PROFILE) {
   const WINDOW_MS = 2500;
@@ -185,7 +187,8 @@ export function createFrameGovernor(onLower: () => void, profile: RenderProfile 
   const steps = stepsFor(profile);
   let last: number | null = null;
   let sum = 0;
-  let n = 0;
+  let gaps: number[] = [];
+  let slowWindows = 0;
   let quietUntil = 0;
   return {
     sample(now: number): void {
@@ -194,21 +197,25 @@ export function createFrameGovernor(onLower: () => void, profile: RenderProfile 
         last = now;
         return;
       }
-      sum += now - last;
-      n += 1;
+      const gap = now - last;
+      sum += gap;
+      gaps.push(gap);
       last = now;
       if (now < quietUntil) {
         sum = 0;
-        n = 0;
+        gaps = [];
         return;
       }
       if (sum < WINDOW_MS) return;
-      const avg = sum / n;
+      const sorted = gaps.sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)]!;
       sum = 0;
-      n = 0;
+      gaps = [];
       const target = qualityStep(profile).maxFps || 60;
       const slowGap = target >= 60 ? 1000 / 40 : 1000 / 22;
-      if (avg > slowGap) {
+      slowWindows = median > slowGap ? slowWindows + 1 : 0;
+      if (slowWindows >= 2) {
+        slowWindows = 0;
         level += 1;
         quietUntil = now + COOLDOWN_MS;
         onLower();
@@ -245,6 +252,8 @@ export function noteUserInteraction(nowMs: number = performance.now()): void {
 /** The frame gap the renderers use: minFrameMs, stretched while the scene is calm. */
 export function renderFrameMs(nowMs: number = performance.now(), profile: RenderProfile = RENDER_PROFILE): number {
   const base = minFrameMs(profile);
+  // computers stay smooth: the calm rate is for phones (heat), never a sluggish cursor on a PC
+  if (!profile.lowPower) return base;
   if (!sceneCalm || nowMs - lastInteractionAt < CALM_AFTER_INPUT_MS) return base;
   return Math.max(base, profile.lowPower ? CALM_FRAME_MS.phone : CALM_FRAME_MS.computer);
 }

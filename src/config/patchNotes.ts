@@ -70,6 +70,41 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v207",
+    dateIso: "2026-12-16",
+    category: "FIXES",
+    title: {
+      en: "Smoother Battles: No More Hitches, Shots Always on Top",
+      ptBR: "Batalhas mais lisas: sem engasgos e tiros sempre por cima",
+    },
+    description: {
+      en: "A big round against freezes: placing and upgrading towers no longer stalls, long matches no longer get heavier over time, and tower shots stay visible over everything on the map, lava included.",
+      ptBR: "Uma rodada grande contra travamentos: colocar e subir torres não engasga mais, partidas longas não ficam mais pesadas com o tempo e os tiros das torres ficam visíveis por cima de tudo no mapa, inclusive a lava.",
+    },
+    highlights: [
+      {
+        en: "The graphics for every tower look, upgrade stage, creature and top item are now prepared in the background as the battle loads, so placing a tower or reaching a new stage no longer freezes the game for a moment.",
+        ptBR: "Os gráficos de cada visual de torre, estágio de upgrade, monstro e item do topo agora são preparados em segundo plano enquanto a batalha carrega, então colocar uma torre ou chegar a um estágio novo não congela mais o jogo por um instante.",
+      },
+      {
+        en: "Fixed graphics-memory leaks that made long matches heavier and heavier, mainly the ice on creatures frozen by Frostborn, boss armour and upgraded towers' rune circles.",
+        ptBR: "Corrigidos vazamentos de memória gráfica que deixavam partidas longas cada vez mais pesadas, principalmente o gelo dos monstros congelados pela Frostborn, a armadura dos chefes e os círculos de runas das torres evoluídas.",
+      },
+      {
+        en: "The automatic quality control no longer lowers the resolution because of a single hiccup. It only steps in if the game stays slow for a few seconds.",
+        ptBR: "O controle automático de qualidade não baixa mais a resolução por causa de um único engasgo. Ele só age se o jogo ficar lento por alguns segundos.",
+      },
+      {
+        en: "On computers the battlefield no longer drops to a lower frame rate between waves, so the tower preview follows the mouse smoothly (phones keep the cooler rate).",
+        ptBR: "No computador, o campo de batalha não cai mais para menos quadros entre as ondas, então a prévia da torre acompanha o mouse sem atraso (no celular continua o modo mais fresco).",
+      },
+      {
+        en: "Shots, impacts, blasts, damage numbers, health bars and loot are now drawn above the 3D layer, so rocks, trees and lava pools can no longer hide them.",
+        ptBR: "Tiros, impactos, explosões, números de dano, barras de vida e itens que caem agora aparecem acima da camada 3D, então pedras, árvores e poças de lava não escondem mais nada disso.",
+      },
+    ],
+  },
+  {
     id: "v206",
     dateIso: "2026-12-16",
     category: "TOWERS",

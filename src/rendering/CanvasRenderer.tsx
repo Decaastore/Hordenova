@@ -244,6 +244,8 @@ export function CanvasRenderer({
   hideCastle = false,
 }: CanvasRendererProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  /** THE AIR LAYER — a second canvas over the 3D layer for shots, hits, damage numbers and HP bars. */
+  const airRef = useRef<HTMLCanvasElement>(null);
   const transformRef = useRef<Transform>({ scale: 1, offsetX: 0, offsetY: 0 });
   const cssSizeRef = useRef({ w: WORLD_SIZE.width, h: WORLD_SIZE.height });
   /** ZOOM — a press that turns into a drag pans the map and must not also click. */
@@ -271,6 +273,12 @@ export function CanvasRenderer({
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    // THE AIR LAYER — shots, impacts, blasts, damage numbers, HP bars and loot are drawn on their own
+    // canvas stacked ABOVE the 3D layer (towers, creatures, rocks, trees, lava pools), so nothing on
+    // the map can ever hide a shot or a hit (owner's call, Dec 2026: "os danos da torre passam por
+    // baixo das coisas em certos mapas, incluindo a lava").
+    const air = airRef.current;
+    const actx = air?.getContext("2d") ?? ctx;
 
     let rafId: number;
     const vfx = new VfxManager();
@@ -321,6 +329,12 @@ export function CanvasRenderer({
       canvas.height = cssHeight * dpr;
       canvas.style.width = `${cssWidth}px`;
       canvas.style.height = `${cssHeight}px`;
+      if (air) {
+        air.width = canvas.width;
+        air.height = canvas.height;
+        air.style.width = `${cssWidth}px`;
+        air.style.height = `${cssHeight}px`;
+      }
 
       cssSizeRef.current = { w: cssWidth, h: cssHeight };
       applyView();
@@ -495,6 +509,11 @@ export function CanvasRenderer({
       const [ma, mb, mc, md, me, mf] = viewMatrix(view);
       setMapTurned(!!view.rotated);
       ctx.setTransform(ma, mb, mc, md, me + shake.x * scale, mf + shake.y * scale);
+      if (actx !== ctx) {
+        actx.setTransform(1, 0, 0, 1, 0, 0);
+        actx.clearRect(0, 0, canvas.width, canvas.height);
+        actx.setTransform(ma, mb, mc, md, me + shake.x * scale, mf + shake.y * scale);
+      }
 
       // Visible world-space rectangle (letterbox margins included) — lets the
       // background and vignette fill the whole screen instead of leaving
@@ -730,11 +749,11 @@ export function CanvasRenderer({
       }
       // GUARNIÇÃO — the castle's archers and their arrows (the 3D castle has its own)
       if (!hideCastleRef.current) drawGarrison2D(ctx, getFortressAnchor(roadPath).position, getCastleHpTier(castleHpPercent), snapshot, timestamp);
-      for (const projectile of snapshot.projectiles) drawProjectile(ctx, blessedShot(projectile, snapshot.blessingElement));
-      drawSkinImpacts(ctx);
-      combatFx.drawSolid(ctx);
+      for (const projectile of snapshot.projectiles) drawProjectile(actx, blessedShot(projectile, snapshot.blessingElement));
+      drawSkinImpacts(actx);
+      combatFx.drawSolid(actx);
       // Magic air layer (piercing lance, firestorm, frost nova, sky strikes) — over units, under damage numbers.
-      specialVfx.drawAir(ctx, timestamp);
+      specialVfx.drawAir(actx, timestamp);
 
       // FASE 3 — death-collapse animations (spec section 11): drawn after
       // live enemies/projectiles so a fresh corpse never sits underneath
@@ -771,10 +790,10 @@ export function CanvasRenderer({
         drawEnemy(ctx, anim.enemy, anim.freezeTimeMs, progress < 0.18 ? 0 : Infinity, anim.scale, anim.bossColor);
         ctx.restore();
         const fx = activeKillFx();
-        if (fx) drawKillFx(ctx, fx, anim.enemy.position.x, anim.enemy.position.y, progress, anim.startTimestamp % 997, !!anim.enemy.boss);
+        if (fx) drawKillFx(actx, fx, anim.enemy.position.x, anim.enemy.position.y, progress, anim.startTimestamp % 997, !!anim.enemy.boss);
       }
 
-      deathImpact.drawAir(ctx, timestamp);
+      deathImpact.drawAir(actx, timestamp);
 
       // LUZ E CICLO DO DIA (rendering/ambientLight.ts) — dusk dims the map a
       // little and every light source cuts its pool out of the dark; sun
@@ -830,8 +849,8 @@ export function CanvasRenderer({
         drawFireflies(ctx, biome, tod, timestamp);
         drawSkyLife(ctx, biome, tod, timestamp);
       }
-      combatFx.drawEmissive(ctx);
-      vfx.draw(ctx);
+      combatFx.drawEmissive(actx);
+      vfx.draw(actx);
 
       // AUDITORIA E CORREÇÃO GERAL spec section 33 — HP bars are drawn in
       // their OWN pass, after every projectile/particle/damage-number, so
@@ -839,11 +858,11 @@ export function CanvasRenderer({
       // EntityRenderer.drawEnemyHpBar's own doc comment).
       for (const enemy of snapshot.enemies) {
         if (emergenceProgress(enemy.distanceTraveled) < 1 || insideCastle(enemy)) continue;
-        ctx.save();
-        upright(ctx, enemy.position.x, enemy.position.y);
-        drawEnemyMark(ctx, enemy, timestamp);
-        drawEnemyHpBar(ctx, enemy);
-        ctx.restore();
+        actx.save();
+        upright(actx, enemy.position.x, enemy.position.y);
+        drawEnemyMark(actx, enemy, timestamp);
+        drawEnemyHpBar(actx, enemy);
+        actx.restore();
       }
 
       if (!drawRealisticAtmosphere(ctx, biome, timestamp, visibleBounds)) {
@@ -852,7 +871,7 @@ export function CanvasRenderer({
       }
       if (!(LITE_GROUND && groundBake)) drawVignette(ctx, biome, visibleBounds);
       // loot beams and names sit on top of everything, like Diablo's item labels
-      lootFx.draw(ctx, timestamp, visibleBounds.y0 + 8);
+      lootFx.draw(actx, timestamp, visibleBounds.y0 + 8);
 
       rafId = requestAnimationFrame(draw);
     };
@@ -912,6 +931,7 @@ export function CanvasRenderer({
   }
 
   return (
+    <>
     <canvas
       ref={canvasRef}
       data-tutorial="map"
@@ -995,6 +1015,8 @@ export function CanvasRenderer({
         backgroundColor: worldLayerActive ? "transparent" : PALETTE.mapBackgroundFallback,
       }}
     />
+    <canvas ref={airRef} aria-hidden="true" data-testid="map-air-layer" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", zIndex: 2 }} />
+    </>
   );
 }
 

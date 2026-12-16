@@ -29,7 +29,7 @@ import { Effects, hasSkinShotFx, SKIN_BOLT_COLORS } from "@/battlefield3d/fx";
 import { animateTowerParts, buildTowerModel, type TowerModel } from "@/battlefield3d/models/towerModel";
 import { getTowerVisualStage, TOWER_PRESENTATION_SCALE } from "@/config/towerStats";
 import { getTowerStats, type TowerInstance } from "@/entities/Tower";
-import { MAX_TOWER_LEVEL } from "@/config/towerStats";
+import { MAX_TOWER_LEVEL, TOWER_TYPES, TOWER_VISUAL_STAGE_COUNT } from "@/config/towerStats";
 import { AURA_RADIUS } from "@/config/itemRolls";
 import { MANA_MAX } from "@/config/towerMana";
 import { castleDressingFor } from "@/rendering/castleSprites";
@@ -757,6 +757,16 @@ interface ArmorPiece {
 }
 const armorIron = new THREE.MeshStandardMaterial({ color: "#5a5258", metalness: 0.8, roughness: 0.3 });
 const armorBone = new THREE.MeshStandardMaterial({ color: "#d8ccb0", roughness: 0.6 });
+const SHARED_ARMOR = new Set<THREE.Material>([armorIron, armorBone]);
+/** Frees every shape under `root`, and every material except the shared ones (graphics-card memory is not freed by removing an object). */
+function disposeOwn(root: THREE.Object3D, keep: ReadonlySet<THREE.Material> = new Set()) {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.geometry.dispose();
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) if (!keep.has(mat)) mat.dispose();
+  });
+}
 /**
  * Spiked iron armour for a Mini-Boss or Boss: pauldrons bristling with
  * spikes, a pair of horns, a row of spikes down the back, trimmed in its
@@ -809,6 +819,8 @@ function buildArmor(h: number, rank: string, main: boolean): ArmorPiece[] {
 }
 const eyeTop = new THREE.Vector3();
 
+/** One crystal shape for every ice shell, scaled per crystal (a new shape per crystal per frozen creature piled up on the graphics card for good). */
+const iceCrystalGeo = new THREE.ConeGeometry(0.22, 1, 5).translate(0, 0.5, 0);
 const iceCrystalMat = new THREE.MeshStandardMaterial({ color: "#e6f8ff", emissive: "#5ab8ff", emissiveIntensity: 0.6, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.88 });
 /** Clusters of ice crystals that burst out on the shoulders, back, head and hips of a frozen creature. */
 function buildIce(h: number): ArmorPiece[] {
@@ -823,8 +835,8 @@ function buildIce(h: number): ArmorPiece[] {
     const grp = new THREE.Group();
     for (let i = 0; i < sp.n; i++) {
       const len = sp.size * h * (0.6 + Math.random() * 0.8);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(len * 0.22, len, 5), iceCrystalMat);
-      cone.geometry.translate(0, len / 2, 0);
+      const cone = new THREE.Mesh(iceCrystalGeo, iceCrystalMat);
+      cone.scale.set(len, len, len);
       const a = (i / sp.n) * Math.PI * 2 + Math.random() * 0.6;
       cone.rotation.set(Math.cos(a) * (0.5 + Math.random() * 0.5), 0, Math.sin(a) * (0.5 + Math.random() * 0.5));
       cone.position.set(Math.cos(a) * sp.size * h * 0.25, 0, Math.sin(a) * sp.size * h * 0.25);
@@ -966,6 +978,24 @@ function Creatures({
   const gltfs = useLoader(GLTFLoader, CREATURE_URLS) as GLTF[];
   const kits = useMemo(() => prepareCreatures(gltfs), [gltfs]);
   const group = useRef<THREE.Group>(null);
+  // NO HITCH ON A NEW CREATURE — every body's shaders are prepared once, in the background, as the battle loads
+  const three = useThree();
+  useEffect(() => {
+    let off = false;
+    void (async () => {
+      await idleFrames(20);
+      const biomeId = engine.getRenderSnapshot().biomeId;
+      for (const cid of Object.keys(kits) as CreatureId[]) {
+        if (off) return;
+        const c = new Creature(kits[cid], 20, { id: cid, biomeId }, { outline: false });
+        await compileQuietly(three.gl, c.obj, three.camera, three.scene);
+        await idleFrames(1);
+      }
+    })();
+    return () => {
+      off = true;
+    };
+  }, [kits, three.gl, three.camera, three.scene, engine]);
   const live = useRef(new Map<string, Live>());
   // dev-only handle for browser checks of the 3D creatures
   if (import.meta.env.DEV) (window as unknown as { __live3d?: Map<string, Live> }).__live3d = live.current;
@@ -1475,6 +1505,8 @@ function Creatures({
 
     function remove(id: string, e: Live) {
       g!.remove(e.obj, e.shadow, e.aura, ...e.eyes, ...e.armor.map((a) => a.obj), ...(e.ice ?? []).map((a) => a.obj));
+      // the armour's own shapes and trim colour are this creature's alone: free them with it
+      for (const a of e.armor) disposeOwn(a.obj, SHARED_ARMOR);
       (e.aura.material as THREE.Material).dispose();
       if (e.fury) {
         for (const m of [e.fury.ring, e.fury.fill, e.fury.dome]) {
@@ -1697,6 +1729,17 @@ function eyeModel(): THREE.Group {
     eyeKit = g;
   }
   return eyeKit.clone(true);
+}
+
+/** What a tower's 3D body owns on top of its shared model: the crystal copies that flare, its halos, the Frostborn's orbiting shards, the rune circle. */
+function dropTowerOwn(e: LiveTower) {
+  for (const gl of e.glows) gl.mat.dispose();
+  for (const h of e.halos) h.sprite.material.dispose();
+  if (e.orbit) disposeOwn(e.orbit);
+  if (e.rune) {
+    e.rune.geometry.dispose();
+    (e.rune.material as THREE.Material).dispose();
+  }
 }
 
 function dropRelic(g: THREE.Object3D, r: NonNullable<LiveTower["relic"]>) {
@@ -2075,6 +2118,7 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
         if (e) {
           g.remove(e.obj);
           if (e.stars) g.remove(e.stars);
+          dropTowerOwn(e);
           if (e.relic) dropRelic(g, e.relic);
           e.relic = undefined;
           if (e.levelBadge) g.remove(e.levelBadge);
@@ -2121,8 +2165,9 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
           orbit.position.copy(at);
           const shardMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(fxc.part).lerp(new THREE.Color("#ffffff"), 0.5), emissive: new THREE.Color(fxc.col), emissiveIntensity: 1.6, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9 });
           const n = 2 + stage;
+          const shardGeo = new THREE.OctahedronGeometry(1, 0);
           for (let i = 0; i < n; i++) {
-            const sh = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), shardMat);
+            const sh = new THREE.Mesh(shardGeo, shardMat);
             sh.scale.set(0.7, 1.9, 0.7);
             const a2 = (i / n) * Math.PI * 2;
             sh.position.set(Math.cos(a2) * 7.5, Math.sin(a2 * 2) * 1.2, Math.sin(a2) * 7.5);
@@ -2402,8 +2447,7 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
           g.remove(e.levelBadge);
           (e.levelBadge.material as THREE.Material).dispose();
         }
-        for (const gl of e.glows) gl.mat.dispose();
-        for (const h of e.halos) h.sprite.material.dispose();
+        dropTowerOwn(e);
         live.current.delete(id);
         hidden.delete(id);
       }
@@ -2521,6 +2565,64 @@ class LayerBoundary extends Component<{ children: ReactNode; onError: () => void
   }
 }
 
+/** Waits a few animation frames (lets the battle draw before background work). */
+function idleFrames(n: number): Promise<void> {
+  return new Promise((done) => {
+    let left = n;
+    const step = () => (--left <= 0 ? done() : requestAnimationFrame(step));
+    requestAnimationFrame(step);
+  });
+}
+/** Prepares an object's shaders without stalling the frame (in parallel where the browser allows it). */
+async function compileQuietly(gl: THREE.WebGLRenderer, obj: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene): Promise<void> {
+  try {
+    await gl.compileAsync(obj, camera, scene);
+  } catch {
+    /* a failed warm-up only means the first use prepares it, as before */
+  }
+}
+
+/**
+ * NO HITCH ON A NEW TOWER (owner's report, Dec 2026: "delay pra pôr torre,
+ * trava em coisas simples"). The first time any tower look, upgrade stage,
+ * top item, effect or castle piece is drawn, the graphics card has to prepare
+ * its shaders, and the game froze for that moment (worst on Windows). Every
+ * one of them is now prepared in the background while the battle loads, a
+ * piece per frame, so placing or upgrading a tower never waits on it.
+ */
+function WarmShaders({ engine }: { engine: GameEngine }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    let off = false;
+    void (async () => {
+      await idleFrames(10);
+      // what is already on the battlefield: castle, map pieces, the effect layers
+      await compileQuietly(gl, scene, camera, scene);
+      const skins = new Set(["base", ...engine.getRenderSnapshot().towers.map((t) => t.equippedSkinId ?? "base")]);
+      for (const skin of skins)
+        for (const type of TOWER_TYPES)
+          for (let stage = 1; stage <= TOWER_VISUAL_STAGE_COUNT; stage++) {
+            if (off) return;
+            await compileQuietly(gl, towerKit(type, stage, skin).root, camera, scene);
+            await idleFrames(1);
+          }
+      if (off) return;
+      const extras = new THREE.Group();
+      const aura = auraDisc();
+      const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: levelTexture(1, "IRONWOOD"), transparent: true, depthTest: false, depthWrite: false }));
+      extras.add(crownModel(), eyeModel(), aura, badge);
+      await compileQuietly(gl, extras, camera, scene);
+      aura.geometry.dispose();
+      (aura.material as THREE.Material).dispose();
+      (badge.material as THREE.Material).dispose();
+    })();
+    return () => {
+      off = true;
+    };
+  }, [gl, scene, camera, engine]);
+  return null;
+}
+
 /** Soft image-based light so painted/PBR surfaces read from every side, like the baked art. */
 function EnvLight({ intensity }: { intensity: number }) {
   const { gl, scene } = useThree();
@@ -2566,6 +2668,7 @@ function Scene({ engine, hiddenIds, hiddenTowerIds, ui }: { engine: GameEngine; 
       {TOWERS_3D_PREVIEW && <Foundations engine={engine} ui={ui} />}
       {TOWERS_3D_PREVIEW && hiddenTowerIds && <Towers3D engine={engine} hiddenIds={hiddenTowerIds} fx={fx} />}
       {TOWERS_3D_PREVIEW && <EnvLight intensity={0.55} />}
+      <WarmShaders engine={engine} />
       <MapProps engine={engine} fx={fx} />
       <Castle key={lid} engine={engine} fortress={fortress} facing={anchorInfo.facingDir} fx={fx} state={castle} />
       <City3D key={`city-${lid}`} engine={engine} fx={fx} />
@@ -2669,6 +2772,8 @@ export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engin
         gl={{ alpha: true, antialias: RENDER_PROFILE.antialias, localClippingEnabled: true, powerPreference: RENDER_PROFILE.lowPower ? "low-power" : "default" } as THREE.WebGLRendererParameters & { localClippingEnabled: boolean }}
         onCreated={({ gl }) => {
           tuneRenderer(gl);
+          // checking every new shader for errors makes the browser wait for it to finish preparing (a stall); only while developing
+          gl.debug.checkShaderErrors = import.meta.env.DEV;
           gl.localClippingEnabled = true;
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 0.9;

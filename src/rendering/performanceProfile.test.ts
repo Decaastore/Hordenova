@@ -25,7 +25,7 @@ describe("DESEMPENHO NO CELULAR — render profile", () => {
     const gov = createFrameGovernor(lowered, lite);
     expect(canvasDpr(lite)).toBe(1.25);
     let t = 0;
-    for (let i = 0; i < 80; i++) gov.sample((t += 60)); // ~16 fps for ~5 s
+    for (let i = 0; i < 90; i++) gov.sample((t += 60)); // ~16 fps for ~5.4 s (two slow windows)
     expect(lowered).toHaveBeenCalledTimes(1);
     expect(liteQualityStep()).toBe(1);
     expect(canvasDpr(lite)).toBe(1.1);
@@ -43,7 +43,7 @@ describe("DESEMPENHO NO CELULAR — render profile", () => {
     expect(canvasDpr(full)).toBe(2);
     expect(qualityStep(full)).toMatchObject({ maxFps: 60, extraLayers: true });
     let t = 0;
-    for (let i = 0; i < 90; i++) gov.sample((t += 33)); // ~30 fps on a computer: too slow
+    for (let i = 0; i < 170; i++) gov.sample((t += 33)); // ~30 fps on a computer for ~5.6 s: too slow
     expect(canvasDpr(full)).toBe(1.5);
     for (let i = 0; i < 600; i++) gov.sample((t += 33));
     expect(qualityStep(full)).toMatchObject({ canvasDpr: 1, maxFps: 30, extraLayers: false });
@@ -65,6 +65,17 @@ describe("DESEMPENHO NO CELULAR — render profile", () => {
     for (let i = 0; i < 600; i++) gov.sample((t += 16.7));
     expect(lowered).not.toHaveBeenCalled();
     expect(minFrameMs(full)).toBeCloseTo(1000 / 60);
+  });
+
+  it("one stall (a shader warming up, a save) never drops the quality: only a slow typical frame, twice in a row", () => {
+    const lowered = vi.fn();
+    const gov = createFrameGovernor(lowered, full);
+    let t = 0;
+    for (let k = 0; k < 6; k++) {
+      for (let i = 0; i < 140; i++) gov.sample((t += 16.7));
+      gov.sample((t += 240)); // a hitch every ~2.5 s
+    }
+    expect(lowered).not.toHaveBeenCalled();
   });
 
   it("a phone running smoothly, or one coming back from a pause, keeps its quality", () => {
@@ -90,6 +101,14 @@ describe("CALMA — nothing moving, draw less", () => {
     m.noteUserInteraction(99_000);
     expect(m.renderFrameMs(100_000, lite)).toBe(m.minFrameMs(lite));
     expect(m.renderFrameMs(103_500, lite)).toBe(m.CALM_FRAME_MS.phone);
+    m.setSceneCalm(false);
+  });
+
+  it("computers never slow down for calm: the cursor and the tower preview stay smooth", async () => {
+    const m = await import("./performanceProfile");
+    const pc = m.makeRenderProfile(false);
+    m.setSceneCalm(true);
+    expect(m.renderFrameMs(500_000, pc)).toBe(m.minFrameMs(pc));
     m.setSceneCalm(false);
   });
 });
