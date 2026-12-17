@@ -25,14 +25,35 @@ const SPARKS: Partial<Record<Rarity, number>> = { COMMON: 2, UNCOMMON: 2, RARE: 
 export function ItemEdge({ rarity, radius = 9 }: { rarity: Rarity; radius?: number }) {
   const edge = EDGE[rarity];
   if (!edge) return null;
-  const color = getRarityDefinition(rarity).color;
-  const style = { "--ec": color, "--es": `${edge.speed}s`, borderRadius: radius, opacity: edge.dim ?? 1 } as CSSProperties;
+  return <GlowEdge color={getRarityDefinition(rarity).color} speed={edge.speed} radius={radius} dim={edge.dim} second={edge.double ? "#ffcf5e" : undefined} />;
+}
+
+/** The running border light on its own, for any frame (bestiary portraits use it with their star's metal). */
+export function GlowEdge({ color, speed, radius = 9, dim = 1, second }: { color: string; speed: number; radius?: number; dim?: number; second?: string }) {
+  const style = { "--ec": color, "--es": `${speed}s`, borderRadius: radius, opacity: dim } as CSSProperties;
   return (
     <>
       <style>{EDGE_CSS}</style>
       <span aria-hidden className="hn-edge" style={style} />
-      {edge.double && <span aria-hidden className="hn-edge hn-edge-rev" style={{ ...style, "--ec": "#ffcf5e" } as CSSProperties} />}
+      {second && <span aria-hidden className="hn-edge hn-edge-rev" style={{ ...style, "--ec": second } as CSSProperties} />}
     </>
+  );
+}
+
+/** Sparks drifting up inside a frame, in any colour. */
+export function Sparks({ color, count, spread = 1 }: { color: string; count: number; spread?: number }) {
+  if (!count) return null;
+  return (
+    <span aria-hidden className="hn-aura" style={{ "--ac": color } as CSSProperties}>
+      <style>{AURA_CSS}</style>
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          className="hn-spark"
+          style={{ left: `${14 + ((i * 61) % 72)}%`, width: 3 * spread, height: 3 * spread, animationDelay: `${((i * 0.73) % 2.6).toFixed(2)}s`, animationDuration: `${(2.4 + ((i * 0.37) % 1.4)).toFixed(2)}s`, "--dx": `${(i % 2 ? 1 : -1) * 5 * spread}px`, "--rise": `${-40 * spread}px` } as CSSProperties}
+        />
+      ))}
+    </span>
   );
 }
 

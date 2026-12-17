@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v219",
+    dateIso: "2026-12-17",
+    category: "INTERFACE",
+    title: {
+      en: "Bestiary: every creature's picture, framed, and where to find it",
+      ptBR: "Bestiário: a figura de cada bicho, com moldura, e onde encontrá-lo",
+    },
+    description: {
+      en: "The Bestiary inside the game now shows every creature's and boss's picture (they weren't showing), in a frame that lights up in the metal of the star you've earned, and tells you where each one can be found.",
+      ptBR: "O Bestiário dentro do jogo agora mostra a figura de cada bicho e chefe (elas não estavam aparecendo), numa moldura que acende no metal da estrela conquistada, e diz onde cada um pode ser encontrado.",
+    },
+    highlights: [
+      {
+        en: "Fixed: creature and boss pictures were invisible in the in-game Bestiary, the star medal and the hunt banner.",
+        ptBR: "Corrigido: as figuras dos bichos e chefes não apareciam no Bestiário do jogo, na medalha de estrela e no aviso de caçada.",
+      },
+      {
+        en: "Each picture sits in a frame with a light running around its edge in bronze, silver or gold, by the star you've earned; gold also throws sparks.",
+        ptBR: "Cada figura fica numa moldura com uma luz correndo pela borda em bronze, prata ou ouro, conforme a estrela conquistada; o ouro ainda solta faíscas.",
+      },
+      {
+        en: "Creatures and bosses you haven't met yet show as a silhouette with a pale rim, and every card says which region it is found in.",
+        ptBR: "Bichos e chefes que você ainda não encontrou aparecem como silhueta com contorno claro, e cada cartão diz em que região ele aparece.",
+      },
+    ],
+  },
+  {
     id: "v218",
     dateIso: "2026-12-17",
     category: "ITEMS",

@@ -605,6 +605,7 @@ export const en = {
     back: "Back to the Season castle",
   },
   bestiary: {
+    foundIn: "Found in {place}",
     title: "Bestiary and Achievements",
     close: "Close",
     tabBosses: "Bosses ({met}/{total})",

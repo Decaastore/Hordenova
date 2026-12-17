@@ -4,7 +4,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { TopNav, type NavView } from "@/ui/TopNav";
 import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
-import { BossPortrait } from "@/ui/CreaturePortrait";
+import { BossPortrait, CREATURE_PORTRAIT_CSS } from "@/ui/CreaturePortrait";
 import { ColossusShowcase } from "@/ui/ColossusPromo";
 import { loadSave } from "@/engine/SaveSystem";
 import { MAIN_BOSSES, MINI_BOSSES, type BossDefinition } from "@/config/bossConfig";
@@ -73,7 +73,7 @@ export function BossesScreen({ onNavigate, onPlay, onPlayColossus }: BossesScree
 
   return (
     <div className="pg-root">
-      <style>{PAGE_CSS + BOSSES_CSS}</style>
+      <style>{PAGE_CSS + BOSSES_CSS + CREATURE_PORTRAIT_CSS}</style>
       <TopNav active="BOSSES" onNavigate={onNavigate} onPlay={onPlay} />
       <div className="pg-scroll">
         <header className="pg-hero bs-hero">

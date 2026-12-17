@@ -606,6 +606,7 @@ export const ptBR: TranslationSchema = {
     back: "Voltar ao castelo da Season",
   },
   bestiary: {
+    foundIn: "Aparece em {place}",
     title: "Bestiário e Conquistas",
     close: "Fechar",
     tabBosses: "Chefes ({met}/{total})",

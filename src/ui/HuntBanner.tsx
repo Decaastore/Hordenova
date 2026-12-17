@@ -3,7 +3,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
 import { PHASES } from "@/config/phaseConfig";
 import { MAIN_BOSSES } from "@/config/bossConfig";
-import { BossPortrait } from "./CreaturePortrait";
+import { BossPortrait, CREATURE_PORTRAIT_CSS } from "./CreaturePortrait";
 
 interface HuntBannerProps {
   hunt: { phaseIndex: number; startWave: number; endWave: number; powerWave: number; won: boolean };
@@ -28,7 +28,7 @@ export function HuntBanner({ hunt, wave, onLeave }: HuntBannerProps) {
 
   return (
     <>
-      <style>{CSS}</style>
+      <style>{CSS + CREATURE_PORTRAIT_CSS}</style>
       <div className="hunt-strip" role="status" data-testid="hunt-banner">
         <span className="hunt-tag">{t("hunt.tag")}</span>
         <span className="hunt-name">{phaseName}</span>

@@ -13,7 +13,8 @@ import {
   type AchievementStats,
   type BestiaryKills,
 } from "@/config/achievements";
-import { BossPortrait, CreaturePortrait } from "./CreaturePortrait";
+import { BossPortrait, CREATURE_PORTRAIT_CSS, CreaturePortrait } from "./CreaturePortrait";
+import { GlowEdge, Sparks } from "./ItemAura";
 import { ALL_BOSSES, BOSS_STARS, bossBestiaryStats, bossStars, type BossKills } from "@/config/bossBestiary";
 import { PHASES } from "@/config/phaseConfig";
 import { canHuntPhase, HUNT_BREACH_MULT, HUNT_HP_MULT, HUNT_SPEED_MULT } from "@/config/hunt";
@@ -62,7 +63,8 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
 
   return (
     <div className="hn-pop" style={panelStyle} role="dialog" aria-label={t("bestiary.title")} data-testid="bestiary-panel">
-      <style>{`.hn-walk-trigger:hover .hn-creature, .hn-walk-trigger:focus-visible .hn-creature { animation-play-state: running; }`}</style>
+      {/* the portraits' own size/walk rules: without them the figures rendered at zero size in the game */}
+      <style>{CREATURE_PORTRAIT_CSS}</style>
       <button onClick={onClose} style={closeStyle} aria-label={t("bestiary.close")}>
         ×
       </button>
@@ -103,15 +105,16 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
                 const next = BESTIARY_STARS.find((s) => n < s);
                 const met = n > 0;
                 return (
-                  <div key={type} className="hn-walk-trigger" tabIndex={0} role="button" aria-expanded={open === type} onClick={() => setOpen(open === type ? null : type)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpen(open === type ? null : type)} style={{ ...cardStyle, cursor: "pointer", opacity: met ? 1 : 0.5, ...(open === type ? cardOpenStyle : null) }} data-testid={`bestiary-${type}`}>
-                    <div style={{ filter: met ? "none" : "brightness(0) opacity(0.5)" }}>
+                  <div key={type} className="hn-walk-trigger" tabIndex={0} role="button" aria-expanded={open === type} onClick={() => setOpen(open === type ? null : type)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpen(open === type ? null : type)} style={{ ...cardStyle, cursor: "pointer", opacity: met ? 1 : 0.85, ...(open === type ? cardOpenStyle : null) }} data-testid={`bestiary-${type}`}>
+                    <PortraitFrame stars={stars} met={met}>
                       <CreaturePortrait type={type} size={52} />
-                    </div>
+                    </PortraitFrame>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: PALETTE.uiText, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {met ? t(`enemies.${type}.name` as TranslationKey) : "???"}
                       </div>
                       <div style={{ fontSize: 10, color: PALETTE.uiTextDim }}>{t(`bestiary.family.${ENEMY_VOICE_FAMILY[type]}` as TranslationKey)}</div>
+                      {creaturePhase(type) && <div style={whereStyle}>{t("bestiary.foundIn", { place: t(`phases.${creaturePhase(type)!.i18nKey}.name` as TranslationKey) })}</div>}
                       <Stars stars={stars} label={t("bestiary.stars", { n: stars })} />
                       <div style={{ fontSize: 10.5, color: PALETTE.uiTextDim }}>
                         {next ? t("bestiary.killsNext", { n: fmt(n), next: fmt(next) }) : t("bestiary.killsDone", { n: fmt(n) })}
@@ -149,15 +152,16 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
                 const next = BOSS_STARS.find((v) => n < v);
                 const met = n > 0;
                 return (
-                  <div key={boss.id} className="hn-walk-trigger" tabIndex={0} role="button" aria-expanded={open === boss.id} onClick={() => setOpen(open === boss.id ? null : boss.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpen(open === boss.id ? null : boss.id)} style={{ ...cardStyle, cursor: "pointer", opacity: met ? 1 : 0.55, borderColor: boss.isMainBoss ? "rgba(255,120,60,0.45)" : PALETTE.uiPanelBorder, ...(open === boss.id ? cardOpenStyle : null) }} data-testid={`boss-bestiary-${boss.id}`}>
-                    <div style={{ filter: met ? "none" : "brightness(0) opacity(0.5)" }}>
+                  <div key={boss.id} className="hn-walk-trigger" tabIndex={0} role="button" aria-expanded={open === boss.id} onClick={() => setOpen(open === boss.id ? null : boss.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpen(open === boss.id ? null : boss.id)} style={{ ...cardStyle, cursor: "pointer", opacity: met ? 1 : 0.85, borderColor: boss.isMainBoss ? "rgba(255,120,60,0.45)" : PALETTE.uiPanelBorder, ...(open === boss.id ? cardOpenStyle : null) }} data-testid={`boss-bestiary-${boss.id}`}>
+                    <PortraitFrame stars={stars} met={met} boss={boss.isMainBoss}>
                       <BossPortrait bossId={boss.id} size={52} />
-                    </div>
+                    </PortraitFrame>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: PALETTE.uiText, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {met ? t(`bosses.${boss.i18nKey}.name` as TranslationKey) : "???"}
                       </div>
                       <div style={{ fontSize: 10, color: boss.isMainBoss ? "#ff9a6a" : PALETTE.uiTextDim }}>{boss.isMainBoss ? t("bestiary.mainBoss") : t("bestiary.miniBoss")}</div>
+                      {bossPhase(boss.id) && <div style={whereStyle}>{t("bestiary.foundIn", { place: t(`phases.${bossPhase(boss.id)!.i18nKey}.name` as TranslationKey) })}</div>}
                       <Stars stars={stars} label={t("bestiary.stars", { n: stars })} />
                       <div style={{ fontSize: 10.5, color: PALETTE.uiTextDim }}>
                         {next ? t("bestiary.killsNext", { n: fmt(n), next: fmt(next) }) : t("bestiary.killsDone", { n: fmt(n) })}
@@ -435,6 +439,47 @@ function Bounties({ data, onClaim, fmt }: { data: NonNullable<BestiaryPanelProps
   );
 }
 
+/** Where to find it: the first region whose spawns include this creature. */
+function creaturePhase(type: EnemyType) {
+  return PHASES.find((p) => p.enemyPool.includes(type)) ?? null;
+}
+/** Where to find a boss: the region it guards (main boss) or haunts (its own mini-boss). */
+function bossPhase(id: string) {
+  return PHASES.find((p) => p.mainBossId === id || p.miniBossId === id) ?? null;
+}
+
+/**
+ * BESTIÁRIO COM MOLDURA (Dec 2026) — each portrait sits in a frame like the inventory's: a light runs
+ * round its edge in the metal of the star it has earned (bronze, silver, gold — gold also throws sparks).
+ * Not met yet: a dark silhouette with a pale rim, so the player can tell what to look for.
+ */
+const FRAME_METAL = ["#8a7a66", ...STAR_COLORS];
+function PortraitFrame({ stars, met, boss, children }: { stars: number; met: boolean; boss?: boolean; children: ReactNode }) {
+  const metal = met ? FRAME_METAL[stars]! : "#4a3d30";
+  return (
+    <div
+      style={{
+        position: "relative",
+        flex: "none",
+        width: 60,
+        height: 60,
+        borderRadius: 10,
+        display: "grid",
+        placeItems: "center",
+        background: `radial-gradient(ellipse 60% 55% at 50% 45%, ${met ? `${metal}33` : "rgba(255,220,170,.06)"}, transparent 72%), radial-gradient(ellipse 60% 18% at 50% 94%, rgba(0,0,0,.6), transparent 70%), linear-gradient(160deg,#221a12,#0a0705 78%)`,
+        border: `1px solid ${met ? `${metal}aa` : "#3a2f24"}`,
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,.07), inset 0 0 14px rgba(0,0,0,.7)${boss && met ? ", 0 0 10px rgba(255,120,60,.35)" : ""}`,
+      }}
+    >
+      {met && <GlowEdge color={metal} speed={[9, 7, 5.5, 4][stars]!} radius={10} dim={stars === 0 ? 0.45 : 1} second={stars >= 3 ? "#fff3c4" : undefined} />}
+      {met && stars >= 3 && <Sparks color={metal} count={4} />}
+      <div style={{ position: "relative", zIndex: 1, filter: met ? "drop-shadow(0 2px 2px rgba(0,0,0,.8))" : "brightness(0) drop-shadow(0 0 1px rgba(255,214,160,.8)) drop-shadow(0 0 4px rgba(255,214,160,.25))" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function Stars({ stars, label }: { stars: number; label: string }) {
   return (
     <div style={{ display: "flex", gap: 2, margin: "3px 0" }} aria-label={label}>
@@ -507,6 +552,7 @@ const tabStyle: CSSProperties = { padding: "6px 10px", background: "none", borde
 const tabOnStyle: CSSProperties = { color: PALETTE.uiAccentBright, borderBottomColor: PALETTE.uiAccent };
 const statRow: CSSProperties = { display: "flex", justifyContent: "space-between", gap: 10, marginTop: 8, fontSize: 12, fontWeight: 700, flexWrap: "wrap" };
 const gridStyle: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 8, marginTop: 10 };
+const whereStyle: CSSProperties = { fontSize: 10, color: "#c9b38a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
 const cardStyle: CSSProperties = { display: "flex", gap: 8, alignItems: "center", padding: "6px 8px", borderRadius: 8, border: `1px solid ${PALETTE.uiPanelBorder}`, background: "rgba(0,0,0,0.25)" };
 const achStyle: CSSProperties = { display: "flex", gap: 10, alignItems: "center", padding: "8px 10px", borderRadius: 8, border: "1px solid", background: "rgba(0,0,0,0.22)" };
 const smallBtn: CSSProperties = { padding: "4px 9px", borderRadius: 6, border: `1px solid ${PALETTE.uiPanelBorder}`, background: "rgba(0,0,0,0.3)", color: PALETTE.uiText, fontWeight: 700, fontSize: 11, cursor: "pointer", whiteSpace: "nowrap" };

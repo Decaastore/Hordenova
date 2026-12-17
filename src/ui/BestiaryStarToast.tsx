@@ -4,7 +4,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import type { BestiaryStarEvent } from "@/engine/GameEngine";
 import type { EnemyType } from "@/config/enemyStats";
 import { getBossDefinitionById } from "@/config/bossConfig";
-import { BossPortrait, CreaturePortrait } from "./CreaturePortrait";
+import { BossPortrait, CREATURE_PORTRAIT_CSS, CreaturePortrait } from "./CreaturePortrait";
 import { BundleLabel } from "./RewardsPanels";
 
 /**
@@ -36,7 +36,7 @@ export function BestiaryStarToast({ star, onOpen }: { star: BestiaryStarEvent | 
   const name = boss ? t(`bosses.${boss.i18nKey}.name` as TranslationKey) : t(`enemies.${shown.id}.name` as TranslationKey);
   return (
     <div className="bs-wrap" role="status" data-testid="bestiary-star-toast">
-      <style>{BS_CSS}</style>
+      <style>{BS_CSS + CREATURE_PORTRAIT_CSS}</style>
       <button type="button" key={shown.seq} className="bs-card" style={{ ["--metal" as string]: metal }} onClick={onOpen}>
         <span className="bs-shine" aria-hidden="true" />
         <span className="bs-portrait">{boss ? <BossPortrait bossId={boss.id} size={46} /> : <CreaturePortrait type={shown.id as EnemyType} size={46} />}</span>
