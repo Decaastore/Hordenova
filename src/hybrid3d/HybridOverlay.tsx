@@ -20,6 +20,7 @@ import { getBiome } from "@/rendering/biomes";
 import { getFortressAnchor, getPortalAnchor, platformStyleFor } from "@/rendering/MapRenderer";
 import { buildFoundation, type FoundationStyle } from "./foundations";
 import type { Battlefield3DUiState } from "@/battlefield3d/Battlefield3D";
+import { AirParticles, BiomeLights } from "./atmosphere3d";
 import { cameraPosition, groundGroupPlacement, localGroundToWorld, worldDirectionToThreeYaw, worldToLocalGround } from "@/rendering3d/enemyProjection";
 import { isRotatedView, onViewChange } from "@/rendering/viewCamera";
 import { buildCastleModel, type CastleModel } from "@/battlefield3d/models/castleModel";
@@ -132,47 +133,6 @@ function WorldScale({ children, fx }: { children: ReactNode; fx: Effects }) {
   return <group ref={ref}>{children}</group>;
 }
 
-// ----------------------------------------------------------------- lights + shadow catcher
-function Lights() {
-  const sun = useRef<THREE.DirectionalLight>(null);
-  useEffect(() => {
-    const s = sun.current!;
-    s.target.position.set(0, 0, 0);
-    s.target.updateMatrixWorld();
-  }, []);
-  return (
-    <>
-      <hemisphereLight args={["#c4d0e0", "#4a3e2c", 1.25]} />
-      <directionalLight
-        ref={sun}
-        color="#ffe0b8"
-        intensity={1.9}
-        position={[420, 520, 40]}
-        castShadow
-        shadow-mapSize-width={RENDER_PROFILE.shadowMapSize}
-        shadow-mapSize-height={RENDER_PROFILE.shadowMapSize}
-        shadow-camera-left={-620}
-        shadow-camera-right={620}
-        shadow-camera-top={520}
-        shadow-camera-bottom={-520}
-        shadow-camera-near={50}
-        shadow-camera-far={2000}
-        shadow-bias={-0.0006}
-        shadow-normalBias={0.8}
-      />
-      <directionalLight color="#8fb0d8" intensity={0.6} position={[400, 200, 500]} />
-      {/* soft fill from the viewer's side, so faces turned to the camera are never black */}
-      <directionalLight color="#ffe8cc" intensity={1.5} position={[-120, 300, -600]} />
-      {/* a warm rim from behind, so the monsters' silhouettes stand out of the map with real volume */}
-      <directionalLight color="#ffd0a0" intensity={1.1} position={[60, 240, 700]} />
-      {/* an invisible floor that only shows the shadows the 3D things cast onto the 2D map */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.05} receiveShadow>
-        <planeGeometry args={[1400, 1200]} />
-        <shadowMaterial transparent opacity={0.2} />
-      </mesh>
-    </>
-  );
-}
 
 // ----------------------------------------------------------------- castle
 function castleTier(fraction: number) {
@@ -2648,6 +2608,7 @@ function Scene({ engine, hiddenIds, hiddenTowerIds, ui }: { engine: GameEngine; 
     if (n !== lid) setLid(n);
   });
   const layout = useMemo(() => getMapLayout(lid), [lid]);
+  const biomeId = engine.getRenderSnapshot().biomeId;
   const anchorInfo = useMemo(() => getFortressAnchor(layout.path), [layout]);
   const fortress = anchorInfo.position;
   const portal = useMemo(() => getPortalAnchor(layout.path), [layout]);
@@ -2657,7 +2618,7 @@ function Scene({ engine, hiddenIds, hiddenTowerIds, ui }: { engine: GameEngine; 
   useEffect(() => () => footprints.clear(), []);
   return (
     <WorldScale fx={fx}>
-      <Lights />
+      <BiomeLights biomeId={biomeId} />
       <primitive object={fx.root} />
       <GatePath
         key={`path-${lid}`}
@@ -2671,6 +2632,7 @@ function Scene({ engine, hiddenIds, hiddenTowerIds, ui }: { engine: GameEngine; 
       <WarmShaders engine={engine} />
       <MapProps engine={engine} fx={fx} />
       <Castle key={lid} engine={engine} fortress={fortress} facing={anchorInfo.facingDir} fx={fx} state={castle} />
+      <AirParticles key={`air-${biomeId}`} biomeId={biomeId} />
       <City3D key={`city-${lid}`} engine={engine} fx={fx} />
       <LayerBoundary onError={() => hiddenIds.current?.clear()}>
         <Suspense fallback={null}>

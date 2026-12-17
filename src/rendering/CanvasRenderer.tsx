@@ -8,7 +8,7 @@ import { activeKillFx, drawKillFx } from "./duelLooks";
 import { LootFx } from "./lootFx";
 import type { ProjectileInstance } from "@/entities/Projectile";
 import { CombatFx, preloadCombatFxArt } from "./combatFx";
-import { drawCorruption, drawGrimGrade, drawGroundMist, drawLightningFlash, drawWeather, drawFireflies, drawLighting, drawSkyLife, drawSunShafts, rgbOf, timeOfDay, type LightSource } from "./ambientLight";
+import { drawCloudShadows, drawCorruption, drawGrimGrade, drawGroundMist, drawLightningFlash, drawWeather, drawFireflies, drawLighting, drawSkyLife, drawSunShafts, rgbOf, timeOfDay, type LightSource } from "./ambientLight";
 import { getMapDecorations } from "./mapDecorations";
 import { drawCity } from "./citySprites";
 import { getCityPlots } from "@/data/cityPlots";
@@ -34,7 +34,7 @@ import { setMapTurned, upright } from "./mapOrientation";
 import { getMapBrightness } from "./mapBrightness";
 import { blessedShotType, type WaveElement } from "@/config/waveElements";
 import { isPurchasedSkinLook } from "@/config/towerSkins";
-import { drawBakedGround, drawGroundEmissive, getGroundBake, hasGroundBake, withoutLavaPools, withoutRoadPastGate, withoutStrayScenery } from "./groundBakes";
+import { drawBakedGround, drawEmissiveHalos, drawGroundEmissive, getGroundBake, hasGroundBake, withoutLavaPools, withoutRoadPastGate, withoutStrayScenery } from "./groundBakes";
 import { drawRealisticAtmosphere } from "./atmosphere";
 import { emergenceProgress } from "./riftPortal";
 import { pruneTowerAims, steerTowerAim } from "./towerSprites";
@@ -204,6 +204,13 @@ const DEATH_ANIM_MS_BOSS = 900;
 // paid for every live enemy, so this stays cheap even at the 30-50
 // concurrent enemy counts this pass was validated against.
 const MAX_DEATH_ANIMATIONS = 14;
+
+/** ATMOSFERA — maps whose ground glows by day as well as by night: the glow's strength and the colour of its halo. */
+const DAY_GLOW: Record<string, { gain: number; halo: number; rgb: readonly [number, number, number] }> = {
+  VOLCANIC_WASTES: { gain: 0.3, halo: 0.55, rgb: [255, 100, 24] },
+  FROZEN_TUNDRA: { gain: 0.2, halo: 0.4, rgb: [120, 200, 255] },
+  CRYSTAL_SEA: { gain: 0.25, halo: 0.45, rgb: [80, 220, 255] },
+};
 
 /**
  * Owns the <canvas>. Runs its own requestAnimationFrame draw loop reading
@@ -811,6 +818,7 @@ export function CanvasRenderer({
         if (!LITE_GROUND) {
           drawGroundMist(ctx, visibleBounds, tod, timestamp);
           drawSunShafts(ctx, biome, visibleBounds, tod, timestamp);
+          drawCloudShadows(ctx, biome, visibleBounds, tod, timestamp);
         }
         const lights: LightSource[] = [];
         const flick = (seed: number) => 0.85 + 0.15 * Math.sin(timestamp / 90 + seed) * Math.sin(timestamp / 37 + seed * 2);
@@ -845,7 +853,11 @@ export function CanvasRenderer({
         lights.push(...lootFx.lights(timestamp));
         lightFrame += 1;
         drawLighting(ctx, biome, visibleBounds, tod, lights, !LITE_GROUND || lightFrame % 3 === 0);
-        if (groundBake && tod.night > 0.02) drawGroundEmissive(ctx, groundBake, biome, timestamp, tod.night * 0.85);
+        // ATMOSFERA — lava, icy cracks and glowing water shine by day too (softer), and light the ground around them
+        const dayGlow = DAY_GLOW[biome.id];
+        const glowGain = Math.max(tod.night * 0.85, dayGlow ? dayGlow.gain : 0);
+        if (groundBake && glowGain > 0.02) drawGroundEmissive(ctx, groundBake, biome, timestamp, glowGain);
+        if (dayGlow) drawEmissiveHalos(ctx, biome, timestamp, dayGlow.rgb, dayGlow.halo * (1 + 0.6 * tod.night));
         drawLightningFlash(ctx, visibleBounds, drawWeather(ctx, biome, visibleBounds, timestamp));
         drawFireflies(ctx, biome, tod, timestamp);
         drawSkyLife(ctx, biome, tod, timestamp);

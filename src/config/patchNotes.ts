@@ -70,6 +70,41 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v212",
+    dateIso: "2026-12-16",
+    category: "CONTENT",
+    title: {
+      en: "Living maps: light, glow and air in every biome",
+      ptBR: "Mapas vivos: luz, brilho e ar em cada bioma",
+    },
+    description: {
+      en: "Every map now has its own atmosphere. Towers, the castle, the city and the bosses are lit in the colours of the biome, lava glows by day and lights the ground around it, and each biome has its own particles drifting through the air.",
+      ptBR: "Cada mapa agora tem atmosfera própria. Torres, castelo, cidade e chefes recebem a luz e as cores do bioma, a lava brilha também de dia e ilumina o chão em volta, e cada bioma tem partículas próprias flutuando no ar.",
+    },
+    highlights: [
+      {
+        en: "3D lighting per biome: a hot orange rim in the volcano, cold blue on the tundra, violet in the abyss, gold in the temple. It follows the day and night cycle.",
+        ptBR: "Luz 3D por bioma: contorno laranja quente no vulcão, azul frio na tundra, roxo no abismo, dourado no templo. Ela acompanha o ciclo de dia e noite.",
+      },
+      {
+        en: "Particles in the air above everything: rising embers, falling snow, forest spores, blowing sand, void sparks, crystal glints and more.",
+        ptBR: "Partículas no ar, por cima de tudo: brasas subindo, neve caindo, esporos na floresta, areia ao vento, faíscas do vazio, cintilações de cristal e mais.",
+      },
+      {
+        en: "Lava, icy cracks and glowing water now shine by day too, with a pulsing halo of light on the ground around them.",
+        ptBR: "Lava, rachaduras de gelo e água brilhante agora brilham também de dia, com um halo de luz pulsando no chão em volta.",
+      },
+      {
+        en: "On computers, cloud shadows slide slowly across the open-sky maps by day.",
+        ptBR: "No computador, sombras de nuvens passam devagar pelos mapas de céu aberto durante o dia.",
+      },
+      {
+        en: "Light on performance: the particles are drawn in a single pass, and phones get half as many.",
+        ptBR: "Leve no desempenho: as partículas são desenhadas de uma vez só, e o celular recebe metade delas.",
+      },
+    ],
+  },
+  {
     id: "v211",
     dateIso: "2026-12-16",
     category: "INTERFACE",

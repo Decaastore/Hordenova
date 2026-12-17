@@ -571,6 +571,30 @@ export function drawBakedGround(
  * top with a slow pulse. `gain` scales it — the night lighting pass calls
  * this again so lava and crystals keep shining through the dark.
  */
+/**
+ * ATMOSFERA (Dec 2026) — the light a glowing patch throws onto the ground
+ * around it: a soft halo breathing with the same pulse as the patch itself
+ * (lava pools and cracks in the volcano, icy fissures, glowing water).
+ */
+export function drawEmissiveHalos(ctx: CanvasRenderingContext2D, biome: BiomeDefinition, timeMs: number, rgb: readonly [number, number, number], strength: number): void {
+  if (strength <= 0) return;
+  const [r, g, b] = rgb;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const reg of glowRegions(biome)) {
+    const pulse = 0.5 + 0.5 * Math.sin(timeMs / 1300 + reg.phase) * (0.7 + 0.3 * Math.sin(timeMs / 470 + reg.phase * 2));
+    const a = strength * (0.35 + 0.65 * pulse);
+    const rad = reg.r * 1.55;
+    const grad = ctx.createRadialGradient(reg.x, reg.y, reg.r * 0.2, reg.x, reg.y, rad);
+    grad.addColorStop(0, `rgba(${r},${g},${b},${0.32 * a})`);
+    grad.addColorStop(0.45, `rgba(${r},${g},${b},${0.12 * a})`);
+    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(reg.x - rad, reg.y - rad, rad * 2, rad * 2);
+  }
+  ctx.restore();
+}
+
 export function drawGroundEmissive(ctx: CanvasRenderingContext2D, bake: LoadedGroundBake, biome: BiomeDefinition, timeMs: number, gain: number): void {
   const { def, emissive } = bake;
   if (!emissive || gain <= 0) return;

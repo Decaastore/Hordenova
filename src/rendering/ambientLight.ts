@@ -449,6 +449,57 @@ function getMistSprite(): HTMLCanvasElement {
   return c;
 }
 
+let cloudSprite: HTMLCanvasElement | null = null;
+function getCloudSprite(): HTMLCanvasElement {
+  if (cloudSprite) return cloudSprite;
+  const s = 160;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d")!;
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  for (let i = 0; i < 14; i++) {
+    const x = s / 2 + (rnd() - 0.5) * s * 0.45;
+    const y = s / 2 + (rnd() - 0.5) * s * 0.35;
+    const rad = s * (0.14 + rnd() * 0.18);
+    const grad = g.createRadialGradient(x, y, 0, x, y, rad);
+    grad.addColorStop(0, "rgba(0,0,0,0.42)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, s, s);
+  }
+  cloudSprite = c;
+  return c;
+}
+
+/** Maps under a roof of rock or the void: no sky, so no cloud shadows. */
+const NO_SKY = new Set(["DWARVEN_UNDERCITY", "ABYSS", "ABYSSAL_FORTRESS", "DEFILED_CATHEDRAL"]);
+
+/**
+ * ATMOSFERA (Dec 2026) — the shadows of clouds sliding slowly across the map
+ * by day: big soft patches that darken the ground and everything on it as
+ * they pass, giving the flat map depth and a sense of a sky above it.
+ */
+export function drawCloudShadows(ctx: CanvasRenderingContext2D, biome: BiomeDefinition, bounds: VisibleBounds, tod: TimeOfDay, timeMs: number): void {
+  if (NO_SKY.has(biome.id)) return;
+  const day = 1 - tod.night;
+  if (day < 0.05) return;
+  const sprite = getCloudSprite();
+  const spanX = bounds.x1 - bounds.x0 + 900;
+  const spanY = bounds.y1 - bounds.y0 + 700;
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  for (let i = 0; i < 6; i++) {
+    const speed = 7 + n01(i * 4.1) * 6; // world units per second, a gentle wind
+    const x = bounds.x0 - 450 + ((n01(i * 7.3) * spanX + (timeMs / 1000) * speed) % spanX);
+    const y = bounds.y0 - 350 + ((n01(i * 2.9) * spanY + (timeMs / 1000) * speed * 0.45) % spanY);
+    const size = 420 + n01(i * 5.3) * 380;
+    ctx.globalAlpha = day * (0.55 + 0.45 * n01(i * 9.7));
+    ctx.drawImage(sprite, x - size / 2, y - size * 0.35, size, size * 0.7);
+  }
+  ctx.restore();
+}
+
 /** Low mist drifting slowly over the ground, thicker at night. */
 export function drawGroundMist(ctx: CanvasRenderingContext2D, bounds: VisibleBounds, tod: TimeOfDay, timeMs: number): void {
   const mist = brightnessFactors().mist;
