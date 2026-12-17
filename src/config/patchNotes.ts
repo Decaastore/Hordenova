@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v217",
+    dateIso: "2026-12-17",
+    category: "CONTENT",
+    title: {
+      en: "You can see the monsters taking the hits",
+      ptBR: "Dá para ver os bichos apanhando",
+    },
+    description: {
+      en: "Every blow that lands now shows on the monster: its body flashes with the light of the element that hit it and it jolts back, and the last drawn circles on the map became soft light.",
+      ptBR: "Cada golpe que acerta agora aparece no bicho: o corpo acende com a luz do elemento que bateu e ele dá um tranco para trás, e os últimos círculos desenhados no mapa viraram luz suave.",
+    },
+    highlights: [
+      {
+        en: "3D monsters (elites, mini-bosses and bosses) flash orange for Inferno, icy blue for Frostborn, violet for Stormcaller and warm white for Ironwood, and their torso and head whip back with each blow; critical hits shake them harder.",
+        ptBR: "Os bichos 3D (elites, mini-chefes e chefes) acendem laranja no Inferno, azul-gelo no Frostborn, roxo no Stormcaller e branco quente no Ironwood, e o tronco e a cabeça jogam para trás a cada golpe; o crítico sacode mais forte.",
+      },
+      {
+        en: "Heavy bodies barely rock: a boss shrugs a blow off, a small monster is knocked back.",
+        ptBR: "Corpos pesados mal balançam: o chefe aguenta o golpe, o bicho pequeno é jogado para trás.",
+      },
+      {
+        en: "Regular monsters flinch further and flash brighter when hit, for a little longer.",
+        ptBR: "Os bichos comuns recuam mais e acendem mais forte ao levar o golpe, por um instante a mais.",
+      },
+      {
+        en: "The orange ring under bosses and elites is now a soft glow on the ground, and the freeze, portal and other ground bursts are soft light instead of outlined circles.",
+        ptBR: "O anel laranja embaixo de chefes e elites virou uma luz suave no chão, e o congelamento, o portal e os outros estouros no chão agora são luz suave em vez de círculos com contorno.",
+      },
+    ],
+  },
+  {
     id: "v216",
     dateIso: "2026-12-17",
     category: "CONTENT",

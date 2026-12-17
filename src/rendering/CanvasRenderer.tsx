@@ -6,6 +6,7 @@ import { getViewTransform, getZoom, panBy, screenToWorld, viewMatrix, zoomAt } f
 import { deathImpact } from "./deathImpact";
 import { elementDeaths } from "./elementDeaths";
 import { bossEntrance } from "./bossEntrance";
+import { lastElementHit, lastHitAt } from "./hitMemory";
 import { BOSS_SHEETS } from "./bossSheets";
 import { activeKillFx, drawKillFx } from "./duelLooks";
 import { LootFx } from "./lootFx";
@@ -57,7 +58,7 @@ import {
 } from "./MapRenderer";
 import { drawBossAura, drawEliteAura, drawEnemy, drawEnemyHpBar, drawEnrageShieldRing, drawProjectile, drawTower, getEnemyVfxProfile, drawBossFury, drawTowerStun, drawTowerRelic, drawEnemyMark, drawTowerBossAlert } from "./EntityRenderer";
 import { AURA_RADIUS } from "@/config/itemRolls";
-import { VfxManager, type DamageElement } from "./vfx";
+import { VfxManager } from "./vfx";
 import { SpecialVfxLayer } from "./specialVfx";
 import { setSpriteBiome } from "./enemySprites";
 import { getTowerSpecialAtLevel } from "@/config/towerStats";
@@ -1079,7 +1080,6 @@ export function CanvasRenderer({
  */
 
 /** MORTES POR ELEMENTO — the element of the last hit each living enemy took (render-only, pruned as enemies leave). */
-const lastElementHit = new Map<string, DamageElement>();
 
 export function detectVfxEvents(
   snapshot: RenderSnapshot,
@@ -1131,6 +1131,8 @@ export function detectVfxEvents(
     // separate effect. It's a particle effect, not a number, so it isn't
     // subject to the floating-text aggregation rules above.
     if (event.kind === "HIT") {
+      // APANHANDO — a real blow: the 3D body flinches and flashes on it (HybridOverlay reads this)
+      lastHitAt.set(event.enemyId, { at: timestamp, element: event.towerType, crit: event.isCrit });
       const enemy = enemyById.get(event.enemyId);
       if (enemy) {
         vfx.spawnCreatureHit(event.position, getEnemyVfxProfile(enemy).family, event.isCrit, enemy.direction);
@@ -1160,6 +1162,7 @@ export function detectVfxEvents(
     if (currentIds.has(id)) continue;
     const killedBy = lastElementHit.get(id);
     lastElementHit.delete(id);
+    lastHitAt.delete(id);
     if (prev.hp <= 0.01) {
       // CREATURE VFX & IMPACT PASS spec section 13 — the death burst is now
       // material-specific (crystal shatters, plant disperses as petals,

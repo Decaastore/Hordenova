@@ -52,11 +52,12 @@ function hitReactionIntensity(hitFlashMs: number, windowMs: number): number {
  * HP, damage, or combat timing.
  */
 const HIT_REACT_PROFILE: Record<CreatureWeightClass, { windowMs: number; recoilPx: number; squash: number; brightness: number }> = {
-  LIGHT: { windowMs: 110, recoilPx: 2, squash: 0.16, brightness: 0.9 },
-  MEDIUM: { windowMs: 140, recoilPx: 1.4, squash: 0.12, brightness: 0.85 },
-  HEAVY: { windowMs: 200, recoilPx: 1, squash: 0.09, brightness: 0.7 },
-  MINIBOSS: { windowMs: 130, recoilPx: 0.9, squash: 0.06, brightness: 0.6 },
-  BOSS: { windowMs: 160, recoilPx: 0.35, squash: 0.025, brightness: 0.45 },
+  // APANHANDO (Dec 2026) — stronger and longer so a blow reads clearly: a visible jolt back and a hot flash
+  LIGHT: { windowMs: 170, recoilPx: 4, squash: 0.2, brightness: 1.5 },
+  MEDIUM: { windowMs: 190, recoilPx: 3.2, squash: 0.16, brightness: 1.4 },
+  HEAVY: { windowMs: 230, recoilPx: 2.2, squash: 0.12, brightness: 1.2 },
+  MINIBOSS: { windowMs: 180, recoilPx: 1.6, squash: 0.08, brightness: 1 },
+  BOSS: { windowMs: 200, recoilPx: 0.9, squash: 0.04, brightness: 0.8 },
 };
 
 // TOWER REDESIGN MASTER PASS v2 — TOWER_PRESENTATION_SCALE (config/

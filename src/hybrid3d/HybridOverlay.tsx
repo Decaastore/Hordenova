@@ -1,3 +1,5 @@
+import { lastHitAt } from "@/rendering/hitMemory";
+import type { DamageElement } from "@/rendering/vfx";
 import { RENDER_PROFILE } from "@/rendering/performanceProfile";
 import { FrameCap } from "@/rendering3d/FrameCap";
 import { useQualityStep } from "@/rendering/useQualityStep";
@@ -728,24 +730,14 @@ function auraTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
-  const gr = g.createRadialGradient(128, 128, 40, 128, 128, 128);
-  gr.addColorStop(0, "rgba(255,255,255,0)");
-  gr.addColorStop(0.62, "rgba(255,255,255,0.12)");
-  gr.addColorStop(0.86, "rgba(255,255,255,0.75)");
-  gr.addColorStop(0.92, "rgba(255,255,255,0.35)");
+  // EFEITOS REALISTAS (Dec 2026) — a soft glow of its rank's colour on the ground under it, not a drawn ring
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, "rgba(255,255,255,0.42)");
+  gr.addColorStop(0.45, "rgba(255,255,255,0.2)");
+  gr.addColorStop(0.8, "rgba(255,255,255,0.05)");
   gr.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = gr;
   g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = "rgba(255,255,255,0.5)";
-  g.lineWidth = 2;
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + 0.3;
-    g.beginPath();
-    g.moveTo(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118);
-    g.lineTo(128 + Math.cos(a + 0.12) * 92, 128 + Math.sin(a + 0.12) * 92);
-    g.lineTo(128 + Math.cos(a - 0.05) * 74, 128 + Math.sin(a - 0.05) * 74);
-    g.stroke();
-  }
   auraTex = new THREE.CanvasTexture(c);
   return auraTex;
 }
@@ -930,8 +922,13 @@ const ORDINARY_PRINT: Record<string, number> = { CRAWLER: 9, SWARMLING: 7, RUNNE
 /** How far before the castle (along the road, world units) a creature turns off for the gate. */
 const APPROACH_LEAD = 170;
 
+/** APANHANDO — the light each element flashes on a body it hits. */
+const HIT_LIGHT: Record<DamageElement, string> = { INFERNO: "#ff6a1a", FROSTBORN: "#7fd0ff", STORMCALLER: "#b98cff", IRONWOOD: "#ffd9a0" };
+
 interface Live {
   c: Creature;
+  /** APANHANDO — the time of the last blow it already reacted to. */
+  hitSeen?: number;
   obj: THREE.Object3D;
   scale: number;
   born: number;
@@ -1371,6 +1368,15 @@ function Creatures({
         if (d > 0 && d < 400) e.speed += (d - e.speed) * 0.1;
       }
       e.last = { ...en, position: { ...en.position }, direction: { ...en.direction } };
+      // APANHANDO — a real blow landed since last frame: it flinches and flashes with that element's light
+      {
+        const h = lastHitAt.get(en.id);
+        if (h && h.at !== e.hitSeen && e.mode === "alive") {
+          e.hitSeen = h.at;
+          const power = (e.boss === "main" ? 0.35 : e.boss === "mini" ? 0.55 : e.heavy ? 0.75 : 1) * (h.crit ? 1.35 : 1);
+          e.c.hit(HIT_LIGHT[h.element ?? "IRONWOOD"], power);
+        }
+      }
       const pos = loc(en.position);
       if (e.born < 1) {
         e.born = Math.min(1, e.born + dt * 1.8);

@@ -425,6 +425,12 @@ export class Creature {
   /** The ice shell (built the first time it freezes). */
   private ice: { mat: THREE.MeshStandardMaterial; meshes: THREE.SkinnedMesh[] } | null = null;
   private frost = 0;
+  /** APANHANDO — how hard the last blow still shakes it (1 = just landed, 0 = settled). */
+  private hitK = 0;
+  private hitPower = 1;
+  /** A glowing copy of the body that lights up on each blow (built on the first hit). */
+  private hitShell: { mat: THREE.MeshBasicMaterial; meshes: THREE.SkinnedMesh[] } | null = null;
+  private readonly localH: number;
 
   constructor(kit: CreatureKit, worldHeight: number, tint?: { id: CreatureId; biomeId: string }, opts: { outline?: boolean } = {}) {
     // the model sits inside a pivot so a fall can tip it over its feet
@@ -461,6 +467,7 @@ export class Creature {
     this.walk.time = Math.random() * kit.walk.duration;
     this.walk.play();
     this.scale = worldHeight / kit.height;
+    this.localH = kit.height;
     this.obj.scale.setScalar(this.scale);
     // the same dark ink outline the 2D creature sprites have, so 3D and 2D read as one style
     if (opts.outline !== false) addOutline(body, 0.012);
@@ -508,6 +515,8 @@ export class Creature {
   fall() {
     if (this.fallT >= 0) return;
     this.fallT = 0;
+    if (this.hitShell) for (const m of this.hitShell.meshes) m.visible = false;
+    this.hitK = 0;
     this.fallDir = Math.random() < 0.5 ? 1 : -1;
     if (this.deaths.length) {
       const die = this.mixer.clipAction(this.deaths[Math.floor(Math.random() * this.deaths.length)]!);
@@ -569,8 +578,60 @@ export class Creature {
     return this.fallT >= 0;
   }
 
+  /**
+   * APANHANDO — a blow just landed: the body flashes with the light of what hit it, jolts back and
+   * its torso and head snap backwards, then it recovers. `power` < 1 for heavy bodies (a boss
+   * barely rocks); `color` is the hitting element's light.
+   */
+  hit(color: string, power = 1) {
+    if (this.fallT >= 0) return;
+    if (!this.hitShell) {
+      const body = this.obj.children[0]!;
+      const skinned: THREE.SkinnedMesh[] = [];
+      body.traverse((o) => {
+        const m = o as THREE.SkinnedMesh;
+        if (m.isSkinnedMesh && !m.userData.outline && !m.userData.ice && !m.userData.hit) skinned.push(m);
+      });
+      const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth });
+      const meshes = skinned.map((m) => {
+        const shell = new THREE.SkinnedMesh(m.geometry, mat);
+        shell.bind(m.skeleton, m.bindMatrix);
+        shell.position.copy(m.position);
+        shell.quaternion.copy(m.quaternion);
+        shell.scale.copy(m.scale);
+        shell.frustumCulled = false;
+        shell.renderOrder = 3;
+        shell.visible = false;
+        shell.userData.hit = true;
+        m.parent?.add(shell);
+        return shell;
+      });
+      this.hitShell = { mat, meshes };
+    }
+    // a hotter flash at the start, cooling to the element's colour
+    this.hitShell.mat.color.set(color).lerp(new THREE.Color("#ffffff"), 0.3);
+    this.hitPower = power;
+    this.hitK = 1;
+  }
+
   update(dt: number) {
     this.mixer.update(dt);
+    if (this.hitK > 0) {
+      this.hitK = Math.max(0, this.hitK - dt * 5.5); // ~0.18 s
+      const k = this.hitK * this.hitK * (3 - 2 * this.hitK); // snaps in hard, eases back
+      const p = this.hitPower;
+      const body = this.obj.children[0]!;
+      // knocked back a little along its own back
+      if (this.fallT < 0) body.position.z = -k * this.localH * 0.07 * p;
+      // the torso and head whip backwards on top of whatever the walk is doing
+      if (this.bones.spine) this.bones.spine.rotation.x -= k * 0.32 * p;
+      if (this.head) this.head.rotation.x -= k * 0.25 * p;
+      if (this.hitShell) {
+        this.hitShell.mat.opacity = Math.min(1, this.hitK * 1.4) * 0.45;
+        for (const m of this.hitShell.meshes) m.visible = this.hitK > 0.02;
+      }
+      if (this.hitK === 0 && this.fallT < 0) body.position.z = 0;
+    }
     if (this.fallT >= 0 && !this.clipDeath) {
       this.fallT += dt;
       const k = Math.min(1, this.fallT / 0.55);

@@ -262,17 +262,37 @@ class BoltPool {
   }
 }
 
+let softLightTex: THREE.CanvasTexture | null = null;
+/** A round pool of light, brightest in the middle and fading out with no edge. */
+function softLightTexture(): THREE.CanvasTexture {
+  if (softLightTex) return softLightTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, "rgba(255,255,255,0.9)");
+  gr.addColorStop(0.35, "rgba(255,255,255,0.45)");
+  gr.addColorStop(0.7, "rgba(255,255,255,0.12)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128);
+  softLightTex = new THREE.CanvasTexture(c);
+  return softLightTex;
+}
+
 class RingPool {
   readonly group = new THREE.Group();
   private rings: { mesh: THREE.Mesh; age: number; life: number; r0: number; r1: number }[] = [];
   private next = 0;
   constructor() {
-    const geo = new THREE.RingGeometry(0.82, 1, 48, 1);
+    // EFEITOS REALISTAS (Dec 2026) — no longer a hard ring outline: a soft swell of light spreading on the ground
+    const geo = new THREE.PlaneGeometry(2, 2);
     geo.rotateX(-Math.PI / 2);
+    const tex = softLightTexture();
     for (let i = 0; i < MAX_RINGS; i++) {
       const mesh = new THREE.Mesh(
         geo,
-        new THREE.MeshBasicMaterial({ color: "#fff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }),
+        new THREE.MeshBasicMaterial({ color: "#fff", map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }),
       );
       mesh.visible = false;
       mesh.renderOrder = 10;
@@ -284,7 +304,7 @@ class RingPool {
     const r = this.rings[this.next]!;
     this.next = (this.next + 1) % MAX_RINGS;
     r.mesh.position.copy(at);
-    (r.mesh.material as THREE.MeshBasicMaterial).color.set(color).multiplyScalar(2.5);
+    (r.mesh.material as THREE.MeshBasicMaterial).color.set(color).multiplyScalar(1.6);
     r.age = 0;
     r.life = life;
     r.r0 = r0 * FX_SCALE;
@@ -302,7 +322,7 @@ class RingPool {
       }
       const e = 1 - (1 - t) * (1 - t);
       r.mesh.scale.setScalar(r.r0 + (r.r1 - r.r0) * e);
-      (r.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - t) * 0.9;
+      (r.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - t) * (1 - t) * 0.55;
     }
   }
 }
