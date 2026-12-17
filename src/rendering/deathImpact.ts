@@ -15,6 +15,8 @@ import type { Vector2 } from "@/utils/geometry";
 import type { VfxManager } from "./vfx";
 
 interface Scorch {
+  /** MARCAS NO CHÃO — what killed it decides the mark: burnt (fire), frost (ice), lightning scar (storm), churned dirt (arrows). */
+  mark: "FIRE" | "FROST" | "STORM" | "DIRT";
   x: number;
   y: number;
   r: number;
@@ -33,6 +35,14 @@ interface Wisp {
 }
 
 const SCORCH_MS = 5_500;
+
+/** The colours of each kind of mark: its centre, its edge, its flecks (r,g,b) and how strong it is. */
+const MARK_TONE: Record<Scorch["mark"], { core: string; edge: string; fleck: string; alpha: number }> = {
+  FIRE: { core: "18,10,6", edge: "30,18,10", fleck: "20,12,8", alpha: 1 },
+  FROST: { core: "215,240,255", edge: "150,205,240", fleck: "235,250,255", alpha: 0.75 },
+  STORM: { core: "30,16,40", edge: "60,36,80", fleck: "40,24,56", alpha: 0.95 },
+  DIRT: { core: "58,40,24", edge: "86,62,38", fleck: "46,32,20", alpha: 0.85 },
+};
 const MAX_SCORCH = 40;
 const WISP_MS = 1_100;
 const COMBO_WINDOW_MS = 450;
@@ -48,10 +58,11 @@ class DeathImpactLayer {
   private recent: { at: number; x: number; y: number }[] = [];
   private lastComboAt = -Infinity;
 
-  onKill(position: Vector2, kind: "REGULAR" | "ELITE" | "MINIBOSS" | "BOSS", timestamp: number, vfx: VfxManager): void {
+  onKill(position: Vector2, kind: "REGULAR" | "ELITE" | "MINIBOSS" | "BOSS", timestamp: number, vfx: VfxManager, element: "IRONWOOD" | "INFERNO" | "FROSTBORN" | "STORMCALLER" = "INFERNO"): void {
     const heavy = kind !== "REGULAR";
     const seed = Math.floor(timestamp * 7 + position.x * 13 + position.y);
-    this.scorch.push({ x: position.x, y: position.y + 4, r: kind === "BOSS" ? 30 : kind === "MINIBOSS" ? 22 : heavy ? 15 : 11, rot: hash(seed) * Math.PI, born: timestamp, seed, heavy });
+    const mark = element === "FROSTBORN" ? "FROST" : element === "STORMCALLER" ? "STORM" : element === "IRONWOOD" ? "DIRT" : "FIRE";
+    this.scorch.push({ mark, x: position.x, y: position.y + 4, r: kind === "BOSS" ? 30 : kind === "MINIBOSS" ? 22 : heavy ? 15 : 11, rot: hash(seed) * Math.PI, born: timestamp, seed, heavy });
     if (this.scorch.length > MAX_SCORCH) this.scorch.splice(0, this.scorch.length - MAX_SCORCH);
     this.wisps.push({ x: position.x, y: position.y - 6, born: timestamp, bright: heavy, drift: (hash(seed + 1) - 0.5) * 18 });
     if (this.wisps.length > 30) this.wisps.shift();
@@ -78,16 +89,43 @@ class DeathImpactLayer {
       ctx.translate(s.x, s.y);
       ctx.rotate(s.rot);
       ctx.scale(1, 0.55);
+      const tone = MARK_TONE[s.mark];
       const g = ctx.createRadialGradient(0, 0, 0, 0, 0, s.r);
-      g.addColorStop(0, `rgba(18,10,6,${a})`);
-      g.addColorStop(0.7, `rgba(30,18,10,${a * 0.6})`);
-      g.addColorStop(1, "rgba(30,18,10,0)");
+      g.addColorStop(0, `rgba(${tone.core},${a * tone.alpha})`);
+      g.addColorStop(0.7, `rgba(${tone.edge},${a * 0.6 * tone.alpha})`);
+      g.addColorStop(1, `rgba(${tone.edge},0)`);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(0, 0, s.r, 0, Math.PI * 2);
       ctx.fill();
+      // frost: white crystal spikes reaching out of the patch
+      if (s.mark === "FROST" || s.mark === "STORM") {
+        ctx.strokeStyle = s.mark === "FROST" ? `rgba(235,250,255,${a * 0.85})` : `rgba(40,20,60,${a * 0.9})`;
+        ctx.lineWidth = s.mark === "FROST" ? 1 : 1.4;
+        for (let i = 0; i < 7; i++) {
+          const ang = (i / 7) * Math.PI * 2 + hash(s.seed + i) * 0.5;
+          const len = s.r * (0.9 + hash(s.seed + i * 5) * 0.6);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          if (s.mark === "STORM") {
+            // a lightning scar forks out jaggedly
+            for (let k = 1; k <= 4; k++) {
+              const f = k / 4;
+              ctx.lineTo(Math.cos(ang) * len * f + (hash(s.seed + i * 9 + k) - 0.5) * 5, Math.sin(ang) * len * f + (hash(s.seed + i * 11 + k) - 0.5) * 5);
+            }
+          } else ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+          ctx.stroke();
+        }
+        // a fresh storm scar still crackles violet for a moment
+        if (s.mark === "STORM" && age < 0.15) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.strokeStyle = `rgba(200,150,255,${(1 - age / 0.15) * 0.7})`;
+          ctx.stroke();
+          ctx.globalCompositeOperation = "source-over";
+        }
+      }
       // splatter flecks
-      ctx.fillStyle = `rgba(20,12,8,${a})`;
+      ctx.fillStyle = `rgba(${tone.fleck},${a})`;
       for (let i = 0; i < 6; i++) {
         const ang = hash(s.seed + i) * Math.PI * 2;
         const d = s.r * (0.8 + hash(s.seed + i * 3) * 0.6);
@@ -95,8 +133,8 @@ class DeathImpactLayer {
         ctx.arc(Math.cos(ang) * d, Math.sin(ang) * d, 1 + hash(s.seed + i * 7) * 2, 0, Math.PI * 2);
         ctx.fill();
       }
-      // the last embers of a fresh mark
-      if (age < 0.25) {
+      // the last embers of a fresh mark (only fire leaves embers)
+      if (age < 0.25 && s.mark === "FIRE") {
         ctx.globalCompositeOperation = "lighter";
         ctx.fillStyle = `rgba(255,140,60,${(1 - age / 0.25) * 0.35})`;
         ctx.beginPath();

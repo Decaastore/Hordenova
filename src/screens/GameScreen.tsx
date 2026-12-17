@@ -43,6 +43,7 @@ import { useTabPresence } from "@/hooks/useTabPresence";
 import { formatDurationShort } from "@/utils/formatDuration";
 import { ProgressionStoppedBar, ProgressionStoppedOverlay } from "@/ui/ProgressionStoppedOverlay";
 import { BossBanner } from "@/ui/BossBanner";
+import { BossTitleCard } from "@/ui/BossTitleCard";
 import { TowerAlertBanner } from "@/ui/TowerAlertBanner";
 import { SpecialsPanel } from "@/ui/SpecialsPanel";
 import { WelcomeBackOverlay } from "@/ui/WelcomeBackOverlay";
@@ -655,6 +656,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
           <VictoryClipCard clip={victoryClip.clip} bossName={victoryClip.bossName} wave={victoryClip.wave} onClose={() => setVictoryClip(null)} />
         )}
         <BossBanner hud={hud} />
+        <BossTitleCard hud={hud} />
         <BestiaryStarToast star={hud.bestiaryStar} onOpen={() => setBestiaryOpen(true)} />
         <TowerAlertBanner
           alert={hud.towerAlert}

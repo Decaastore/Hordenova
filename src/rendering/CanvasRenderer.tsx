@@ -5,6 +5,8 @@ import { footprints } from "./footprints";
 import { getViewTransform, getZoom, panBy, screenToWorld, viewMatrix, zoomAt } from "./viewCamera";
 import { deathImpact } from "./deathImpact";
 import { elementDeaths } from "./elementDeaths";
+import { bossEntrance } from "./bossEntrance";
+import { BOSS_SHEETS } from "./bossSheets";
 import { activeKillFx, drawKillFx } from "./duelLooks";
 import { LootFx } from "./lootFx";
 import type { ProjectileInstance } from "@/entities/Projectile";
@@ -35,7 +37,7 @@ import { setMapTurned, upright } from "./mapOrientation";
 import { getMapBrightness } from "./mapBrightness";
 import { blessedShotType, type WaveElement } from "@/config/waveElements";
 import { isPurchasedSkinLook } from "@/config/towerSkins";
-import { drawBakedGround, drawEmissiveHalos, drawGroundEmissive, getGroundBake, hasGroundBake, withoutLavaPools, withoutRoadPastGate, withoutStrayScenery } from "./groundBakes";
+import { drawBakedGround, drawEmissiveHalos, drawWaterMotion, drawGroundEmissive, getGroundBake, hasGroundBake, withoutLavaPools, withoutRoadPastGate, withoutStrayScenery } from "./groundBakes";
 import { drawRealisticAtmosphere } from "./atmosphere";
 import { emergenceProgress } from "./riftPortal";
 import { pruneTowerAims, steerTowerAim } from "./towerSprites";
@@ -679,6 +681,8 @@ export function CanvasRenderer({
       headingState = nextHeadingState;
 
       deathImpact.drawGround(ctx, timestamp);
+      drawWaterMotion(ctx, biome, timestamp, LITE_GROUND);
+      bossEntrance.drawGround(ctx, timestamp);
       // footprints lie on the ground, under every creature
       if (!LITE_GROUND) footprints.draw(ctx, biome.id); // PHONES: trails are two full-screen blend passes a frame
       // HÍBRIDO — with the 3D castle standing on the road, a creature that has reached the castle is
@@ -804,6 +808,7 @@ export function CanvasRenderer({
 
       deathImpact.drawAir(actx, timestamp);
       elementDeaths.draw(actx, timestamp);
+      bossEntrance.drawAir(actx, timestamp);
 
       // LUZ E CICLO DO DIA (rendering/ambientLight.ts) — dusk dims the map a
       // little and every light source cuts its pool out of the dark; sun
@@ -860,6 +865,27 @@ export function CanvasRenderer({
         const glowGain = Math.max(tod.night * 0.85, dayGlow ? dayGlow.gain : 0);
         if (groundBake && glowGain > 0.02) drawGroundEmissive(ctx, groundBake, biome, timestamp, glowGain);
         if (dayGlow) drawEmissiveHalos(ctx, biome, timestamp, dayGlow.rgb, dayGlow.halo * (1 + 0.6 * tod.night));
+        // TIROS QUE ILUMINAM — by day the light map is off, so each shot still throws a soft glow on the ground
+        // as it flies and a flash where it lands (at night the light map above already does it)
+        const dayShot = (1 - tod.night) * 0.5;
+        if (dayShot > 0.03) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          for (const p of snapshot.projectiles) {
+            const k = p.totalMs > 0 ? 1 - p.remainingMs / p.totalMs : 1;
+            const [r, g, b] = rgbOf(TOWER_THEME[blessedShot(p, snapshot.blessingElement).towerType].glow);
+            const px = p.from.x + (p.to.x - p.from.x) * k;
+            const py = p.from.y + (p.to.y - p.from.y) * k;
+            const rad = (p.isSpecial ? 46 : 20) * (k > 0.8 ? 1 + (k - 0.8) * 4 : 1);
+            const a = dayShot * (p.isSpecial ? 0.55 : 0.32) * (k > 0.8 ? 1.4 : 1);
+            const grad = ctx.createRadialGradient(px, py, 0, px, py, rad);
+            grad.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+            grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+          }
+          ctx.restore();
+        }
         drawLightningFlash(ctx, visibleBounds, drawWeather(ctx, biome, visibleBounds, timestamp));
         drawFireflies(ctx, biome, tod, timestamp);
         drawSkyLife(ctx, biome, tod, timestamp);
@@ -1081,6 +1107,8 @@ export function detectVfxEvents(
     const enteringBoss = snapshot.enemies.find((e) => e.boss?.isMainBoss);
     if (enteringBoss) {
       vfx.spawnBossEntranceImpact(enteringBoss.position, getEnemyVfxProfile(enteringBoss).family);
+      // ENTRADA DO CHEFE — the ground splits, a column of light, a shockwave
+      bossEntrance.start(enteringBoss.position, BOSS_SHEETS[enteringBoss.boss?.bossId ?? ""]?.glow ?? "#ff6a2a", performance.now());
     }
   }
 
@@ -1142,8 +1170,9 @@ export function detectVfxEvents(
       // MORTES COM IMPACTO — scorch mark, soul wisp, shake and combo callout (rendering/deathImpact.ts)
       const ls = prev.lastSeen;
       const rank = ls?.boss ? (ls.boss.isMainBoss ? "BOSS" : "MINIBOSS") : ls?.elite ? "ELITE" : "REGULAR";
-      deathImpact.onKill(prev.position, rank, timestamp, vfx);
-      elementDeaths.spawn(prev.position, killedBy ?? (ls?.burn ? "INFERNO" : ls?.slow?.percent === 1 ? "FROSTBORN" : "IRONWOOD"), rank, timestamp, prev.direction);
+      const deathElement = killedBy ?? (ls?.burn ? "INFERNO" : ls?.slow?.percent === 1 ? "FROSTBORN" : "IRONWOOD");
+      deathImpact.onKill(prev.position, rank, timestamp, vfx, deathElement);
+      elementDeaths.spawn(prev.position, deathElement, rank, timestamp, prev.direction);
       // FASE 3 — death-collapse (spec section 11): reuses the enemy's own
       // last-seen-alive instance (frozen mid-body-pose) under a collapse
       // transform CanvasRenderer's draw loop applies — see DeathAnimation's

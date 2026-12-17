@@ -70,6 +70,41 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v216",
+    dateIso: "2026-12-17",
+    category: "CONTENT",
+    title: {
+      en: "Boss entrances, living water and shots that light up the map",
+      ptBR: "Entrada dos chefes, água viva e tiros que iluminam o mapa",
+    },
+    description: {
+      en: "Region bosses now arrive like an event, the ground keeps a mark of how each monster died, the water ponds move, and shots glow on the ground even in daylight.",
+      ptBR: "Os chefes de região agora chegam como um evento, o chão guarda a marca de como cada bicho morreu, as poças de água se mexem e os tiros brilham no chão até de dia.",
+    },
+    highlights: [
+      {
+        en: "When a region boss arrives, black cinema bars close in and its name lands big on screen; where it steps in, lightning crashes down, the ground splits with glowing cracks, fire and embers burst out of them and rocks and dust fly.",
+        ptBR: "Quando o chefe de região chega, faixas pretas de cinema fecham a tela e o nome dele aparece grande; onde ele pisa, caem raios, o chão racha com fendas brilhando, fogo e brasas saem delas e voam pedras e poeira.",
+      },
+      {
+        en: "Kill marks on the ground depend on the element: burnt with embers (Inferno), a white frost patch (Frostborn), a violet lightning scar (Stormcaller) or churned dirt (Ironwood).",
+        ptBR: "A marca no chão depende do elemento: queimado com brasas (Inferno), mancha branca de geada (Frostborn), cicatriz roxa de raio (Stormcaller) ou terra revirada (Ironwood).",
+      },
+      {
+        en: "The water ponds of the Floating Isles, the Crystal Sea and the Leviathan Coast now shimmer with drifting wavelets and glints of light.",
+        ptBR: "As poças de água das Ilhas Flutuantes, do Mar de Cristal e da Costa do Leviatã agora brilham, com marolas correndo e reflexos de luz.",
+      },
+      {
+        en: "No more drawn circles: the rings that flashed on hits, combos and boss arrivals are gone, and building or upgrading a tower now gives a soft glow instead; fire deaths have more realistic, flickering flames.",
+        ptBR: "Chega de círculos desenhados: os anéis que piscavam nos golpes, nos combos e na chegada dos chefes saíram, e construir ou melhorar uma torre agora dá um brilho suave; as mortes por fogo têm chamas mais realistas, que tremulam.",
+      },
+      {
+        en: "Shots cast a soft glow of their element on the ground during the day too, not just at night.",
+        ptBR: "Os tiros jogam um brilho suave da cor do elemento no chão também de dia, não só à noite.",
+      },
+    ],
+  },
+  {
     id: "v215",
     dateIso: "2026-12-17",
     category: "CONTENT",

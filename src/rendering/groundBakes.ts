@@ -572,6 +572,73 @@ export function drawBakedGround(
  * this again so lava and crystals keep shining through the dark.
  */
 /**
+ * ÁGUA VIVA (Dec 2026) — the ponds of the maps with real water (Floating
+ * Isles, Crystal Sea, Leviathan Coast) were a still picture. Over each pond,
+ * clipped to its shape: rings of ripples spreading from where a drop falls,
+ * a soft band of reflected light drifting across, glints twinkling, and
+ * foam lapping the bank.
+ */
+export function drawWaterMotion(ctx: CanvasRenderingContext2D, biome: BiomeDefinition, timeMs: number, lite: boolean): void {
+  if (biome.liquidGlows) return;
+  const pools = getMapDecorations(biome).filter((d) => d.kind === "WATER");
+  if (pools.length === 0) return;
+  const t = timeMs / 1000;
+  for (let pi = 0; pi < pools.length; pi++) {
+    const d = pools[pi]!;
+    const rx = 34 * d.scale;
+    const ry = 20 * d.scale;
+    const { x, y } = d.position;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx * 0.97, ry * 0.97, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.globalCompositeOperation = "lighter";
+    // a band of reflected sky sliding slowly across the surface
+    const sweep = ((t * 0.07 + pi * 0.37) % 1) * 2 - 0.5;
+    const bx = x - rx + sweep * rx * 2;
+    const band = ctx.createLinearGradient(bx - rx * 0.5, y - ry, bx + rx * 0.5, y + ry);
+    band.addColorStop(0, "rgba(255,255,255,0)");
+    band.addColorStop(0.5, "rgba(220,240,255,0.13)");
+    band.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = band;
+    ctx.fillRect(x - rx, y - ry, rx * 2, ry * 2);
+    // little wavelets: short highlights catching the light and drifting with the current (no drawn rings)
+    ctx.lineCap = "round";
+    const waves = lite ? 3 : 6;
+    for (let i = 0; i < waves; i++) {
+      const hx = Math.sin((pi * 3 + i) * 12.9898) * 43758.5453;
+      const hy = Math.sin((pi * 9 + i) * 78.233) * 24634.6345;
+      const drift = ((t * 4 + i * 9) % (rx * 1.6)) - rx * 0.8;
+      const wx = x + ((hx - Math.floor(hx)) - 0.5) * rx * 0.6 + drift;
+      const wy = y + ((hy - Math.floor(hy)) - 0.5) * ry * 1.3;
+      const a = 0.22 * Math.max(0, Math.sin(t * 0.9 + i * 1.7 + pi)) * (1 - Math.abs(drift) / (rx * 0.8));
+      if (a < 0.02) continue;
+      const len = 4 + (i % 3) * 2;
+      ctx.strokeStyle = `rgba(225,242,255,${a})`;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(wx - len, wy);
+      ctx.quadraticCurveTo(wx, wy - 1.4, wx + len, wy);
+      ctx.stroke();
+    }
+    // glints of sun on the water
+    if (!lite)
+      for (let i = 0; i < 5; i++) {
+        const hx = Math.sin((pi * 7 + i) * 12.9898) * 43758.5453;
+        const hy = Math.sin((pi * 5 + i) * 78.233) * 24634.6345;
+        const gx = x + ((hx - Math.floor(hx)) - 0.5) * rx * 1.5;
+        const gy = y + ((hy - Math.floor(hy)) - 0.5) * ry * 1.4;
+        const a = Math.max(0, Math.sin(t * (1.6 + i * 0.3) + i * 2 + pi)) ** 6;
+        if (a < 0.05) continue;
+        ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`;
+        ctx.fillRect(gx - 1.6, gy - 0.4, 3.2, 0.8);
+        ctx.fillRect(gx - 0.4, gy - 1.2, 0.8, 2.4);
+      }
+    ctx.restore();
+  }
+}
+
+/**
  * ATMOSFERA (Dec 2026) — the light a glowing patch throws onto the ground
  * around it: a soft halo breathing with the same pulse as the patch itself
  * (lava pools and cracks in the volcano, icy fissures, glowing water).

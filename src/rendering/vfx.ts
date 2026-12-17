@@ -536,16 +536,7 @@ export class VfxManager {
         curve: (Math.random() - 0.5) * style.curve,
       })),
     });
-    if (style.ring) {
-      this.pushRing({
-        x: position.x,
-        y: position.y,
-        color: style.color,
-        remainingMs: 340 * weightMul.durationMul,
-        totalMs: 340 * weightMul.durationMul,
-        maxRadius: 16 * weightMul.countMul,
-      });
-    }
+    // EFEITOS REALISTAS (Dec 2026) — the stroked hit ring read as a drawn circle, not an impact; the spark burst alone carries the hit.
   }
 
   /**
@@ -576,14 +567,7 @@ export class VfxManager {
     // VISUAL POLISH PASS spec section 7 — a wide, slow ground-dust ring
     // alongside the particle burst so the entrance reads as "impacto no
     // terreno" (the ground itself responding), not just sparks in the air.
-    this.pushRing({
-      x: position.x,
-      y: position.y,
-      color: style.color,
-      remainingMs: 520,
-      totalMs: 520,
-      maxRadius: 26,
-    });
+    // (no ring: bossEntrance.ts draws the real dust, fire and lightning)
   }
 
   spawnBuildRing(position: Vector2, color: string): void {
@@ -609,7 +593,6 @@ export class VfxManager {
   /** MORTES COM IMPACTO — "COMBO x3" over a cluster that died together (rendering/deathImpact.ts). */
   spawnComboText(position: Vector2, count: number): void {
     const big = count >= 5;
-    this.pushRing({ x: position.x, y: position.y + 18, color: big ? "#ff6a3a" : "#ffd36b", remainingMs: 420, totalMs: 420, maxRadius: big ? 46 : 32 });
     this.pushFloatingText({
       x: position.x,
       y: position.y,
@@ -711,13 +694,16 @@ export class VfxManager {
   draw(ctx: CanvasRenderingContext2D): void {
     for (const ring of this.rings) {
       const progress = 1 - ring.remainingMs / ring.totalMs;
+      // a soft swell of light on the ground — no hard outline (it used to be a stroked circle)
+      const r = Math.max(1, ring.maxRadius * (0.4 + progress * 0.8));
+      const a = (1 - progress) * 0.55;
       ctx.save();
-      ctx.globalAlpha = 1 - progress;
-      ctx.strokeStyle = ring.color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(ring.x, ring.y, ring.maxRadius * progress, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createRadialGradient(ring.x, ring.y, 0, ring.x, ring.y, r);
+      g.addColorStop(0, hexA(ring.color, a));
+      g.addColorStop(1, hexA(ring.color, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(ring.x - r, ring.y - r, r * 2, r * 2);
       ctx.restore();
     }
 
@@ -814,4 +800,11 @@ export class VfxManager {
       ctx.restore();
     }
   }
+}
+
+/** "#rrggbb" + alpha → rgba(). */
+function hexA(hex: string, a: number): string {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h.slice(0, 6), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }

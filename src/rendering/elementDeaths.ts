@@ -1,6 +1,7 @@
 import type { Vector2 } from "@/utils/geometry";
 import { upright } from "./mapOrientation";
 import { RENDER_PROFILE } from "./performanceProfile";
+import { drawFlame } from "./flameShape";
 import type { DamageElement } from "./vfx";
 
 /**
@@ -74,7 +75,7 @@ class ElementDeathLayer {
       const t = (now - d.born) / DURATION[d.element];
       ctx.save();
       upright(ctx, d.x, d.y);
-      if (d.element === "INFERNO") drawFire(ctx, d, t, lite);
+      if (d.element === "INFERNO") drawFire(ctx, d, t, now, lite);
       else if (d.element === "FROSTBORN") drawIce(ctx, d, t, lite);
       else if (d.element === "STORMCALLER") drawStorm(ctx, d, t, now, lite);
       else drawImpact(ctx, d, t, lite);
@@ -97,31 +98,22 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rg
 }
 
 /** Inferno — flare, flame tongues, rising embers, falling ash, smoke. */
-function drawFire(ctx: CanvasRenderingContext2D, d: Death, t: number, lite: boolean): void {
+function drawFire(ctx: CanvasRenderingContext2D, d: Death, t: number, now: number, lite: boolean): void {
   const s = d.scale;
   const { x, y } = d;
   ctx.globalCompositeOperation = "lighter";
   glow(ctx, x, y - 6 * s, 22 * s, "255,150,40", 0.7 * Math.max(0, 1 - t * 3));
-  // tongues of fire licking up out of the body
-  const tongues = lite ? 3 : 5;
+  // tongues of fire licking up out of the body — each flickers on its own clock, with a hot core inside
+  const tongues = lite ? 4 : 7;
   for (let i = 0; i < tongues; i++) {
-    const life = Math.max(0, 1 - t * 1.7 - rand(d.seed, i) * 0.2);
+    const life = Math.max(0, 1 - t * 1.5 - rand(d.seed, i) * 0.2);
     if (life <= 0) continue;
-    const ox = (rand(d.seed, i + 10) - 0.5) * 14 * s;
-    const h = (10 + rand(d.seed, i + 20) * 12) * s * (0.6 + life * 0.6);
-    const w = (3 + rand(d.seed, i + 30) * 3) * s * life;
-    const sway = Math.sin(t * 22 + i) * 2 * s;
-    const g = ctx.createLinearGradient(0, y, 0, y - h);
-    g.addColorStop(0, `rgba(255,90,20,${0.75 * life})`);
-    g.addColorStop(0.5, `rgba(255,170,50,${0.7 * life})`);
-    g.addColorStop(1, "rgba(255,240,180,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(x + ox - w, y);
-    ctx.quadraticCurveTo(x + ox - w * 0.6 + sway, y - h * 0.6, x + ox + sway * 1.5, y - h);
-    ctx.quadraticCurveTo(x + ox + w * 0.6 + sway, y - h * 0.6, x + ox + w, y);
-    ctx.closePath();
-    ctx.fill();
+    const flick = 0.75 + 0.25 * Math.sin(now / (38 + i * 7) + i * 1.7) + 0.12 * Math.sin(now / 23 + i);
+    const ox = (rand(d.seed, i + 10) - 0.5) * 16 * s;
+    const h = (12 + rand(d.seed, i + 20) * 16) * s * (0.55 + life * 0.6) * flick;
+    const w = (3 + rand(d.seed, i + 30) * 3.5) * s * (0.4 + life * 0.6);
+    const sway = Math.sin(now / 70 + i * 2.3) * 2.4 * s;
+    drawFlame(ctx, x + ox, y, w * 0.8, h * 1.15, sway, life, !lite);
   }
   // embers rising and swaying
   const embers = lite ? 7 : 14;
