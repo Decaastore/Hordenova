@@ -22,7 +22,7 @@ import { animateTowerParts, buildTowerModel } from "./models/towerModel";
 import { buildCastleModel } from "./models/castleModel";
 import { threeToWorld, worldDirToYaw, worldToThree } from "./coords";
 import { Effects, SKIN_BOLT_COLORS } from "./fx";
-import { Creature, CREATURE_URLS, creatureFor, heightFactor, prepareCreatures } from "./creatures";
+import { availableCreature, Creature, CREATURE_URLS, creatureFor, heightFactor, prepareCreatures } from "./creatures";
 import { buildProps } from "./props";
 import { tuneRenderer } from "@/rendering3d/rendererDefaults";
 
@@ -866,7 +866,7 @@ function Enemies({
       if (!e) {
         const tier = en.boss ? (en.boss.isMainBoss ? 2.1 : 1.6) : en.elite ? 1.3 : 1;
         const cid = creatureFor(en.type, !!en.boss, !!en.boss?.isMainBoss, en.boss?.bossId);
-        const c = new Creature(kits[cid], ENEMY_HEIGHT * tier * heightFactor(en.type), { id: cid, biomeId: snap.biomeId });
+        const c = new Creature(kits[availableCreature(cid, kits)]!, ENEMY_HEIGHT * tier * heightFactor(en.type), { id: cid, biomeId: snap.biomeId });
         const obj = c.obj;
         const scale = c.scale;
         const shadow = new THREE.Mesh(blobGeo, blobMat);

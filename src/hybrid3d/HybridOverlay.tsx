@@ -37,7 +37,8 @@ import { castleDressingFor } from "@/rendering/castleSprites";
 import { getActiveCastleSkin } from "@/rendering/castleSkinFx";
 import { footprints, type PrintKind, type PrintShape } from "@/rendering/footprints";
 
-import { Creature, CREATURE_URLS, type CreatureId, creatureFor, heightFactor, prepareCreatures, rankScale } from "@/battlefield3d/creatures";
+import { availableCreature, BOSS_CREATURE, Creature, CREATURE_URLS, type CreatureId, type CreatureKit, creatureFor, EXTRA_CREATURE_FILES, EXTRA_CREATURE_IDS, type ExtraCreatureId, heightFactor, prepareCreatures, prepareExtraCreature, rankScale } from "@/battlefield3d/creatures";
+import { PHASES } from "@/config/phaseConfig";
 import { getPointAtDistance, type Vector2 } from "@/utils/geometry";
 import { tuneRenderer } from "@/rendering3d/rendererDefaults";
 
@@ -807,6 +808,19 @@ function buildIce(h: number): ArmorPiece[] {
   });
 }
 
+/** CHEFES NOVOS — boss-only bodies already downloaded and prepared this session (kept across battles). */
+const EXTRA_KITS = new Map<ExtraCreatureId, CreatureKit>();
+
+/** The boss-only bodies in download order: those of the bosses of this map's region first. */
+function extraLoadOrder(biomeId: string): ExtraCreatureId[] {
+  const here = new Set<string>();
+  for (const p of PHASES) {
+    if (p.biomeId !== biomeId) continue;
+    for (const b of [p.mainBossId, p.miniBossId]) if (b && BOSS_CREATURE[b]) here.add(BOSS_CREATURE[b]!);
+  }
+  return [...EXTRA_CREATURE_IDS].sort((a, b) => Number(here.has(b)) - Number(here.has(a)));
+}
+
 /**
  * The sole each 3D body really has (looked at on the models themselves), and
  * its foot's length as a share of the body's height (a person's is ~15%;
@@ -822,6 +836,14 @@ const BODY_PRINT: Record<CreatureId, { shape: PrintShape; foot: number }> = {
   vampire: { shape: "wrap", foot: 0.16 },
   pumpkin: { shape: "sneaker", foot: 0.19 },
   mremireh: { shape: "shoe", foot: 0.22 },
+  clown: { shape: "bare", foot: 0.16 },
+  warlord: { shape: "boot", foot: 0.16 },
+  demon: { shape: "shoe", foot: 0.17 },
+  raider: { shape: "boot", foot: 0.16 },
+  ghoul: { shape: "bare", foot: 0.15 },
+  executioner: { shape: "boot", foot: 0.17 },
+  gladiator: { shape: "wrap", foot: 0.16 },
+  sorceress: { shape: "boot", foot: 0.15 },
 };
 /** Feet turn out a little from the line of walking, as in any real gait (radians). */
 const TOE_OUT = 0.13;
@@ -936,7 +958,10 @@ function Creatures({
   castleAt: number;
 }) {
   const gltfs = useLoader(GLTFLoader, CREATURE_URLS) as GLTF[];
-  const kits = useMemo(() => prepareCreatures(gltfs), [gltfs]);
+  const baseKits = useMemo(() => prepareCreatures(gltfs), [gltfs]);
+  // CHEFES NOVOS — the boss-only bodies arrive in the background, the current region's bosses first
+  const [extraKits, setExtraKits] = useState<Partial<Record<CreatureId, CreatureKit>>>(() => Object.fromEntries(EXTRA_KITS));
+  const kits = useMemo(() => ({ ...baseKits, ...extraKits }) as Partial<Record<CreatureId, CreatureKit>>, [baseKits, extraKits]);
   const group = useRef<THREE.Group>(null);
   // NO HITCH ON A NEW CREATURE — every body's shaders are prepared once, in the background, as the battle loads
   const three = useThree();
@@ -945,17 +970,36 @@ function Creatures({
     void (async () => {
       await idleFrames(20);
       const biomeId = engine.getRenderSnapshot().biomeId;
-      for (const cid of Object.keys(kits) as CreatureId[]) {
+      for (const cid of Object.keys(baseKits) as CreatureId[]) {
         if (off) return;
-        const c = new Creature(kits[cid], 20, { id: cid, biomeId }, { outline: false });
+        const c = new Creature(baseKits[cid], 20, { id: cid, biomeId }, { outline: false });
         await compileQuietly(three.gl, c.obj, three.camera, three.scene);
         await idleFrames(1);
+      }
+      const loader = new GLTFLoader();
+      for (const id of extraLoadOrder(biomeId)) {
+        if (off) return;
+        let kit = EXTRA_KITS.get(id) ?? null;
+        if (!kit) {
+          try {
+            kit = prepareExtraCreature(id, await loader.loadAsync(EXTRA_CREATURE_FILES[id]));
+          } catch {
+            kit = null; // no network for it now: the boss keeps its stand-in body
+          }
+          if (!kit) continue;
+          EXTRA_KITS.set(id, kit);
+        }
+        if (off) return;
+        const c = new Creature(kit, 20, { id, biomeId }, { outline: false });
+        await compileQuietly(three.gl, c.obj, three.camera, three.scene);
+        setExtraKits((k) => (k[id] ? k : { ...k, [id]: kit! }));
+        await idleFrames(2);
       }
     })();
     return () => {
       off = true;
     };
-  }, [kits, three.gl, three.camera, three.scene, engine]);
+  }, [baseKits, three.gl, three.camera, three.scene, engine]);
   const live = useRef(new Map<string, Live>());
   // dev-only handle for browser checks of the 3D creatures
   if (import.meta.env.DEV) (window as unknown as { __live3d?: Map<string, Live> }).__live3d = live.current;
@@ -1246,11 +1290,11 @@ function Creatures({
       const tier = rankScale(!!en.elite, en.boss);
       if (!e) {
         if (live.current.size >= RENDER_PROFILE.max3dCreatures) continue; // a huge wave: the rest stay as 2D sprites
-        const cid = creatureFor(en.type, !!en.boss, !!en.boss?.isMainBoss, en.boss?.bossId);
+        const cid = availableCreature(creatureFor(en.type, !!en.boss, !!en.boss?.isMainBoss, en.boss?.bossId), kits);
         const h = ENEMY_HEIGHT * tier * RANKED_SIZE * heightFactor(en.type);
         const fresh = Math.hypot(en.position.x - portal.x, en.position.y - portal.y) < 90;
         // no ink outline: lit and shaded, these read as solid 3D monsters, not drawings
-        const c = new Creature(kits[cid], h, { id: cid, biomeId: snap.biomeId }, { outline: false });
+        const c = new Creature(kits[cid]!, h, { id: cid, biomeId: snap.biomeId }, { outline: false });
         const obj = c.obj;
         const scale = c.scale;
         const shadow = new THREE.Mesh(blobGeo, blobMat);

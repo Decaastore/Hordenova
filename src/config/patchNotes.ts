@@ -70,6 +70,41 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v213",
+    dateIso: "2026-12-17",
+    category: "BOSSES",
+    title: {
+      en: "Eight new boss bodies, and every boss its own",
+      ptBR: "Oito corpos novos de chefe, e cada chefe com o seu",
+    },
+    description: {
+      en: "The bosses no longer repeat bodies. Eight new monsters joined the roster, every region Boss now has a body of its own, and every Mini-Boss too, each walking in the gait that suits it.",
+      ptBR: "Os chefes não repetem mais o corpo. Oito monstros novos entraram no elenco, cada Chefe de região agora tem um corpo só dele, e cada Mini-Chefe também, cada um andando do jeito que combina com ele.",
+    },
+    highlights: [
+      {
+        en: "New bodies: a frost sorceress, a hooded warlord, a horned demon, an axe-wielding executioner, a pale gladiator, a masked raider, a ghoul and a ghastly clown.",
+        ptBR: "Corpos novos: uma feiticeira de gelo, um senhor da guerra encapuzado, um demônio com chifres, um carrasco com machado, um gladiador pálido, um saqueador mascarado, uma carniçal e um palhaço macabro.",
+      },
+      {
+        en: "Every one of the 16 region Bosses and the 16 Mini-Bosses now looks different from the others.",
+        ptBR: "Os 16 Chefes de região e os 16 Mini-Chefes agora têm aparências diferentes entre si.",
+      },
+      {
+        en: "Each body walks its own way: heavy strides for the hulks and the executioner, a shambling walk for the dead, a swagger for the gladiator and the clown, a prowl for the raider and a glide for the sorceress. The clown breaks into a sprint when enraged.",
+        ptBR: "Cada corpo anda do seu jeito: passos pesados para os brutamontes e o carrasco, cambaleio para os mortos-vivos, gingado para o gladiador e o palhaço, andar à espreita para o saqueador e passos leves para a feiticeira. O palhaço dispara correndo quando fica enfurecido.",
+      },
+      {
+        en: "The new bodies download in the background during the battle, so the game loads as fast as before.",
+        ptBR: "Os corpos novos baixam em segundo plano durante a partida, então o jogo carrega tão rápido quanto antes.",
+      },
+      {
+        en: "The boss videos on the site were redone to show each boss's new body.",
+        ptBR: "Os vídeos dos chefes no site foram refeitos com o corpo novo de cada um.",
+      },
+    ],
+  },
+  {
     id: "v212",
     dateIso: "2026-12-16",
     category: "CONTENT",

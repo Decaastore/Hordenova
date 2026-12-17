@@ -25,7 +25,26 @@ export const CREATURE_FILES = {
   goblin: "/models/enemies/mixamo/goblin.glb",
   mremireh: "/models/enemies/mixamo/mremireh.glb",
 } as const;
-export type CreatureId = keyof typeof CREATURE_FILES;
+/**
+ * CHEFES NOVOS (Dec 2026) — eight more of the owner's Mixamo characters, used
+ * only as Bosses and Mini-Bosses. They are not needed until a boss walks in,
+ * so they load in the background after the battle starts (see
+ * `loadExtraCreature`) instead of holding up the battle's loading.
+ */
+export const EXTRA_CREATURE_FILES = {
+  clown: "/models/enemies/mixamo/clown.glb",
+  warlord: "/models/enemies/mixamo/warlord.glb",
+  demon: "/models/enemies/mixamo/demon.glb",
+  raider: "/models/enemies/mixamo/raider.glb",
+  ghoul: "/models/enemies/mixamo/ghoul.glb",
+  executioner: "/models/enemies/mixamo/executioner.glb",
+  gladiator: "/models/enemies/mixamo/gladiator.glb",
+  sorceress: "/models/enemies/mixamo/sorceress.glb",
+} as const;
+type BaseCreatureId = keyof typeof CREATURE_FILES;
+export type ExtraCreatureId = keyof typeof EXTRA_CREATURE_FILES;
+export type CreatureId = BaseCreatureId | ExtraCreatureId;
+export const EXTRA_CREATURE_IDS = Object.keys(EXTRA_CREATURE_FILES) as ExtraCreatureId[];
 /** Death animations (no mesh), shared by every creature through the common Mixamo skeleton. */
 const DEATH_FILES = ["/models/enemies/mixamo/death1.glb", "/models/enemies/mixamo/death2.glb"];
 /** One-off moves (no mesh): the boss's roar, its punch at the castle gate, the run when it is enraged. */
@@ -34,7 +53,29 @@ type MoveId = keyof typeof MOVE_FILES;
 const MOVE_IDS = Object.keys(MOVE_FILES) as MoveId[];
 /** Everything the creature layer loads: the characters, then the death clips, then the moves. */
 export const CREATURE_URLS = [...Object.values(CREATURE_FILES), ...DEATH_FILES, ...Object.values(MOVE_FILES)];
-const IDS = Object.keys(CREATURE_FILES) as CreatureId[];
+const IDS = Object.keys(CREATURE_FILES) as BaseCreatureId[];
+
+/**
+ * ANDAR DE CADA BICHO — every body walks in the gait that suits it, borrowed
+ * from whichever character recorded it (all share the Mixamo skeleton):
+ * warrok's heavy hunched stride for the hulks and the axeman, mremireh's
+ * arms-out shamble for the dead, goblin's bouncy swagger for the berserker
+ * and the clown, parasite's crouched prowl for the raider, vampire's upright
+ * glide for the sorceress, and the plain march the new characters came with
+ * for the warlord and the demon. A body not listed keeps its own walk (or
+ * warrok's, if it came with none).
+ */
+const GAIT: Partial<Record<CreatureId, CreatureId>> = {
+  yaku: "mremireh",
+  ghoul: "mremireh",
+  executioner: "warrok",
+  gladiator: "goblin",
+  clown: "goblin",
+  raider: "parasite",
+  sorceress: "vampire",
+};
+/** Bodies whose own file holds a run (used when it is enraged) instead of a walk. */
+const OWN_RUN: Partial<Record<CreatureId, true>> = { clown: true };
 
 /** Which creature plays each enemy type (bosses: see BOSS_CREATURE). */
 const FOR_TYPE: Record<string, CreatureId> = {
@@ -55,40 +96,52 @@ const FOR_TYPE: Record<string, CreatureId> = {
  * and glowing on top — that's what sets a boss apart from the horde.)
  */
 export const BOSS_CREATURE: Record<string, CreatureId> = {
-  // region bosses, in the order of the regions
+  // region bosses, in the order of the regions — every one its own body
   "hollow-warden": "warrok",
   "molten-colossus": "mutant",
-  "glacial-sovereign": "brute2",
+  "glacial-sovereign": "sorceress",
   "sand-devourer": "parasite",
-  "grave-tyrant": "yaku",
-  "abyssal-maw": "vampire",
-  "iron-burrower-sovereign": "goblin",
+  "grave-tyrant": "warlord",
+  "abyssal-maw": "demon",
+  "iron-burrower-sovereign": "executioner",
   "ancestral-colossus": "pumpkin",
   "aether-drake-elder": "mremireh",
-  "raithar-ascendant": "vampire",
+  "raithar-ascendant": "gladiator",
   "crystal-behemoth-prime": "brute2",
-  "abyssal-warden-eternal": "mutant",
-  "ashen-colossus-forsaken": "warrok",
-  "moonroot-matriarch-elder": "mremireh",
-  "cathedral-abomination-apex": "yaku",
-  "leviathan-elder": "parasite",
-  // mini-bosses
-  "ashfen-warlord": "brute2",
-  "briar-summoner": "vampire",
-  "mossback-regenerator": "yaku",
-  "gloom-jammer": "mremireh",
-  "stonebound-sentinel": "pumpkin",
-  "ferocious-berserker": "goblin",
-  "iron-burrower": "brute2",
-  "colossus-spawn": "mutant",
+  "abyssal-warden-eternal": "vampire",
+  "ashen-colossus-forsaken": "raider",
+  "moonroot-matriarch-elder": "ghoul",
+  "cathedral-abomination-apex": "clown",
+  "leviathan-elder": "goblin",
+  // mini-bosses — every one its own body too, never the one of its region's boss or of the regions beside it
+  "ashfen-warlord": "raider",
+  "briar-summoner": "ghoul",
+  "mossback-regenerator": "pumpkin",
+  "gloom-jammer": "clown",
+  "stonebound-sentinel": "brute2",
+  "ferocious-berserker": "gladiator",
+  "iron-burrower": "goblin",
+  "colossus-spawn": "warrok",
   "aether-drake": "vampire",
-  raithar: "goblin",
-  "crystal-behemoth": "pumpkin",
-  "abyssal-warden": "yaku",
-  "ashen-colossus": "parasite",
-  "moonroot-matriarch": "goblin",
-  "cathedral-abomination": "warrok",
+  raithar: "yaku",
+  "crystal-behemoth": "mutant",
+  "abyssal-warden": "executioner",
+  "ashen-colossus": "demon",
+  "moonroot-matriarch": "sorceress",
+  "cathedral-abomination": "parasite",
   "leviathan-spawn": "mremireh",
+};
+
+/** While a new body is still downloading, the boss walks in the body it had before (one already loaded). */
+export const CREATURE_STAND_IN: Record<ExtraCreatureId, BaseCreatureId> = {
+  clown: "yaku",
+  warlord: "vampire",
+  demon: "mutant",
+  raider: "goblin",
+  ghoul: "mremireh",
+  executioner: "warrok",
+  gladiator: "brute2",
+  sorceress: "vampire",
 };
 
 export function creatureFor(type: string, boss: boolean, mainBoss = false, bossId?: string): CreatureId {
@@ -168,33 +221,75 @@ function fitHips(clip: THREE.AnimationClip, scene: THREE.Object3D): THREE.Animat
   return c;
 }
 
-export function prepareCreatures(gltfs: readonly GLTF[]): Record<CreatureId, CreatureKit> {
-  const byId = Object.fromEntries(IDS.map((id, i) => [id, gltfs[i]!])) as Record<CreatureId, GLTF>;
-  const sharedWalk = byId.warrok.animations.find((a) => a.name === "Walk") ?? byId.warrok.animations[0]!;
-  const deaths = gltfs.slice(IDS.length, IDS.length + DEATH_FILES.length).flatMap((g) => g.animations.slice(0, 1));
-  const moveClips = gltfs.slice(IDS.length + DEATH_FILES.length);
-  const out = {} as Record<CreatureId, CreatureKit>;
-  for (const id of IDS) {
-    const g = byId[id];
-    g.scene.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.isMesh) {
-        m.castShadow = true;
-        m.receiveShadow = true;
-        m.frustumCulled = false;
-      }
-    });
-    g.scene.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(g.scene);
-    const walk = g.animations.find((a) => a.name === "Walk") ?? sharedWalk;
-    out[id] = { scene: g.scene, height: Math.max(0.01, box.max.y - box.min.y), walk: inPlace(walk), deaths: deaths.map((d) => fitHips(d, g.scene)), moves: {} };
-    MOVE_IDS.forEach((m, i) => {
-      const clip = moveClips[i]?.animations[0];
-      // every move stays on the spot: the game moves the body, the clip only animates it
-      if (clip) out[id]!.moves[m] = inPlace(fitHips(clip, g.scene));
-    });
+/** The clips every body shares, kept once the base creatures are prepared so a body loaded later gets them too. */
+interface SharedClips {
+  walks: Partial<Record<CreatureId, THREE.AnimationClip>>;
+  deaths: THREE.AnimationClip[];
+  moves: Partial<Record<MoveId, THREE.AnimationClip>>;
+}
+let shared: SharedClips | null = null;
+
+function ownClip(g: GLTF, name: string): THREE.AnimationClip | undefined {
+  return g.animations.find((a) => a.name === name);
+}
+
+function buildKit(id: CreatureId, g: GLTF, clips: SharedClips): CreatureKit {
+  g.scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) {
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.frustumCulled = false;
+    }
+  });
+  g.scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g.scene);
+  // the gait: borrowed from the body that suits it (resized to this body's hips), else its own walk, else warrok's
+  const from = GAIT[id];
+  const borrowed = from ? clips.walks[from] : undefined;
+  const own = OWN_RUN[id] ? undefined : ownClip(g, "Walk");
+  const walk = borrowed ? fitHips(borrowed, g.scene) : own ?? fitHips(clips.walks.warrok!, g.scene);
+  const kit: CreatureKit = { scene: g.scene, height: Math.max(0.01, box.max.y - box.min.y), walk: inPlace(walk), deaths: clips.deaths.map((d) => fitHips(d, g.scene)), moves: {} };
+  for (const m of MOVE_IDS) {
+    const clip = m === "run" && OWN_RUN[id] ? ownClip(g, "Run") ?? clips.moves.run : clips.moves[m];
+    // every move stays on the spot: the game moves the body, the clip only animates it
+    if (clip) kit.moves[m] = inPlace(fitHips(clip, g.scene));
   }
+  return kit;
+}
+
+export function prepareCreatures(gltfs: readonly GLTF[]): Record<CreatureId, CreatureKit> {
+  const byId = Object.fromEntries(IDS.map((id, i) => [id, gltfs[i]!])) as Record<BaseCreatureId, GLTF>;
+  const moveClips = gltfs.slice(IDS.length + DEATH_FILES.length);
+  const clips: SharedClips = {
+    walks: {},
+    deaths: gltfs.slice(IDS.length, IDS.length + DEATH_FILES.length).flatMap((g) => g.animations.slice(0, 1)),
+    moves: {},
+  };
+  for (const id of IDS) {
+    const w = ownClip(byId[id], "Walk");
+    if (w) clips.walks[id] = w;
+  }
+  clips.walks.warrok ??= byId.warrok.animations[0]!;
+  MOVE_IDS.forEach((m, i) => {
+    const clip = moveClips[i]?.animations[0];
+    if (clip) clips.moves[m] = clip;
+  });
+  shared = clips;
+  const out = {} as Record<CreatureId, CreatureKit>;
+  for (const id of IDS) out[id] = buildKit(id, byId[id], clips);
   return out;
+}
+
+/** A body loaded after the base ones (a boss-only character): call after `prepareCreatures`. */
+export function prepareExtraCreature(id: ExtraCreatureId, g: GLTF): CreatureKit | null {
+  return shared ? buildKit(id, g, shared) : null;
+}
+
+/** The body to draw now: the one asked for if it is loaded, else its stand-in. */
+export function availableCreature(cid: CreatureId, kits: Partial<Record<CreatureId, CreatureKit>>): CreatureId {
+  if (kits[cid]) return cid;
+  return CREATURE_STAND_IN[cid as ExtraCreatureId] ?? "warrok";
 }
 
 /**
