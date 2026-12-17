@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v214",
+    dateIso: "2026-12-17",
+    category: "SYSTEMS",
+    title: {
+      en: "The Bestiary now pays along the way",
+      ptBR: "O Bestiário agora recompensa no caminho",
+    },
+    description: {
+      en: "Filling the Bestiary used to pay only at the very end. Now every star pays on the spot, each star reveals more of the creature's file, and three new bounties arrive every week.",
+      ptBR: "Completar o Bestiário só pagava no final. Agora cada estrela dá prêmio na hora, cada estrela revela mais da ficha do bicho, e chegam três contratos novos toda semana.",
+    },
+    highlights: [
+      {
+        en: "Every bronze, silver and gold star of a creature or boss pays Gold, Gem Shards or forge materials, announced in the battle with a medal card.",
+        ptBR: "Cada estrela de bronze, prata e ouro de um bicho ou chefe paga Ouro, Fragmentos ou materiais da Forja, com um cartão de medalha na própria partida.",
+      },
+      {
+        en: "Tap a creature or boss to open its file: the bronze star reveals its description and weakness (bosses: their ability), silver its numbers, and gold its story — or, for bosses, the boss itself in motion as a hunter's trophy.",
+        ptBR: "Toque num bicho ou chefe para abrir a ficha: a estrela de bronze revela a descrição e a fraqueza (nos chefes, a habilidade), a de prata os números, e a de ouro a história dele — ou, nos chefes, o próprio chefe em movimento, como troféu de caçador.",
+      },
+      {
+        en: "Weekly bounties in the Hunts tab: three contracts, the same for everyone, new every Monday. Defeats in any mode count, and finishing all three pays a bonus.",
+        ptBR: "Contratos da semana na aba Caçadas: três contratos, os mesmos para todos, novos toda segunda. Derrotas em qualquer modo contam, e completar os três dá um bônus.",
+      },
+      {
+        en: "Each file also shows what every star of that page pays.",
+        ptBR: "Cada ficha também mostra o que cada estrela daquela página paga.",
+      },
+    ],
+  },
+  {
     id: "v213",
     dateIso: "2026-12-17",
     category: "BOSSES",

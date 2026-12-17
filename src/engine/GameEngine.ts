@@ -7,8 +7,10 @@ import { HUNT_BREACH_MULT, HUNT_HP_MULT, HUNT_SPEED_MULT, huntStatWave, type Hun
 import { getInventoryExpansionPrice, INVENTORY_EXPANSION_SLOTS, MAX_INVENTORY_EXPANSIONS } from "@/config/inventoryExpansion";
 import { PHASES } from "@/config/phaseConfig";
 import { GARRISON_MAX_LEVEL, GARRISON_ROAD_RANGE, GARRISON_STUN_MS, GARRISON_VOLLEY_MS, garrisonSoldiers, garrisonUpgradeCost, garrisonVolleyDamage } from "@/config/garrison";
-import type { BossKills } from "@/config/bossBestiary";
-import { bestiaryStats, reachedAchievements, type AchievementId, type AchievementStats, type BestiaryKills } from "@/config/achievements";
+import { bossStars, type BossKills } from "@/config/bossBestiary";
+import { BOUNTY_ALL_BONUS, bountyView, bumpBounties, createBountyState, rollBountyWeek, starReward, type BountyState } from "@/config/bestiaryRewards";
+import type { RewardBundle } from "@/config/rewardBundle";
+import { bestiaryStars, bestiaryStats, reachedAchievements, type AchievementId, type AchievementStats, type BestiaryKills } from "@/config/achievements";
 import { RARITY_DEFINITIONS } from "@/config/rarity";
 import { canRaiseTalent, LAST_STAND_HP_FRACTION, sanitizeTalentRanks, talentBonus, talentPointsFree, type TalentId, type TalentRanks } from "@/config/talents";
 import { chargeAfterWave, MAX_RIFT_CHARGES, createRiftState, riftReward, RIFT_DROP_TABLE_ID, RIFT_FRAGILE_BREACH, RIFT_HASTE_SPEED, RIFT_TOUGH_HP, withHordeExtra, type RiftModId, type RiftReward, type RiftState } from "@/config/rifts";
@@ -319,6 +321,8 @@ export interface HudSnapshot {
   momentOffer: { id: string; expiresAt: number } | null;
   /** CONQUISTAS — the latest achievement unlocked (seq bumps) and the title worn. */
   achievement: { last: { seq: number; id: AchievementId } | null; title: AchievementId | null; count: number };
+  /** INCENTIVOS DO BESTIÁRIO — the latest star a creature or boss earned in this battle, with what it paid. */
+  bestiaryStar: BestiaryStarEvent | null;
   /** ÁRVORE DE TALENTOS — ranks and points still free. */
   talents: { ranks: Readonly<TalentRanks>; free: number };
   /** FENDAS — charges, the curses armed for the next eligible wave, the Rift being fought, and the latest result (seq bumps). */
@@ -430,8 +434,19 @@ export interface TowerAlert {
 const STYLE_ALERT_MS = { CRUSH: 0, FREEZE: FREEZE_MS, BURN: BURN_MS, CURSE: CURSE_MS } as const;
 
 
+/** INCENTIVOS DO BESTIÁRIO — a star just earned: which page, how many stars it has now, and what it paid. */
+export interface BestiaryStarEvent {
+  seq: number;
+  kind: "creature" | "boss";
+  /** EnemyType for a creature, boss id for a boss. */
+  id: string;
+  stars: number;
+  reward: RewardBundle;
+}
+
 function hudSnapshotsEqual(a: HudSnapshot, b: HudSnapshot): boolean {
   return (
+    a.bestiaryStar?.seq === b.bestiaryStar?.seq &&
     a.towerAlert?.seq === b.towerAlert?.seq &&
     a.phase === b.phase &&
     a.wave === b.wave &&
@@ -706,6 +721,8 @@ export class GameEngine {
   private riftsCleared = 0;
   private bestRarityFound = -1;
   private lastAchievement: { seq: number; id: AchievementId } | null = null;
+  private lastBestiaryStar: BestiaryStarEvent | null = null;
+  private bounties: BountyState = createBountyState();
   private lastRiftResult: { seq: number; won: boolean; reward: RiftReward | null } | null = null;
   /** Gold from kills in the wave in progress — the city pays a share of it when the wave is cleared. */
   private waveKillGold = 0;
@@ -837,6 +854,7 @@ export class GameEngine {
     this.discoveredItemIds = new Set(save.discoveredItemIds);
     this.bestiaryKills = { ...save.bestiaryKills };
     this.bossKills = { ...save.bossKills };
+    this.bounties = rollBountyWeek(save.bestiaryBounties);
     this.inventoryExpansions = save.inventoryExpansions;
     this.garrisonLevel = save.garrisonLevel;
     this.hunt = this.isHunt ? loadHuntMeta().active : null;
@@ -2596,6 +2614,49 @@ export class GameEngine {
     this.persist();
   }
 
+  /** INCENTIVOS DO BESTIÁRIO — pays a bundle won in the battle (star or bounty): Gold, Gem Shards and forge materials. */
+  private payBestiaryBundle(b: RewardBundle, source: string): void {
+    this.gold += b.gold ?? 0;
+    this.addGemShards(b.shards ?? 0, source);
+    if (b.splinters || b.rare || b.epic) this.addForgeMaterials(b.splinters ?? 0, { ...NO_ESSENCES, RARE: b.rare ?? 0, EPIC: b.epic ?? 0 });
+  }
+
+  /** A page went from `before` to `after` stars: pays the new star's reward and announces it in the battle. */
+  private awardStar(kind: "creature" | "boss", id: string, before: number, after: number): void {
+    if (after <= before) return;
+    const reward = starReward(kind, after);
+    if (!reward) return;
+    this.payBestiaryBundle(reward, kind === "creature" ? "bestiary_star" : "boss_bestiary_star");
+    this.lastBestiaryStar = { seq: (this.lastBestiaryStar?.seq ?? 0) + 1, kind, id, stars: after, reward };
+    this.emitAudio({ type: "loot_drop", rarity: after >= 3 ? "LEGENDARY" : after === 2 ? "EPIC" : "RARE" });
+    this.persist();
+  }
+
+  /** CAÇADAS DA SEMANA — this week's bounties with progress, and the all-three bonus. */
+  getBestiaryBounties() {
+    return bountyView(this.bounties);
+  }
+
+  /** Claims a finished bounty (or, with "bonus", the all-three bonus). */
+  claimBestiaryBounty(id: string | "bonus"): boolean {
+    this.bounties = rollBountyWeek(this.bounties);
+    const view = bountyView(this.bounties);
+    if (id === "bonus") {
+      if (!view.bonusReady) return false;
+      this.bounties = { ...this.bounties, bonusClaimed: true };
+      this.payBestiaryBundle(BOUNTY_ALL_BONUS, "bestiary_bounty_bonus");
+    } else {
+      const b = view.list.find((x) => x.id === id);
+      if (!b || !b.done || b.claimed) return false;
+      this.bounties = { ...this.bounties, claimed: [...this.bounties.claimed, id] };
+      this.payBestiaryBundle(b.reward, "bestiary_bounty");
+    }
+    this.emitAudio({ type: "loot_drop", rarity: "EPIC" });
+    this.persist();
+    this.notify();
+    return true;
+  }
+
   /** Wears an unlocked achievement's title (null takes it off). */
   equipTitle(id: AchievementId | null): boolean {
     if (id !== null && !this.achievements.includes(id)) return false;
@@ -3309,7 +3370,10 @@ export class GameEngine {
         }
         if (enemy.boss?.isMainBoss) this.addPassXp("MAIN_BOSS");
         recordKill(this.battleStats, enemy);
-        this.bestiaryKills[enemy.type] = (this.bestiaryKills[enemy.type] ?? 0) + 1;
+        const creatureBefore = this.bestiaryKills[enemy.type] ?? 0;
+        this.bestiaryKills[enemy.type] = creatureBefore + 1;
+        this.awardStar("creature", enemy.type, bestiaryStars(creatureBefore), bestiaryStars(creatureBefore + 1));
+        this.bounties = bumpBounties(this.bounties, { type: enemy.type, elite: !!enemy.elite, boss: enemy.boss ? (enemy.boss.isMainBoss ? "main" : "mini") : null });
         this.bumpContract("KILL_FAMILY", 1, (c) => c.family === ENEMY_VOICE_FAMILY[enemy.type]);
         const tier = this.classifyEnemyTier(enemy);
         const flavor = enemy.burn ? "fire" : enemy.slow?.percent === 1 ? "ice" : undefined;
@@ -3694,7 +3758,9 @@ export class GameEngine {
    * section 25's "não criar dezenas de itens agora".
    */
   private grantBossDrop(boss: BossState, at?: { x: number; y: number }): void {
-    this.bossKills[boss.bossId] = (this.bossKills[boss.bossId] ?? 0) + 1;
+    const bossBefore = this.bossKills[boss.bossId] ?? 0;
+    this.bossKills[boss.bossId] = bossBefore + 1;
+    this.awardStar("boss", boss.bossId, bossStars(bossBefore), bossStars(bossBefore + 1));
     if (boss.isMainBoss) this.bossesDefeatedTotal += 1;
     else this.miniBossesDefeatedTotal += 1;
     this.addForgeMaterials(boss.isMainBoss ? BOSS_SPLINTERS : MINI_BOSS_SPLINTERS, NO_ESSENCES);
@@ -4006,6 +4072,7 @@ export class GameEngine {
         momentOffers: this.momentOffers,
         bestiaryKills: this.bestiaryKills,
         bossKills: this.bossKills,
+        bestiaryBounties: this.bounties,
         inventoryExpansions: this.inventoryExpansions,
         garrisonLevel: this.garrisonLevel,
         achievements: this.achievements,
@@ -4091,6 +4158,7 @@ export class GameEngine {
       rift: { charges: this.rift.charges, armed: this.rift.armed, active: this.rift.active, lastResult: this.lastRiftResult },
       talents: { ranks: this.talents, free: talentPointsFree(this.talents, this.seasonBestWave) },
       achievement: { last: this.lastAchievement, title: this.equippedTitle, count: this.achievements.length },
+      bestiaryStar: this.lastBestiaryStar,
       eternal: {
         active: this.isEternal,
         marks: this.eternal.marks,

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { PALETTE } from "@/rendering/theme";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
@@ -17,7 +17,11 @@ import { BossPortrait, CreaturePortrait } from "./CreaturePortrait";
 import { ALL_BOSSES, BOSS_STARS, bossBestiaryStats, bossStars, type BossKills } from "@/config/bossBestiary";
 import { PHASES } from "@/config/phaseConfig";
 import { canHuntPhase, HUNT_BREACH_MULT, HUNT_HP_MULT, HUNT_SPEED_MULT } from "@/config/hunt";
-import { MAIN_BOSSES } from "@/config/bossConfig";
+import { MAIN_BOSSES, type BossDefinition } from "@/config/bossConfig";
+import { ENEMY_DEFINITIONS, type EnemyType } from "@/config/enemyStats";
+import { BOUNTY_ALL_BONUS, BOSS_STAR_REWARDS, CREATURE_STAR_REWARDS, type BountyView } from "@/config/bestiaryRewards";
+import { BundleLabel } from "./RewardsPanels";
+import type { RewardBundle } from "@/config/rewardBundle";
 
 interface BestiaryPanelProps {
   kills: Readonly<BestiaryKills>;
@@ -30,16 +34,21 @@ interface BestiaryPanelProps {
   unlocked: readonly AchievementId[];
   title: AchievementId | null;
   onEquipTitle: (id: AchievementId | null) => void;
+  /** CAÇADAS DA SEMANA — the week's bounties and how to claim them (absent: the block is not shown). */
+  bounties?: { list: BountyView[]; bonusReady: boolean; bonusClaimed: boolean; endsAtMs: number };
+  onClaimBounty?: (id: string | "bonus") => boolean;
   onClose: () => void;
 }
 
 const STAR_COLORS = ["#c08a4a", "#cfd6e0", "#ffcf5e"];
 
 /** BESTIÁRIO E CONQUISTAS — your defeats per creature (with stars) and your account's achievements and titles. Never reset by the Season. */
-export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlocked, title, onEquipTitle, onClose }: BestiaryPanelProps) {
+export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlocked, title, onEquipTitle, bounties, onClaimBounty, onClose }: BestiaryPanelProps) {
   const { t, language } = useLanguage();
   const fmt = (n: number) => n.toLocaleString(language === "ptBR" ? "pt-BR" : "en-US");
   const [tab, setTab] = useState<"bestiary" | "bosses" | "hunts" | "achievements">("bestiary");
+  const [open, setOpen] = useState<string | null>(null);
+  const [, setTick] = useState(0);
   const b = bestiaryStats(kills);
   const bb = bossBestiaryStats(bossKills);
   const tabLabel = (id: typeof tab) =>
@@ -60,7 +69,10 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
       <div style={titleStyle}>{t("bestiary.title")}</div>
       <div role="tablist" style={tabsStyle}>
         {(["bestiary", "bosses", "hunts", "achievements"] as const).map((id) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ ...tabStyle, ...(tab === id ? tabOnStyle : null) }} data-testid={`bestiary-tab-${id}`}>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => {
+              setTab(id);
+              setOpen(null);
+            }} style={{ ...tabStyle, ...(tab === id ? tabOnStyle : null) }} data-testid={`bestiary-tab-${id}`}>
             {tabLabel(id)}
           </button>
         ))}
@@ -81,6 +93,7 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
             <span>{t("bestiary.totalKills", { n: fmt(b.total) })}</span>
             <span>{t("bestiary.goldStars", { n: b.goldStars })}</span>
           </div>
+          {open && (ENEMY_TYPES as readonly string[]).includes(open) && <CreatureFile type={open as EnemyType} kills={kills[open as EnemyType] ?? 0} fmt={fmt} />}
           <div className="hn-stagger" style={gridStyle}>
             {[...ENEMY_TYPES]
               .sort((x, y) => (kills[y] ?? 0) - (kills[x] ?? 0))
@@ -90,7 +103,7 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
                 const next = BESTIARY_STARS.find((s) => n < s);
                 const met = n > 0;
                 return (
-                  <div key={type} className="hn-walk-trigger" tabIndex={0} style={{ ...cardStyle, opacity: met ? 1 : 0.5 }} data-testid={`bestiary-${type}`}>
+                  <div key={type} className="hn-walk-trigger" tabIndex={0} role="button" aria-expanded={open === type} onClick={() => setOpen(open === type ? null : type)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpen(open === type ? null : type)} style={{ ...cardStyle, cursor: "pointer", opacity: met ? 1 : 0.5, ...(open === type ? cardOpenStyle : null) }} data-testid={`bestiary-${type}`}>
                     <div style={{ filter: met ? "none" : "brightness(0) opacity(0.5)" }}>
                       <CreaturePortrait type={type} size={52} />
                     </div>
@@ -123,6 +136,10 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
           <div style={statRow}>
             <span>{t("bestiary.bossTotal", { n: fmt(bb.total) })}</span>
           </div>
+          {(() => {
+            const sel = open ? ALL_BOSSES.find((x) => x.id === open) : undefined;
+            return sel ? <BossFile boss={sel} kills={bossKills[sel.id] ?? 0} fmt={fmt} /> : null;
+          })()}
           <div className="hn-stagger" style={gridStyle}>
             {[...ALL_BOSSES]
               .sort((x, y) => Number(y.isMainBoss) - Number(x.isMainBoss) || (bossKills[y.id] ?? 0) - (bossKills[x.id] ?? 0))
@@ -132,7 +149,7 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
                 const next = BOSS_STARS.find((v) => n < v);
                 const met = n > 0;
                 return (
-                  <div key={boss.id} className="hn-walk-trigger" tabIndex={0} style={{ ...cardStyle, opacity: met ? 1 : 0.55, borderColor: boss.isMainBoss ? "rgba(255,120,60,0.45)" : PALETTE.uiPanelBorder }} data-testid={`boss-bestiary-${boss.id}`}>
+                  <div key={boss.id} className="hn-walk-trigger" tabIndex={0} role="button" aria-expanded={open === boss.id} onClick={() => setOpen(open === boss.id ? null : boss.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setOpen(open === boss.id ? null : boss.id)} style={{ ...cardStyle, cursor: "pointer", opacity: met ? 1 : 0.55, borderColor: boss.isMainBoss ? "rgba(255,120,60,0.45)" : PALETTE.uiPanelBorder, ...(open === boss.id ? cardOpenStyle : null) }} data-testid={`boss-bestiary-${boss.id}`}>
                     <div style={{ filter: met ? "none" : "brightness(0) opacity(0.5)" }}>
                       <BossPortrait bossId={boss.id} size={52} />
                     </div>
@@ -153,6 +170,15 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
         </>
       ) : tab === "hunts" ? (
         <>
+          {bounties && onClaimBounty && (
+            <Bounties
+              data={bounties}
+              onClaim={(id) => {
+                if (onClaimBounty(id)) setTick((n) => n + 1);
+              }}
+              fmt={fmt}
+            />
+          )}
           <div style={subStyle}>{t("bestiary.huntLead")}</div>
           <div style={huntRulesStyle}>
             {t("bestiary.huntRules", { wave: fmt(Math.max(1, hunt.seasonWave)), hp: Math.round((HUNT_HP_MULT - 1) * 100), speed: Math.round((HUNT_SPEED_MULT - 1) * 100), breach: Math.round((HUNT_BREACH_MULT - 1) * 100) })}
@@ -251,6 +277,164 @@ export function BestiaryPanel({ kills, bossKills, hunt, onStartHunt, stats, unlo
   );
 }
 
+/** One line of a page's file: shown once the page has `need` stars, otherwise a lock saying which star opens it. */
+function FileRow({ have, need, children }: { have: number; need: number; children: ReactNode }) {
+  const { t } = useLanguage();
+  const open = have >= need;
+  return (
+    <div style={{ ...fileRowStyle, borderLeftColor: STAR_COLORS[need - 1] }} data-testid={`file-row-${need}`} data-open={open}>
+      <span style={{ color: STAR_COLORS[need - 1], fontSize: 12 }} aria-hidden="true">
+        {open ? "★" : "🔒"}
+      </span>
+      <div style={{ minWidth: 0, flex: 1 }}>{open ? children : <span style={{ color: PALETTE.uiTextDim }}>{t(`bestiaryFile.locked${need}` as TranslationKey)}</span>}</div>
+    </div>
+  );
+}
+
+/** INCENTIVOS DO BESTIÁRIO — a creature's file: each star opens more of it, and shows what each star pays. */
+function CreatureFile({ type, kills, fmt }: { type: EnemyType; kills: number; fmt: (n: number) => string }) {
+  const { t } = useLanguage();
+  const stars = bestiaryStars(kills);
+  const d = ENEMY_DEFINITIONS[type];
+  return (
+    <div style={fileStyle} data-testid="bestiary-file">
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <CreaturePortrait type={type} size={64} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 15, fontWeight: 800 }}>{kills > 0 ? t(`enemies.${type}.name` as TranslationKey) : "???"}</div>
+          <Stars stars={stars} label={t("bestiary.stars", { n: stars })} />
+          <StarPrizes table={CREATURE_STAR_REWARDS} marks={BESTIARY_STARS.map((n) => fmt(n))} stars={stars} />
+        </div>
+      </div>
+      <FileRow have={stars} need={1}>
+        <div>{t(`enemies.${type}.description` as TranslationKey)}</div>
+        <div style={{ color: "#9fe08a", marginTop: 2 }}>{t("bestiaryFile.weakness", { w: t(`enemies.${type}.weakness` as TranslationKey) })}</div>
+      </FileRow>
+      <FileRow have={stars} need={2}>
+        <div style={statGrid}>
+          <span>{t("bestiaryFile.hp", { n: fmt(d.baseHp) })}</span>
+          <span>{t("bestiaryFile.speed", { n: d.baseSpeed })}</span>
+          <span>{t("bestiaryFile.armor", { n: Math.round(d.damageReduction * 100) })}</span>
+          <span>{t("bestiaryFile.regen", { n: Math.round(d.regenPercentPerSecond * 1000) / 10 })}</span>
+          <span>{t("bestiaryFile.gold", { n: d.goldReward })}</span>
+        </div>
+      </FileRow>
+      <FileRow have={stars} need={3}>
+        <div style={{ fontStyle: "italic", color: "#ffe6a8" }}>{t(`bestiaryFile.lore.${type}` as TranslationKey)}</div>
+      </FileRow>
+    </div>
+  );
+}
+
+/** A boss's file: its ability, then its numbers, then — at gold — the boss itself in motion. */
+function BossFile({ boss, kills, fmt }: { boss: BossDefinition; kills: number; fmt: (n: number) => string }) {
+  const { t } = useLanguage();
+  const stars = bossStars(kills);
+  return (
+    <div style={fileStyle} data-testid="bestiary-file">
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <BossPortrait bossId={boss.id} size={64} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 15, fontWeight: 800 }}>{kills > 0 ? t(`bosses.${boss.i18nKey}.name` as TranslationKey) : "???"}</div>
+          <Stars stars={stars} label={t("bestiary.stars", { n: stars })} />
+          <StarPrizes table={BOSS_STAR_REWARDS} marks={BOSS_STARS.map((n) => fmt(n))} stars={stars} />
+        </div>
+      </div>
+      <FileRow have={stars} need={1}>
+        <strong>{t(`wiki.abilities.${boss.ability}.name` as TranslationKey)}.</strong>{" "}
+        {t(`wiki.abilities.${boss.ability}.description` as TranslationKey, { seconds: Math.round(boss.abilityIntervalMs / 100) / 10 })}
+      </FileRow>
+      <FileRow have={stars} need={2}>
+        <div style={statGrid}>
+          <span>{t("bestiaryFile.bossHp", { n: boss.hpMultiplierVsBrute })}</span>
+          <span>{t("bestiaryFile.speed", { n: boss.speed })}</span>
+          <span>{t("bestiaryFile.resist", { n: Math.round(boss.resistance * 100) })}</span>
+          <span>{t("bestiaryFile.gold", { n: boss.goldReward })}</span>
+        </div>
+      </FileRow>
+      <FileRow have={stars} need={3}>
+        <div style={{ color: "#ffe6a8", marginBottom: 4 }}>{t("bestiaryFile.trophy")}</div>
+        <video src={`/bosses/${boss.id}.mp4`} poster={`/bosses/${boss.id}.webp`} autoPlay loop muted playsInline preload="none" width={1104} height={768} style={{ width: "100%", maxWidth: 320, height: "auto", borderRadius: 8, border: "1px solid #ffd25e", display: "block" }} />
+      </FileRow>
+    </div>
+  );
+}
+
+/** What each star of a page pays, the ones already earned marked. */
+function StarPrizes({ table, marks, stars }: { table: readonly RewardBundle[]; marks: string[]; stars: number }) {
+  const { t } = useLanguage();
+  return (
+    <div style={{ display: "grid", gap: 3, marginTop: 2 }}>
+      {table.map((bundle, i) => (
+        <div key={i} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 10.5, opacity: i < stars ? 0.55 : 1 }}>
+          <span style={{ color: STAR_COLORS[i], minWidth: 64 }}>{t("bestiaryFile.starAt", { n: marks[i]! })}</span>
+          <BundleLabel b={bundle} />
+          {i < stars && <span style={{ color: "#9fe08a" }}>✓</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** CAÇADAS DA SEMANA — three bounties, the same for everyone, new every Monday. */
+function Bounties({ data, onClaim, fmt }: { data: NonNullable<BestiaryPanelProps["bounties"]>; onClaim: (id: string | "bonus") => void; fmt: (n: number) => string }) {
+  const { t } = useLanguage();
+  const days = Math.max(0, Math.ceil((data.endsAtMs - Date.now()) / 86400000));
+  const label = (b: BountyView) =>
+    b.kind === "KILL_TYPE"
+      ? t("bounty.killType", { n: fmt(b.target), name: t(`enemies.${b.enemy}.name` as TranslationKey) })
+      : t(`bounty.${b.kind}` as TranslationKey, { n: fmt(b.target) });
+  return (
+    <div style={bountyBoxStyle} data-testid="bestiary-bounties">
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+        <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 15, fontWeight: 700, color: PALETTE.uiAccentBright }}>{t("bounty.title")}</div>
+        <div style={{ fontSize: 10.5, color: PALETTE.uiTextDim }}>{t("bounty.ends", { n: days })}</div>
+      </div>
+      <div style={{ fontSize: 10.5, color: PALETTE.uiTextDim, marginTop: 2 }}>{t("bounty.lead")}</div>
+      <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
+        {data.list.map((b) => (
+          <div key={b.id} style={{ ...bountyRowStyle, borderColor: b.claimed ? "rgba(159,224,138,0.5)" : b.done ? PALETTE.uiAccentBright : PALETTE.uiPanelBorder }} data-testid={`bounty-${b.kind}`}>
+            {b.enemy ? <CreaturePortrait type={b.enemy} size={34} /> : <span style={{ fontSize: 22, width: 34, textAlign: "center" }} aria-hidden="true">{b.kind === "ELITES" ? "⚔" : "☠"}</span>}
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: 12, fontWeight: 700 }}>{label(b)}</div>
+              <div style={barTrack}>
+                <div style={{ ...barFill, width: `${Math.min(100, (b.progress / b.target) * 100)}%`, background: b.done ? "linear-gradient(90deg,#9fe08a,#ffd25e)" : PALETTE.uiAccent }} />
+              </div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 3, flexWrap: "wrap" }}>
+                <span style={{ fontSize: 10.5, color: PALETTE.uiTextDim }}>{`${fmt(b.progress)} / ${fmt(b.target)}`}</span>
+                <BundleLabel b={b.reward} />
+              </div>
+            </div>
+            {b.claimed ? (
+              <span style={{ fontSize: 11, color: "#9fe08a", fontWeight: 700 }}>{t("bounty.claimed")}</span>
+            ) : (
+              <button style={{ ...claimBtnStyle, ...(b.done ? null : claimBtnOffStyle) }} disabled={!b.done} onClick={() => onClaim(b.id)} data-testid={`bounty-claim-${b.kind}`}>
+                {t("bounty.claim")}
+              </button>
+            )}
+          </div>
+        ))}
+        <div style={{ ...bountyRowStyle, borderStyle: "dashed", borderColor: data.bonusReady ? PALETTE.uiAccentBright : PALETTE.uiPanelBorder }}>
+          <span style={{ fontSize: 20, width: 34, textAlign: "center" }} aria-hidden="true">
+            ♛
+          </span>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: 12, fontWeight: 700 }}>{t("bounty.bonus")}</div>
+            <BundleLabel b={BOUNTY_ALL_BONUS} />
+          </div>
+          {data.bonusClaimed ? (
+            <span style={{ fontSize: 11, color: "#9fe08a", fontWeight: 700 }}>{t("bounty.claimed")}</span>
+          ) : (
+            <button style={{ ...claimBtnStyle, ...(data.bonusReady ? null : claimBtnOffStyle) }} disabled={!data.bonusReady} onClick={() => onClaim("bonus")} data-testid="bounty-claim-bonus">
+              {t("bounty.claim")}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Stars({ stars, label }: { stars: number; label: string }) {
   return (
     <div style={{ display: "flex", gap: 2, margin: "3px 0" }} aria-label={label}>
@@ -284,6 +468,14 @@ function AlbumGoal({ label, reward, have, total, onHunt, huntLabel }: { label: s
   );
 }
 
+const cardOpenStyle: CSSProperties = { borderColor: "#ffd25e", boxShadow: "0 0 0 1px #ffd25e inset" };
+const fileStyle: CSSProperties = { display: "grid", gap: 6, marginTop: 10, padding: "10px 12px", borderRadius: 10, border: "1px solid rgba(255,210,94,0.45)", background: "linear-gradient(160deg, rgba(255,210,94,0.08), rgba(0,0,0,0.3))" };
+const fileRowStyle: CSSProperties = { display: "flex", gap: 8, alignItems: "flex-start", padding: "6px 8px", borderRadius: 6, borderLeft: "3px solid", background: "rgba(0,0,0,0.25)", fontSize: 11.5, lineHeight: 1.45 };
+const statGrid: CSSProperties = { display: "flex", flexWrap: "wrap", gap: "4px 14px", fontWeight: 700 };
+const bountyBoxStyle: CSSProperties = { marginTop: 10, padding: "10px 12px", borderRadius: 10, border: "1px solid rgba(255,210,94,0.45)", background: "linear-gradient(160deg, rgba(255,190,70,0.1), rgba(0,0,0,0.3))" };
+const bountyRowStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "7px 9px", borderRadius: 8, border: "1px solid", background: "rgba(0,0,0,0.25)" };
+const claimBtnStyle: CSSProperties = { padding: "6px 12px", borderRadius: 7, border: "1px solid #ffe6a8", background: "linear-gradient(180deg,#ffe08a,#e8a630)", color: "#2a1604", fontWeight: 800, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" };
+const claimBtnOffStyle: CSSProperties = { filter: "grayscale(0.8) brightness(0.6)", cursor: "not-allowed" };
 const albumStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 10, marginTop: 10, padding: "8px 10px", borderRadius: 8, border: "1px solid rgba(255,207,94,0.35)", background: "rgba(255,207,94,0.06)" };
 const huntRulesStyle: CSSProperties = { marginTop: 8, padding: "8px 10px", borderRadius: 8, border: "1px solid rgba(255,90,60,0.4)", background: "rgba(255,60,30,0.08)", fontSize: 11, lineHeight: 1.45, color: "#ffd2c0" };
 const huntRowStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 8, border: "1px solid", background: "rgba(0,0,0,0.25)" };

@@ -2,6 +2,7 @@ import { sanitizeGarrisonLevel } from "@/config/garrison";
 import { planHunt, sanitizeHuntMeta, type HuntMeta } from "@/config/hunt";
 import { sanitizeInventoryExpansions } from "@/config/inventoryExpansion";
 import { sanitizeBossKills, type BossKills } from "@/config/bossBestiary";
+import { sanitizeBountyState, type BountyState } from "@/config/bestiaryRewards";
 import { createDuelProfile, sanitizeDuelProfile, type DuelProfile } from "@/config/duel";
 import { createColossusProfile, sanitizeColossusProfile, type ColossusProfile } from "@/config/colossus";
 import { createDailyLogin, sanitizeDailyLogin, type DailyLoginState } from "@/config/dailyLogin";
@@ -328,6 +329,8 @@ export interface SaveData {
   bestiaryKills: BestiaryKills;
   /** BESTIÁRIO DOS CHEFES — defeats per boss id (main and mini), account-wide (config/bossBestiary.ts). */
   bossKills: BossKills;
+  /** CAÇADAS DA SEMANA — the week's Bestiary bounties: progress and what was claimed (config/bestiaryRewards.ts). */
+  bestiaryBounties: BountyState;
   /** CONQUISTAS — achievements unlocked, the title worn, and the counters they need. Permanent. */
   achievements: AchievementId[];
   equippedTitle: AchievementId | null;
@@ -449,6 +452,7 @@ export const DEFAULT_SAVE_DATA: SaveData = {
   equippedCastleSkinId: null,
   bestiaryKills: {},
   bossKills: {},
+  bestiaryBounties: { week: 0, progress: {}, claimed: [], bonusClaimed: false },
   achievements: [],
   equippedTitle: null,
   riftsCleared: 0,
@@ -1011,6 +1015,7 @@ function parseSaveObject(parsed: Partial<SaveData>): SaveData {
       rift: sanitizeRiftState(parsed.rift),
       bestiaryKills: sanitizeBestiaryKills(parsed.bestiaryKills),
       bossKills: sanitizeBossKills(parsed.bossKills),
+      bestiaryBounties: sanitizeBountyState(parsed.bestiaryBounties),
       achievements: Array.isArray(parsed.achievements) ? [...new Set(parsed.achievements.filter(isAchievementId))] : [],
       equippedTitle: isAchievementId(parsed.equippedTitle) && Array.isArray(parsed.achievements) && parsed.achievements.includes(parsed.equippedTitle) ? parsed.equippedTitle : null,
       riftsCleared: typeof parsed.riftsCleared === "number" && Number.isFinite(parsed.riftsCleared) ? Math.max(0, Math.floor(parsed.riftsCleared)) : 0,

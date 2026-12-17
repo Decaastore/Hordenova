@@ -15,6 +15,7 @@ import { beginHunt, endHunt, ETERNAL_STORAGE_KEY, HUNT_STORAGE_KEY, loadHuntMeta
 import { HuntBanner } from "@/ui/HuntBanner";
 import { GarrisonPanel } from "@/ui/GarrisonPanel";
 import { BestiaryPanel } from "@/ui/BestiaryPanel";
+import { BestiaryStarToast } from "@/ui/BestiaryStarToast";
 import { TalentPanel } from "@/ui/TalentPanel";
 import { RiftPanel } from "@/ui/RiftPanel";
 import { CityPanel } from "@/ui/CityPanel";
@@ -654,6 +655,7 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
           <VictoryClipCard clip={victoryClip.clip} bossName={victoryClip.bossName} wave={victoryClip.wave} onClose={() => setVictoryClip(null)} />
         )}
         <BossBanner hud={hud} />
+        <BestiaryStarToast star={hud.bestiaryStar} onOpen={() => setBestiaryOpen(true)} />
         <TowerAlertBanner
           alert={hud.towerAlert}
           engine={engine}
@@ -922,6 +924,8 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
             unlocked={engine.getUnlockedAchievements()}
             title={hud.achievement.title}
             onEquipTitle={(id) => engine.equipTitle(id)}
+            bounties={engine.getBestiaryBounties()}
+            onClaimBounty={(id) => engine.claimBestiaryBounty(id)}
             onClose={() => setBestiaryOpen(false)}
           />
         )}

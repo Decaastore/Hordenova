@@ -15,6 +15,7 @@ function makeHud(overrides: Partial<HudSnapshot> = {}): HudSnapshot {
   return {
     phase: "RUNNING",
     towerAlert: null,
+    bestiaryStar: null,
     wave: 14,
     phaseId: "whispering-woods",
     phaseI18nKey: "whispering-woods",

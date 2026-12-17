@@ -8,6 +8,18 @@ import { getTowerSpecialAtLevel } from "@/config/towerStats";
 import { getSpecializationUpgradeCostFor } from "@/entities/Tower";
 import { DEFAULT_INVENTORY_CAPACITY } from "./InventoryManager";
 import { getMasteryUnlockGoldCost } from "@/config/towerMastery";
+import { ALL_BOSSES } from "@/config/bossBestiary";
+import { ENEMY_TYPES } from "@/config/enemyStats";
+
+/**
+ * A Bestiary already at every gold star: no new star (and its reward, see
+ * config/bestiaryRewards.ts) can land in the same tick as the boss kill —
+ * isolating the boss-kill grant on its own.
+ */
+const BESTIARY_DONE = {
+  bossKills: Object.fromEntries(ALL_BOSSES.map((b) => [b.id, 10])),
+  bestiaryKills: Object.fromEntries(ENEMY_TYPES.map((e) => [e, 1000])),
+};
 
 describe("GameEngine — Progression 2.0: Specialization, Skins, Gems, Inventory Capacity", () => {
   beforeEach(() => {
@@ -445,7 +457,7 @@ describe("GameEngine — Progression 2.0: Specialization, Skins, Gems, Inventory
     // past the kill never ALSO crosses a fresh wave-milestone bonus (a
     // separate Gem Shard source, see GameEngine.advanceBestWave) in the same
     // tick as the boss kill — isolating the boss-kill grant on its own.
-    updateSave({ currentWave: 30, bestWave: 999, gold: 999_999, towerLoadout: [] }); // wave 30 = Ancient Forest's main boss wave
+    updateSave({ currentWave: 30, bestWave: 999, gold: 999_999, towerLoadout: [], ...BESTIARY_DONE }); // wave 30 = Ancient Forest's main boss wave
     const engine = new GameEngine();
     engine.startRun();
     expect(engine.getPrestigeLevel()).toBe(0);
@@ -463,7 +475,7 @@ describe("GameEngine — Progression 2.0: Specialization, Skins, Gems, Inventory
     // 2 for the kill + the BOSS SIEGE first-assault bonus
     expect(engine.getGemShardBalance() - shardsBeforeKill).toBe(2 + FIRST_ASSAULT_BONUS_SHARDS);
 
-    updateSave({ currentWave: 21, bestWave: 999, gold: 999_999, towerLoadout: [] }); // a mini-boss wave, no main boss
+    updateSave({ currentWave: 21, bestWave: 999, gold: 999_999, towerLoadout: [], ...BESTIARY_DONE }); // a mini-boss wave, no main boss
     const engine2 = new GameEngine();
     engine2.startRun();
     let miniBoss = null;
@@ -614,7 +626,7 @@ describe("GameEngine — Progression 2.0: Specialization, Skins, Gems, Inventory
     });
 
     it("at level 40 (the functional cap), the +20% Gem Shard multiplier still applies to the base rate — with FASE 6's base of 2, round(2 * 1.2) = 2 (the multiplier is still wired, see prestige.test.ts for its own +20% contract)", () => {
-      updateSave({ currentWave: 30, gold: 999_999, purchasedGems: 0, prestigeLevel: 40, bestWave: 100, towerLoadout: [] });
+      updateSave({ currentWave: 30, gold: 999_999, purchasedGems: 0, prestigeLevel: 40, bestWave: 100, towerLoadout: [], ...BESTIARY_DONE });
       const engine = new GameEngine();
       engine.startRun();
       expect(engine.getCurrentPrestigeBonuses().gemShardMultiplier).toBeCloseTo(1.2, 5);
