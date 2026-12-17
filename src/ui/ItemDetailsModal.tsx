@@ -9,6 +9,8 @@ import { isForgeFeedItem, isPurchasedItem, type ItemInstance } from "@/entities/
 import { RarityBadge } from "./RarityBadge";
 import { DropTableView } from "./DropTableView";
 import { ItemGlyph } from "./ItemGlyph";
+import { ItemAura, ItemEdge } from "./ItemAura";
+import { getRarityDefinition } from "@/config/rarity";
 import { effectRange, itemEffectsOf, itemRollQuality, rerollCost } from "@/config/itemRolls";
 
 interface ItemDetailsModalProps {
@@ -64,13 +66,18 @@ export function ItemDetailsBody({ item, gemShards, onReroll, equippedOn }: ItemD
   return (
     <>
       <style>{".hn-roll-flash{animation:hnRoll 700ms ease-out}@keyframes hnRoll{0%{color:#fff;text-shadow:0 0 12px #a860f0}100%{text-shadow:none}}@media (prefers-reduced-motion: reduce){.hn-roll-flash{animation:none}}"}</style>
-      <div style={headerRowStyle}>
-        <ItemGlyph itemDefinitionId={def.id} size={64} />
-        <div>
-          <div style={nameStyle}>{t(`items.${def.i18nKey}.name` as TranslationKey)}</div>
-          <RarityBadge rarity={def.rarity} size="md" />
-          <div style={categoryStyle}>{t(`itemCategory.${def.category}` as TranslationKey)}</div>
-        </div>
+      {/* VITRINE DOS ITENS — the item on display: lit from behind in its rarity's colour, on a dark stage */}
+      <div style={{ ...showcaseStyle, borderColor: `${getRarityDefinition(def.rarity).color}66`, background: `radial-gradient(ellipse 50% 60% at 50% 45%, ${getRarityDefinition(def.rarity).color}30, transparent 70%), radial-gradient(ellipse 60% 18% at 50% 92%, rgba(0,0,0,.65), transparent 70%), linear-gradient(180deg,#1d150e,#090604)` }} data-testid="item-showcase">
+        <ItemAura rarity={def.rarity} spread={2} />
+        <ItemEdge rarity={def.rarity} radius={10} />
+        <span style={{ position: "relative", zIndex: 1 }}>
+          <ItemGlyph itemDefinitionId={def.id} size={132} variant="bare" />
+        </span>
+      </div>
+      <div style={{ textAlign: "center" }}>
+        <div className={def.rarity === "MYTHIC" ? "hn-mythic-name" : undefined} style={{ ...nameStyle, color: getRarityDefinition(def.rarity).color, textShadow: "0 1px 3px #000" }}>{t(`items.${def.i18nKey}.name` as TranslationKey)}</div>
+        <RarityBadge rarity={def.rarity} size="md" />
+        <div style={categoryStyle}>{t(`itemCategory.${def.category}` as TranslationKey)}</div>
       </div>
       {equippedOn !== undefined && (
         <div style={{ ...equippedLineStyle, color: equippedOn ? PALETTE.success : PALETTE.uiTextDim }} data-testid="item-equipped-on">
@@ -229,11 +236,18 @@ const closeButtonStyle: CSSProperties = {
   cursor: "pointer",
 };
 
-const headerRowStyle: CSSProperties = {
+const showcaseStyle: CSSProperties = {
+  position: "relative",
   display: "flex",
-  alignItems: "flex-start",
-  gap: 14,
+  alignItems: "center",
+  justifyContent: "center",
+  height: 168,
   marginTop: 8,
+  marginBottom: 10,
+  borderRadius: 10,
+  border: "1px solid",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 40px rgba(0,0,0,.7)",
+  overflow: "hidden",
 };
 
 const nameStyle: CSSProperties = {

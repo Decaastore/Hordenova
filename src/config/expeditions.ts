@@ -136,6 +136,24 @@ export const FORGE_RECIPES: readonly ForgeRecipe[] = [
   { itemId: "crown_of_the_hollow_king", splinters: 1000, essences: { ...NO_ESSENCES, LEGENDARY: 30, MYTHIC: 6 }, hours: 96 },
 ];
 
+/**
+ * FORJA EM PARALELO (Dec 2026) — the Forge starts with one anvil; up to 4 more (5 in all) can be bought,
+ * permanently, with Purchased Gems, to forge more than one item at a time. They only save waiting:
+ * every item still costs its full materials and time, and nothing about the result is luck.
+ */
+export const BASE_FORGE_SLOTS = 1;
+export const MAX_FORGE_SLOTS = 5;
+/** Purchased Gems for the next anvil, each dearer than the last: index 0 = the 2nd … index 3 = the 5th. */
+export const FORGE_SLOT_PRICES: readonly number[] = [250, 450, 750, 1200];
+export function nextForgeSlotPrice(owned: number): number | null {
+  return owned >= MAX_FORGE_SLOTS ? null : FORGE_SLOT_PRICES[owned - BASE_FORGE_SLOTS] ?? null;
+}
+
+export interface ForgeJob {
+  itemId: ItemId;
+  endsAt: number;
+}
+
 export function getRecipe(itemId: string): ForgeRecipe | null {
   return FORGE_RECIPES.find((r) => r.itemId === itemId) ?? null;
 }
@@ -157,11 +175,14 @@ export interface ExpeditionState {
   active: Expedition[];
   splinters: number;
   essences: Essences;
-  forging: { itemId: ItemId; endsAt: number } | null;
+  /** Items on the anvils right now (at most `forgeSlots`). */
+  forging: ForgeJob[];
+  /** Anvils owned (1 base, up to 3). */
+  forgeSlots: number;
 }
 
 export function createExpeditionState(): ExpeditionState {
-  return { groups: BASE_SCOUT_GROUPS, active: [], splinters: 0, essences: { ...NO_ESSENCES }, forging: null };
+  return { groups: BASE_SCOUT_GROUPS, active: [], splinters: 0, essences: { ...NO_ESSENCES }, forging: [], forgeSlots: BASE_FORGE_SLOTS };
 }
 
 const int = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : d);
@@ -179,14 +200,20 @@ export function sanitizeExpeditionState(raw: unknown): ExpeditionState {
         .slice(0, MAX_SCOUT_GROUPS + 1) // +1: a VIP group's trip outlives the subscription
     : [];
   const ess = (r.essences && typeof r.essences === "object" ? r.essences : {}) as Record<string, unknown>;
-  const f = r.forging as Record<string, unknown> | null | undefined;
-  const forging = f && typeof f === "object" && typeof f.itemId === "string" && getRecipe(f.itemId) ? { itemId: f.itemId as ItemId, endsAt: int(f.endsAt) } : null;
+  const forgeSlots = Math.max(BASE_FORGE_SLOTS, Math.min(MAX_FORGE_SLOTS, int(r.forgeSlots, BASE_FORGE_SLOTS)));
+  // older saves kept a single job (or null) here
+  const rawJobs: unknown[] = Array.isArray(r.forging) ? r.forging : r.forging ? [r.forging] : [];
+  const forging: ForgeJob[] = rawJobs
+    .filter((f): f is Record<string, unknown> => !!f && typeof f === "object" && typeof (f as Record<string, unknown>).itemId === "string" && !!getRecipe((f as Record<string, unknown>).itemId as string))
+    .map((f) => ({ itemId: f.itemId as ItemId, endsAt: int(f.endsAt) }))
+    .slice(0, forgeSlots);
   return {
     groups,
     active,
     splinters: int(r.splinters),
     essences: { RARE: int(ess.RARE), EPIC: int(ess.EPIC), LEGENDARY: int(ess.LEGENDARY), MYTHIC: int(ess.MYTHIC) },
     forging,
+    forgeSlots,
   };
 }
 

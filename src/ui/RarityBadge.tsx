@@ -24,8 +24,10 @@ export function RarityBadge({ rarity, size = "sm" }: RarityBadgeProps) {
     textTransform: "uppercase",
     color: def.color,
     border: `1px solid ${def.color}`,
-    background: def.glow,
-    textShadow: `0 0 8px ${def.color}88`,
+    // dark plate so the rarity reads clearly (colour on its own glow was washed out)
+    background: "rgba(0,0,0,0.5)",
+    boxShadow: `0 0 8px ${def.glow}, inset 0 0 6px ${def.color}33`,
+    textShadow: "0 1px 2px #000",
   };
 
   return <span style={style}>{t(`rarity.${def.i18nKey}` as TranslationKey)}</span>;

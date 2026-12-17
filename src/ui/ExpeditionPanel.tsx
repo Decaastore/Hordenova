@@ -14,6 +14,7 @@ import {
   expeditionRegions,
   FORGE_RECIPES,
   MAX_SCOUT_GROUPS,
+  nextForgeSlotPrice,
   recipeRarity,
   rushPrice,
   unlockedRegions,
@@ -36,8 +37,9 @@ interface ExpeditionPanelProps {
   onRush: (i: number, currency: GemCurrency) => void;
   onBuyGroup: (currency: GemCurrency) => void;
   onForge: (itemId: string) => void;
-  onCollectForge: () => void;
-  onRushForge: (currency: GemCurrency) => void;
+  onCollectForge: (anvil: number) => void;
+  onRushForge: (currency: GemCurrency, anvil: number) => void;
+  onBuyForgeSlot: () => void;
   onClose: () => void;
 }
 
@@ -95,6 +97,7 @@ export function ExpeditionPanel(p: ExpeditionPanelProps) {
         }),
     ]);
 
+  const nextSlotPrice = nextForgeSlotPrice(s.forgeSlots);
   const rushButtons = (msLeft: number, onRush: (c: GemCurrency) => void) => {
     const price = rushPrice(msLeft);
     return (
@@ -218,26 +221,46 @@ export function ExpeditionPanel(p: ExpeditionPanelProps) {
             ))}
           </div>
 
-          {s.forging && (
-            <div style={{ ...rowStyle, marginTop: 8, borderColor: "#e8c06a" }} data-testid="forge-active">
-              <span className={s.forging.endsAt <= now ? "hn-glow" : undefined} style={{ display: "inline-flex" }}>
-                <ItemGlyph itemDefinitionId={s.forging.itemId} size={44} />
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700 }}>{t("expeditions.forging", { item: t(`items.${ITEM_DEFINITIONS[s.forging.itemId].i18nKey}.name` as TranslationKey) })}</div>
-                <div style={{ fontSize: 10.5, color: s.forging.endsAt <= now ? "#9be37a" : PALETTE.uiTextDim }}>
-                  {s.forging.endsAt <= now ? t("expeditions.ready") : t("expeditions.timeLeft", { t: fmtLeft(s.forging.endsAt - now) })}
+          {/* FORJA EM PARALELO — one row per anvil: busy ones show their item, free ones wait for a recipe */}
+          <div style={{ display: "grid", gap: 6, marginTop: 8 }} data-testid="forge-anvils">
+            <strong style={{ fontSize: 11 }}>{t("expeditions.anvils", { used: s.forging.length, total: s.forgeSlots })}</strong>
+            {s.forging.map((f, k) => (
+              <div key={`${f.itemId}-${f.endsAt}-${k}`} style={{ ...rowStyle, borderColor: "#e8c06a" }} data-testid="forge-active">
+                <span className={f.endsAt <= now ? "hn-glow" : undefined} style={{ display: "inline-flex" }}>
+                  <ItemGlyph itemDefinitionId={f.itemId} size={44} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700 }}>{t("expeditions.forging", { item: t(`items.${ITEM_DEFINITIONS[f.itemId].i18nKey}.name` as TranslationKey) })}</div>
+                  <div style={{ fontSize: 10.5, color: f.endsAt <= now ? "#9be37a" : PALETTE.uiTextDim }}>
+                    {f.endsAt <= now ? t("expeditions.ready") : t("expeditions.timeLeft", { t: fmtLeft(f.endsAt - now) })}
+                  </div>
                 </div>
+                {f.endsAt <= now ? (
+                  <button style={btnStyle} onClick={() => p.onCollectForge(k)}>
+                    {t("expeditions.takeItem")}
+                  </button>
+                ) : (
+                  rushButtons(f.endsAt - now, (c) => p.onRushForge(c, k))
+                )}
               </div>
-              {s.forging.endsAt <= now ? (
-                <button style={btnStyle} onClick={p.onCollectForge}>
-                  {t("expeditions.takeItem")}
+            ))}
+            {Array.from({ length: s.forgeSlots - s.forging.length }, (_, k) => (
+              <div key={`free-${k}`} style={{ ...rowStyle, borderStyle: "dashed", color: PALETTE.uiTextDim, fontSize: 11.5 }} data-testid="forge-free-anvil">
+                ⚒ {t("expeditions.anvilFree")}
+              </div>
+            ))}
+            {nextSlotPrice !== null && (
+              <div style={{ ...rowStyle, borderColor: "#c88aff66" }} data-testid="forge-buy-slot">
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700 }}>{t("expeditions.buyAnvil", { n: s.forgeSlots + 1 })}</div>
+                  <div style={{ fontSize: 10.5, color: PALETTE.uiTextDim }}>{t("expeditions.buyAnvilHint")}</div>
+                </div>
+                <button style={ghostBtn} disabled={p.purchasedGems < nextSlotPrice} onClick={p.onBuyForgeSlot} title={t("expeditions.buyAnvilPaid")}>
+                  {nextSlotPrice} 💎
                 </button>
-              ) : (
-                rushButtons(s.forging.endsAt - now, p.onRushForge)
-              )}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
 
           <div className="hn-stagger" style={{ display: "grid", gap: 8, marginTop: 8 }}>
             {FORGE_RECIPES.map((r) => {
@@ -246,7 +269,7 @@ export function ExpeditionPanel(p: ExpeditionPanelProps) {
                 ...(s.splinters < r.splinters ? [`${r.splinters - s.splinters} ${t("expeditions.splintersLabel")}`] : []),
                 ...ESSENCE_RARITIES.filter((k) => s.essences[k] < r.essences[k]).map((k) => `${r.essences[k] - s.essences[k]} ${rarityName(k)}`),
               ];
-              const can = missing.length === 0 && !s.forging;
+              const can = missing.length === 0 && s.forging.length < s.forgeSlots;
               return (
                 <div key={r.itemId} style={{ ...rowStyle, borderColor: `${RARITY_COLOR[rarity]}66` }} data-testid={`recipe-${r.itemId}`}>
                   <ItemGlyph itemDefinitionId={r.itemId} size={44} />
@@ -261,7 +284,7 @@ export function ExpeditionPanel(p: ExpeditionPanelProps) {
                     </div>
                     {missing.length > 0 && <div style={{ fontSize: 10.5, color: "#e58a7a" }}>{t("expeditions.missing", { list: missing.join(", ") })}</div>}
                   </div>
-                  <button style={{ ...btnStyle, opacity: can ? 1 : 0.45 }} disabled={!can} onClick={() => p.onForge(r.itemId)} title={s.forging ? t("expeditions.busy") : undefined}>
+                  <button style={{ ...btnStyle, opacity: can ? 1 : 0.45 }} disabled={!can} onClick={() => p.onForge(r.itemId)} title={s.forging.length >= s.forgeSlots ? t("expeditions.busy") : undefined}>
                     {t("expeditions.forge")}
                   </button>
                 </div>

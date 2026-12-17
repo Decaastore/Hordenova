@@ -70,6 +70,45 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v218",
+    dateIso: "2026-12-17",
+    category: "ITEMS",
+    title: {
+      en: "Items on display and a Forge with up to 5 anvils",
+      ptBR: "Itens em vitrine e Forja com até 5 bigornas",
+    },
+    description: {
+      en: "Items now look like real objects, lit in the colour of their rarity with a light running around their border and sparks around them, Mythics above all. And the Forge can now work on several items at once.",
+      ptBR: "Os itens agora parecem objetos de verdade, iluminados na cor da raridade, com uma luz correndo pela borda e faíscas em volta, e os Míticos acima de todos. E a Forja agora trabalha em vários itens ao mesmo tempo.",
+    },
+    highlights: [
+      {
+        en: "Inventory tiles show the item much bigger, with engraved corner brackets, the name in its rarity's colour and that copy's quality (80% and up in gold).",
+        ptBR: "Os quadrados do inventário mostram o item bem maior, com cantoneiras gravadas, o nome na cor da raridade e a qualidade daquela cópia (de 80% para cima em dourado).",
+      },
+      {
+        en: "Every rarity has a light running around its border and sparks drifting up, from a faint glint on Common items to faster, brighter light the rarer it gets.",
+        ptBR: "Toda raridade tem uma luz correndo pela borda e faíscas subindo, de um brilho discreto nos itens Comuns até uma luz mais rápida e forte quanto mais raro o item.",
+      },
+      {
+        en: "Mythic items are in a class of their own: light rays turning behind them, a red and a gold light racing around the border in opposite directions, red and gold embers, a pulsing glow and a golden shine passing over their name.",
+        ptBR: "Os itens Míticos são de outra categoria: raios de luz girando atrás deles, uma luz vermelha e outra dourada correndo pela borda em sentidos opostos, brasas vermelhas e douradas, um brilho pulsando e um reflexo dourado passando pelo nome.",
+      },
+      {
+        en: "Opening an item shows it large in a lit showcase with the same effects; the rarity badge is easier to read.",
+        ptBR: "Ao abrir um item, ele aparece grande numa vitrine iluminada com os mesmos efeitos, e a etiqueta de raridade ficou mais fácil de ler.",
+      },
+      {
+        en: "The Hourglass of the Immortal and the Eternal Sand have new painted art, matching the other items.",
+        ptBR: "A Ampulheta do Imortal e a Areia Eterna ganharam arte pintada nova, no mesmo estilo dos outros itens.",
+      },
+      {
+        en: "Forge: buy more anvils to forge up to 5 items at the same time. Each one is permanent and paid with Purchased Gems: the 2nd costs 250, the 3rd 450, the 4th 750 and the 5th 1,200. Every item still costs its full materials and time.",
+        ptBR: "Forja: compre mais bigornas para forjar até 5 itens ao mesmo tempo. Cada uma é permanente e paga com Gemas Compradas: a 2ª custa 250, a 3ª 450, a 4ª 750 e a 5ª 1.200. Cada item continua custando todos os materiais e o tempo.",
+      },
+    ],
+  },
+  {
     id: "v217",
     dateIso: "2026-12-17",
     category: "CONTENT",

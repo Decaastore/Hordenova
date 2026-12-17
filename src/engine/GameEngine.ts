@@ -177,6 +177,7 @@ import {
   canAffordRecipe,
   createExpeditionState,
   EXTRA_GROUP_PRICE,
+  nextForgeSlotPrice,
   expeditionPrize,
   rollExpeditionPrize,
   expeditionRegions,
@@ -2998,19 +2999,31 @@ export class GameEngine {
     return true;
   }
 
-  /** Starts forging the chosen item (one at a time). */
+  /** Starts forging the chosen item on a free anvil (one per anvil owned). */
   startForge(itemId: string, nowMs: number = Date.now()): boolean {
     const r = getRecipe(itemId);
     const e = this.expeditions;
-    if (!r || e.forging || !canAffordRecipe(e, r)) return false;
-    this.expeditions = { ...e, splinters: e.splinters - r.splinters, essences: addEssences(e.essences, r.essences, -1), forging: { itemId: r.itemId, endsAt: nowMs + r.hours * 3_600_000 } };
+    if (!r || e.forging.length >= e.forgeSlots || !canAffordRecipe(e, r)) return false;
+    this.expeditions = { ...e, splinters: e.splinters - r.splinters, essences: addEssences(e.essences, r.essences, -1), forging: [...e.forging, { itemId: r.itemId, endsAt: nowMs + r.hours * 3_600_000 }] };
     this.persist();
     this.notify();
     return true;
   }
 
-  private finishForge(): ItemInstance | null {
-    const f = this.expeditions.forging;
+  /** FORJA EM PARALELO — buys the next anvil (2nd, then 3rd), permanently, with Purchased Gems. */
+  buyForgeSlot(): boolean {
+    const price = nextForgeSlotPrice(this.expeditions.forgeSlots);
+    if (price === null) return false;
+    if (!this.canAffordGemsInCurrency(price, "PURCHASED")) return false;
+    if (!this.spendGems(price, "forge_slot", "PURCHASED")) return false;
+    this.expeditions = { ...this.expeditions, forgeSlots: this.expeditions.forgeSlots + 1 };
+    this.persist();
+    this.notify();
+    return true;
+  }
+
+  private finishForge(index: number): ItemInstance | null {
+    const f = this.expeditions.forging[index];
     if (!f) return null;
     const item = createItemInstance(f.itemId, this.playerId, { type: "FUSION", refId: "forge" });
     const result = addItemWithCapacity(this.inventory, this.overflowInventory, item, this.inventoryCapacity);
@@ -3019,29 +3032,30 @@ export class GameEngine {
     this.pendingItemRewards.push(item);
     appendLedgerEvent({ itemInstanceId: item.instanceId, itemDefinitionId: item.itemDefinitionId, source: "forge", eventType: "ITEM_CREATED", fromOwner: null, toOwner: this.playerId });
     appendLedgerEvent({ itemInstanceId: item.instanceId, itemDefinitionId: item.itemDefinitionId, source: "forge", eventType: "ITEM_ACQUIRED", fromOwner: null, toOwner: this.playerId });
-    this.expeditions = { ...this.expeditions, forging: null };
+    this.expeditions = { ...this.expeditions, forging: this.expeditions.forging.filter((_, k) => k !== index) };
     this.persist();
     this.notify();
     return item;
   }
 
-  /** Takes the forged item once its time is up. */
-  collectForge(nowMs: number = Date.now()): ItemInstance | null {
-    const f = this.expeditions.forging;
+  /** Takes a forged item once its time is up — the one on anvil `index`, or the first ready one. */
+  collectForge(nowMs: number = Date.now(), index?: number): ItemInstance | null {
+    const k = index ?? this.expeditions.forging.findIndex((f) => nowMs >= f.endsAt);
+    const f = this.expeditions.forging[k];
     if (!f || nowMs < f.endsAt) return null;
-    return this.finishForge();
+    return this.finishForge(k);
   }
 
-  /** Finishes the forge now for Gems (price by the time left). */
-  rushForge(currency: GemCurrency, nowMs: number = Date.now()): ItemInstance | null {
-    const f = this.expeditions.forging;
+  /** Finishes the item on anvil `index` now for Gems (price by the time left). */
+  rushForge(currency: GemCurrency, nowMs: number = Date.now(), index = 0): ItemInstance | null {
+    const f = this.expeditions.forging[index];
     if (!f) return null;
     if (nowMs < f.endsAt) {
       const cost = gemPriceForCurrency(rushPrice(f.endsAt - nowMs), currency);
       if (!this.canAffordGemsInCurrency(cost, currency)) return null;
       if (!this.spendGems(cost, "forge_rush", currency)) return null;
     }
-    return this.finishForge();
+    return this.finishForge(index);
   }
 
   /** Trips and forge that are ready to collect (HUD badge). */
@@ -4169,7 +4183,7 @@ export class GameEngine {
       },
       hunt: this.hunt ? { ...this.hunt } : null,
       garrison: { level: this.garrisonLevel, max: GARRISON_MAX_LEVEL, nextCost: garrisonUpgradeCost(this.garrisonLevel), soldiers: garrisonSoldiers(this.garrisonLevel) },
-      expeditions: { ready: this.expeditionsReady(Date.now()), away: this.expeditions.active.length, forging: !!this.expeditions.forging, splinters: this.expeditions.splinters, forgeReady: !!this.expeditions.forging && Date.now() >= this.expeditions.forging.endsAt },
+      expeditions: { ready: this.expeditionsReady(Date.now()), away: this.expeditions.active.length, forging: this.expeditions.forging.length > 0, splinters: this.expeditions.splinters, forgeReady: this.expeditions.forging.some((f) => Date.now() >= f.endsAt) },
       momentOffer: this.momentOffers.active && this.momentOffers.active.expiresAt > Date.now() ? this.momentOffers.active : null,
     };
 

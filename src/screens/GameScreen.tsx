@@ -873,8 +873,9 @@ export function GameScreen({ mode = "SEASON", onExitToMenu, onOpenStore, openMer
             onRush={(i, c) => engine.rushExpedition(i, c)}
             onBuyGroup={(c) => engine.buyScoutGroup(c)}
             onForge={(id) => engine.startForge(id)}
-            onCollectForge={() => engine.collectForge()}
-            onRushForge={(c) => engine.rushForge(c)}
+            onCollectForge={(k) => engine.collectForge(Date.now(), k)}
+            onRushForge={(c, k) => engine.rushForge(c, Date.now(), k)}
+            onBuyForgeSlot={() => engine.buyForgeSlot()}
             onClose={() => setExpeditionsOpen(null)}
           />
         )}

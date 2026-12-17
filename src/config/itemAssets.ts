@@ -62,9 +62,9 @@ export const ITEM_VISUAL_ASSETS: Record<string, ItemVisualAsset> = {
   hollow_sigil: { imageSrc: "/items/amulets/hollow_sigil.webp" },
   wardens_eye: { imageSrc: "/items/amulets/wardens_eye.webp" },
   crown_of_the_hollow_king: { imageSrc: "/items/artifacts/crown_of_the_hollow_king.webp" },
-  // RANKING · ETERNO relics — vector art drawn for the game (public/items/relics)
-  immortal_hourglass: { imageSrc: "/items/relics/immortal_hourglass.svg" },
-  eternal_sand: { imageSrc: "/items/relics/eternal_sand.svg" },
+  // RANKING · ETERNO relics — painted art made in Canva, matted to transparency (public/items/relics)
+  immortal_hourglass: { imageSrc: "/items/relics/immortal_hourglass.webp" },
+  eternal_sand: { imageSrc: "/items/relics/eternal_sand.webp" },
 };
 
 export function getItemVisualAsset(visualAssetId: string): ItemVisualAsset {

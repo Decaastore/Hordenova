@@ -68,7 +68,8 @@ describe("expeditions config", () => {
     expect(s.groups).toBe(4);
     expect(s.splinters).toBe(0);
     expect(s.active).toEqual([]);
-    expect(s.forging).toBeNull();
+    expect(s.forging).toEqual([]);
+    expect(s.forgeSlots).toBe(1);
   });
 });
 
@@ -120,6 +121,46 @@ describe("expeditions in the engine", () => {
     expect(save.inventory.some((i) => i.instanceId === item.instanceId)).toBe(true);
     expect(save.expeditions.splinters).toBe(5);
     expect(save.expeditions.essences.RARE).toBe(0);
-    expect(save.expeditions.forging).toBeNull();
+    expect(save.expeditions.forging).toEqual([]);
+  });
+
+  it("FORJA EM PARALELO: extra anvils are bought with Purchased Gems only and forge at the same time", () => {
+    updateSave({ expeditions: { ...createExpeditionState(), splinters: 100 }, purchasedGems: 800, freeGems: 5000 });
+    const engine = new GameEngine();
+    engine.startRun();
+    expect(engine.startForge("mosswood_charm", 0)).toBe(true);
+    expect(engine.startForge("mosswood_charm", 0)).toBe(false); // one anvil
+    expect(engine.buyForgeSlot()).toBe(true); // 250
+    expect(engine.startForge("mosswood_charm", 0)).toBe(true);
+    expect(engine.buyForgeSlot()).toBe(true); // 450
+    expect(engine.buyForgeSlot()).toBe(false); // 750: only 100 left
+    expect(engine.startForge("mosswood_charm", 0)).toBe(true);
+    let save = loadSave();
+    expect(save.purchasedGems).toBe(100);
+    expect(save.freeGems).toBe(5000); // never touched
+    expect(save.expeditions.forgeSlots).toBe(3);
+    expect(save.expeditions.forging).toHaveLength(3);
+    expect(save.expeditions.splinters).toBe(40);
+    // each anvil is collected on its own
+    expect(engine.collectForge(4 * 3_600_000, 1)!.itemDefinitionId).toBe("mosswood_charm");
+    save = loadSave();
+    expect(save.expeditions.forging).toHaveLength(2);
+  });
+
+  it("FORJA EM PARALELO: up to 5 anvils, each dearer than the last", () => {
+    updateSave({ expeditions: createExpeditionState(), purchasedGems: 5000 });
+    const engine = new GameEngine();
+    engine.startRun();
+    for (let i = 0; i < 4; i++) expect(engine.buyForgeSlot()).toBe(true);
+    expect(engine.buyForgeSlot()).toBe(false);
+    const save = loadSave();
+    expect(save.expeditions.forgeSlots).toBe(5);
+    expect(save.purchasedGems).toBe(5000 - 250 - 450 - 750 - 1200);
+  });
+
+  it("an old save with a single forge job keeps it", () => {
+    const s = sanitizeExpeditionState({ forging: { itemId: "ancient_core", endsAt: 99 } });
+    expect(s.forging).toEqual([{ itemId: "ancient_core", endsAt: 99 }]);
+    expect(s.forgeSlots).toBe(1);
   });
 });

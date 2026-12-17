@@ -519,7 +519,12 @@ export const ptBR: TranslationSchema = {
     forging: "Forjando {item}",
     takeItem: "Pegar item",
     missing: "Faltam {list}",
-    busy: "A Forja já está trabalhando.",
+    busy: "Todas as bigornas estão ocupadas.",
+    anvils: "Bigornas: {used} de {total} trabalhando",
+    anvilFree: "Bigorna livre: escolha um item abaixo para forjar aqui.",
+    buyAnvil: "Comprar a {n}ª bigorna",
+    buyAnvilHint: "Forje mais um item ao mesmo tempo. Permanente. Cada item continua custando todos os materiais e o tempo.",
+    buyAnvilPaid: "Pago com Gemas Compradas",
     collected: "Expedição voltou: +{gold} ouro, +{shards} fragmentos, +{splinters} Estilhaços",
   },
   eternal: {
@@ -1910,6 +1915,7 @@ export const ptBR: TranslationSchema = {
     tapToView: "Toque para ver",
   },
   inventory: {
+    qualityTip: "Qualidade desta cópia: o quanto os valores sorteados chegam perto do melhor possível",
     sortLabel: "Ordenar",
     sortRarity: "Raridade",
     sortNewest: "Mais novos",

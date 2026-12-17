@@ -518,7 +518,12 @@ export const en = {
     forging: "Forging {item}",
     takeItem: "Take item",
     missing: "Missing {list}",
-    busy: "The Forge is already working.",
+    busy: "Every anvil is busy.",
+    anvils: "Anvils: {used} of {total} working",
+    anvilFree: "Free anvil: pick an item below to forge it here.",
+    buyAnvil: "Buy anvil #{n}",
+    buyAnvilHint: "Forge one more item at the same time. Permanent. Each item still costs its full materials and time.",
+    buyAnvilPaid: "Paid with Purchased Gems",
     collected: "Expedition back: +{gold} gold, +{shards} shards, +{splinters} Splinters",
   },
   eternal: {
@@ -1909,6 +1914,7 @@ export const en = {
     tapToView: "Tap to view",
   },
   inventory: {
+    qualityTip: "This copy's quality: how close its rolled values are to the best possible",
     sortLabel: "Sort",
     sortRarity: "Rarity",
     sortNewest: "Newest",

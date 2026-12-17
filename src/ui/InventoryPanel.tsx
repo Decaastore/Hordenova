@@ -18,6 +18,7 @@ import { TradeScreen } from "./TradeScreen";
 import { EconomyStatsPanel } from "./EconomyStatsPanel";
 import { GameEngine } from "@/engine/GameEngine";
 import { ItemGlyph } from "./ItemGlyph";
+import { ItemAura, ItemEdge } from "./ItemAura";
 import type { GemCurrency } from "@/config/gemsEconomy";
 
 /**
@@ -144,14 +145,25 @@ const CSS = `
 .inv-expand-txt.dim{color:${PALETTE.uiTextDim}}
 @media (prefers-reduced-motion: reduce){.inv-fuse-toggle.is-ready,.inv-expand-btn.is-full{animation:none}}
 .inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
-.hordenova-item-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;aspect-ratio:1/1.12;padding:12px 6px 10px;border-radius:10px;border:1px solid;background:rgba(0,0,0,.28);color:inherit;cursor:pointer;text-align:center;transition:transform 140ms ease,box-shadow 140ms ease,opacity 140ms ease;font:inherit}
+.hordenova-item-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;aspect-ratio:1/1.18;padding:8px 5px 8px;border-radius:9px;border:1px solid;background:linear-gradient(180deg,#1c150e,#0a0705 78%);color:inherit;cursor:pointer;text-align:center;transition:transform 140ms ease,box-shadow 140ms ease,opacity 140ms ease;font:inherit;--rc:#888}
+/* VITRINE DOS ITENS — engraved corner brackets in the rarity's colour, like a display case */
+.hordenova-item-tile::before{content:"";position:absolute;inset:3px;border-radius:6px;pointer-events:none;opacity:.9;
+  background:linear-gradient(var(--rc),var(--rc)) left top/11px 1.5px no-repeat,linear-gradient(var(--rc),var(--rc)) left top/1.5px 11px no-repeat,
+  linear-gradient(var(--rc),var(--rc)) right top/11px 1.5px no-repeat,linear-gradient(var(--rc),var(--rc)) right top/1.5px 11px no-repeat,
+  linear-gradient(var(--rc),var(--rc)) left bottom/11px 1.5px no-repeat,linear-gradient(var(--rc),var(--rc)) left bottom/1.5px 11px no-repeat,
+  linear-gradient(var(--rc),var(--rc)) right bottom/11px 1.5px no-repeat,linear-gradient(var(--rc),var(--rc)) right bottom/1.5px 11px no-repeat}
+.hordenova-item-tile::after{content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(0,0,0,.6)}
+.inv-tile-art{position:relative;z-index:1;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.inv-tile-name,.inv-tile-rar{position:relative;z-index:1}
+.inv-tile-q{position:absolute;top:6px;right:7px;font-size:9.5px;font-weight:800;letter-spacing:.2px;padding:1px 4px;border-radius:4px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);z-index:1}
 .hordenova-item-tile:hover:not(:disabled){transform:translateY(-2px)}
 .hordenova-item-tile:focus-visible{outline:2px solid ${PALETTE.uiAccentBright};outline-offset:2px}
 .hordenova-item-tile:disabled{cursor:default;opacity:.32}
 .hordenova-item-tile[aria-pressed=true]{outline:2px solid ${PALETTE.uiAccent};outline-offset:1px}
-.inv-tile-name{font-size:11px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.inv-tile-name{font-family:Georgia,'Times New Roman',serif;font-size:11.5px;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.8)}
+.inv-tile-rar{font-size:9px;font-weight:700;letter-spacing:.5px;opacity:.75;margin-top:-1px}
 .inv-tile-strip{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:2px}
-.inv-tile-eq{position:absolute;top:5px;left:6px;font-size:9px;font-weight:800;letter-spacing:.3px;padding:1px 5px;border-radius:4px;background:${PALETTE.success}2a;color:${PALETTE.success};border:1px solid ${PALETTE.success}77}
+.inv-tile-eq{position:absolute;top:6px;left:7px;z-index:1;font-size:9px;font-weight:800;letter-spacing:.3px;padding:1px 5px;border-radius:4px;background:${PALETTE.success}2a;color:${PALETTE.success};border:1px solid ${PALETTE.success}77}
 .inv-tile-check{position:absolute;top:5px;right:6px;width:18px;height:18px;border-radius:5px;background:${PALETTE.uiAccent};color:#2a1a08;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .inv-slot-empty{aspect-ratio:1/1.12;border-radius:10px;border:1px dashed ${PALETTE.uiPanelBorder}44;background:rgba(0,0,0,.12)}
 .inv-empty{font-size:13px;color:${PALETTE.uiTextDim};font-style:italic;padding:30px 0;text-align:center}
@@ -192,7 +204,9 @@ const CSS = `
   .inv-grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:7px}
   .inv-bench{grid-template-columns:repeat(3,minmax(0,80px));justify-content:center}
   .inv-sort{margin-left:0}
-  .hordenova-item-tile{padding:9px 4px 8px;gap:5px}
+  .hordenova-item-tile{padding:6px 3px 6px;gap:2px}
+  .inv-tile-rar{display:none}
+  .inv-tile-art > div{transform:scale(.72)}
   .inv-tile-name{font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){.hordenova-item-tile{transition:none}.hordenova-item-tile:hover:not(:disabled){transform:none}}
@@ -613,12 +627,14 @@ function ItemTile({
   const rarityDef = getRarityDefinition(def.rarity);
   const name = t(`items.${def.i18nKey}.name` as TranslationKey);
   const pulse = rarityDef.order >= 3 && !disabled;
-  const style: CSSProperties = {
-    borderColor: picked || current ? PALETTE.uiAccent : `${rarityDef.color}aa`,
-    boxShadow: picked || current ? `0 0 14px ${PALETTE.uiAccent}88` : `inset 0 0 18px ${rarityDef.glow}`,
-    background: `linear-gradient(180deg, ${rarityDef.color}14, rgba(0,0,0,0.3) 70%)`,
-    ...(pulse && !picked && !current ? ({ animation: "hn-inv-pulse 2.4s ease-in-out infinite", "--pulse": rarityDef.glow } as CSSProperties) : {}),
-  };
+  const quality = itemRollQuality(item);
+  const style = {
+    "--rc": rarityDef.color,
+    borderColor: picked || current ? PALETTE.uiAccent : `${rarityDef.color}88`,
+    boxShadow: picked || current ? `0 0 14px ${PALETTE.uiAccent}88` : `0 3px 10px rgba(0,0,0,.45)`,
+    background: `radial-gradient(ellipse 70% 45% at 50% 0%, ${rarityDef.color}26, transparent 70%), linear-gradient(180deg,#1c150e,#0a0705 78%)`,
+    ...(pulse && !picked && !current ? ({ boxShadow: `0 3px 10px rgba(0,0,0,.45), 0 0 12px ${rarityDef.glow}` } as CSSProperties) : {}),
+  } as CSSProperties;
   return (
     <button
       className="hordenova-item-tile"
@@ -629,12 +645,20 @@ function ItemTile({
       title={fusionMode ? t(picked ? "inventory.fusion.deselectItem" : "inventory.fusion.selectItem") : name}
       data-rarity={def.rarity}
     >
-      <style>{"@keyframes hn-inv-pulse{0%,100%{box-shadow:inset 0 0 14px var(--pulse)}50%{box-shadow:inset 0 0 26px var(--pulse),0 0 10px var(--pulse)}}@media (prefers-reduced-motion:reduce){.hordenova-item-tile{animation:none!important}}"}</style>
       {equipped && <span className="inv-tile-eq">{t("inventory.equippedBadge")}</span>}
       {picked && <span className="inv-tile-check">✓</span>}
-      <ItemGlyph itemDefinitionId={def.id} size={46} />
-      <span className="inv-tile-name">{name}</span>
-      <span className="inv-tile-strip" style={{ background: rarityDef.color }} aria-label={t(`rarity.${def.rarity}` as TranslationKey)} />
+      {!picked && quality !== null && (
+        <span className="inv-tile-q" style={{ color: quality >= 0.8 ? "#ffd56a" : quality >= 0.5 ? "#e9dcc4" : "#a99a86" }} title={t("inventory.qualityTip")}>
+          {Math.round(quality * 100)}%
+        </span>
+      )}
+      <ItemAura rarity={def.rarity} />
+      {!disabled && <ItemEdge rarity={def.rarity} />}
+      <span className="inv-tile-art">
+        <ItemGlyph itemDefinitionId={def.id} size={76} variant="bare" />
+      </span>
+      <span className={def.rarity === "MYTHIC" ? "inv-tile-name hn-mythic-name" : "inv-tile-name"} style={{ color: rarityDef.color }}>{name}</span>
+      <span className="inv-tile-rar" style={{ color: rarityDef.color }}>{t(`rarity.${def.rarity}` as TranslationKey)}</span>
     </button>
   );
 }
