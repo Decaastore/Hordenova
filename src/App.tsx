@@ -68,6 +68,7 @@ const SITE_PAGES: ReadonlyArray<() => Promise<unknown>> = [
   () => import("./screens/TermsScreen"),
   () => import("./screens/MarketplaceScreen"),
   () => import("./screens/DuelScreen"),
+  () => import("./screens/CreatorsScreen"),
   () => import("./screens/ColossusScreen"),
 ];
 
