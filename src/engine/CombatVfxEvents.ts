@@ -1,4 +1,5 @@
 import type { Vector2 } from "@/utils/geometry";
+import type { TowerType } from "@/config/towerStats";
 
 /**
  * Floating Damage Numbers rewrite — pure data describing damage that was
@@ -29,4 +30,6 @@ export interface CombatVfxEvent {
   amount: number;
   /** HIT only — true when this exact hit rolled a real critical (see CombatSystem.ts's DamageEvent.isCrit). Always false for DOT. */
   isCrit: boolean;
+  /** Which tower's element dealt it (DOT: the Inferno's burn). Read by the renderer to colour the number and pick the death the enemy gets. */
+  towerType?: TowerType;
 }

@@ -3277,7 +3277,7 @@ export class GameEngine {
       // lets the rendering layer aggregate DOT ticks into readable
       // periodic numbers instead — see VfxManager.reportEnemyDamage.
       if (burnDamageDealt > 0) {
-        this.emitCombatVfx({ kind: "DOT", enemyId: enemy.id, position: enemy.position, amount: burnDamageDealt, isCrit: false });
+        this.emitCombatVfx({ kind: "DOT", enemyId: enemy.id, position: enemy.position, amount: burnDamageDealt, isCrit: false, towerType: "INFERNO" });
       }
     }
 
@@ -3319,6 +3319,7 @@ export class GameEngine {
           position: target.position,
           amount: damageEvent.amount,
           isCrit: damageEvent.isCrit === true,
+          towerType: damageEvent.towerType,
         });
       }
       if (damageEvent.isFreeze) {

@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v215",
+    dateIso: "2026-12-17",
+    category: "CONTENT",
+    title: {
+      en: "Deaths by element, new damage numbers and a castle that shows its wounds",
+      ptBR: "Mortes por elemento, números de dano novos e um castelo que mostra o estrago",
+    },
+    description: {
+      en: "How a monster dies now depends on what killed it, damage numbers take the colour of the tower that dealt them, and the castle visibly burns and crumbles as it loses HP.",
+      ptBR: "O jeito que o monstro morre agora depende do que o matou, os números de dano ganham a cor da torre que causou o dano, e o castelo queima e desmorona à vista conforme perde vida.",
+    },
+    highlights: [
+      {
+        en: "Inferno burns it away in flames, embers and ash; Frostborn shatters it into flying ice; Stormcaller electrocutes it with crackling arcs and sparks; Ironwood knocks it down in dust and debris.",
+        ptBR: "O Inferno queima o bicho em chamas, brasas e cinzas; o Frostborn estilhaça em cacos de gelo; o Stormcaller eletrocuta com arcos e faíscas; o Ironwood derruba com poeira e destroços.",
+      },
+      {
+        en: "Damage numbers have a thick outline and a drop shadow so they read over anything, coloured by element; critical hits pop in gold with a \"!\".",
+        ptBR: "Os números de dano têm contorno grosso e sombra, para ler em cima de qualquer coisa, na cor do elemento; o crítico salta em dourado com um \"!\".",
+      },
+      {
+        en: "The castle's cracks no longer heal past the HP it has really lost, its stone darkens with soot, stones come loose and fall, the roofs burn with columns of smoke, and at critical HP a red glow throbs through it.",
+        ptBR: "As rachaduras do castelo não se fecham mais além da vida que ele realmente perdeu, a pedra escurece de fuligem, pedras se soltam e caem, os telhados pegam fogo com colunas de fumaça e, com a vida crítica, uma luz vermelha pulsa por dentro dele.",
+      },
+    ],
+  },
+  {
     id: "v214",
     dateIso: "2026-12-17",
     category: "SYSTEMS",

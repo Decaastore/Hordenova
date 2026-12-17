@@ -38,7 +38,21 @@ interface FloatingText {
   enemyId?: string;
   isCrit: boolean;
   fontSizePx: number;
+  /** NÚMEROS DE DANO — the element that dealt it: colours the number (unset: the plain bone-white). */
+  element?: DamageElement;
 }
+
+/** NÚMEROS DE DANO (Dec 2026) — the tower element behind a number, which picks its colour. */
+export type DamageElement = "IRONWOOD" | "INFERNO" | "FROSTBORN" | "STORMCALLER";
+/** Top and bottom of each number's fill: light on top, the element's colour below — like stamped metal. */
+const ELEMENT_FILL: Record<DamageElement | "PLAIN" | "CRIT", [string, string]> = {
+  PLAIN: ["#ffffff", "#e6dcc6"],
+  IRONWOOD: ["#ffffff", "#e8dcc0"],
+  INFERNO: ["#ffe9b0", "#ff6a1a"],
+  FROSTBORN: ["#f2fcff", "#4ec2ff"],
+  STORMCALLER: ["#f6ecff", "#b56cff"],
+  CRIT: ["#fff8c4", "#ffa418"],
+};
 
 interface Burst {
   x: number;
@@ -108,6 +122,7 @@ interface PendingDamage {
   amount: number;
   isCrit: boolean;
   remainingMs: number;
+  element?: DamageElement;
 }
 
 interface BurstStyle {
@@ -189,7 +204,7 @@ export class VfxManager {
    * tracked in separate maps so periodic damage never competes with or
    * suppresses discrete hit numbers (rule 9).
    */
-  reportEnemyDamage(enemyId: string, position: Vector2, amount: number, isCrit: boolean, kind: "HIT" | "DOT"): void {
+  reportEnemyDamage(enemyId: string, position: Vector2, amount: number, isCrit: boolean, kind: "HIT" | "DOT", element?: DamageElement): void {
     if (amount <= 0) return;
     const map = kind === "HIT" ? this.pendingHits : this.pendingDot;
     const pending = map.get(enemyId);
@@ -197,12 +212,14 @@ export class VfxManager {
       pending.amount += amount;
       pending.position = position;
       if (isCrit) pending.isCrit = true;
+      if (element) pending.element = element;
     } else {
       map.set(enemyId, {
         position,
         amount,
         isCrit,
         remainingMs: kind === "HIT" ? HIT_BATCH_WINDOW_MS : DOT_BATCH_WINDOW_MS,
+        element,
       });
     }
   }
@@ -211,7 +228,7 @@ export class VfxManager {
     for (const [enemyId, pending] of map) {
       pending.remainingMs -= dtMs;
       if (pending.remainingMs <= 0) {
-        this.spawnDamageNumber(pending.position, pending.amount, pending.isCrit, enemyId, kind);
+        this.spawnDamageNumber(pending.position, pending.amount, pending.isCrit, enemyId, kind, pending.element);
         map.delete(enemyId);
       }
     }
@@ -225,8 +242,8 @@ export class VfxManager {
   private fontSizeFor(kind: "HIT" | "DOT" | "OTHER", isCrit: boolean): number {
     // VISIBILITY PASS — numbers used to be big enough to bury the creature
     // they belong to in a crowd; they're now compact and float above the head.
-    if (kind === "DOT") return 8;
-    return isCrit ? 14 : 10;
+    if (kind === "DOT") return 9;
+    return isCrit ? 16 : 11;
   }
 
   /**
@@ -247,6 +264,7 @@ export class VfxManager {
     isCrit: boolean,
     enemyId?: string,
     kind: "HIT" | "DOT" | "OTHER" = "OTHER",
+    element?: DamageElement,
   ): void {
     if (amount < 0.5) return;
     const offsetX = kind === "DOT" ? 9 : (Math.random() - 0.5) * 8;
@@ -260,6 +278,7 @@ export class VfxManager {
         existing.text = `-${formatDamageAmount(existing.amount)}`;
         existing.color = this.colorFor(kind, existing.isCrit);
         existing.fontSizePx = this.fontSizeFor(kind, existing.isCrit);
+        if (element) existing.element = element;
         existing.x = position.x + offsetX;
         existing.y = position.y - DAMAGE_TEXT_LIFT + offsetY;
         existing.remainingMs = existing.totalMs;
@@ -280,6 +299,7 @@ export class VfxManager {
       enemyId,
       isCrit,
       fontSizePx: this.fontSizeFor(kind, isCrit),
+      element,
     });
   }
 
@@ -757,26 +777,40 @@ export class VfxManager {
       const alphaMul = t.kind === "DOT" ? 0.75 : t.isCrit ? 1 : 0.9;
       ctx.save();
       ctx.globalAlpha = Math.min(1, (1 - progress) * 1.6) * alphaMul;
-      ctx.font = `800 ${t.fontSizePx}px system-ui, sans-serif`;
+      const damage = t.kind !== "OTHER";
+      const crit = t.isCrit && t.kind === "HIT";
+      ctx.font = `900 ${t.fontSizePx}px "Trebuchet MS", system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
       ctx.translate(t.x, t.y);
       upright(ctx, 0, 0);
       ctx.translate(0, -eased * rise);
+      // a crit lands with a little tilt that settles as it pops
+      if (crit) ctx.rotate((progress < 0.18 ? (1 - progress / 0.18) : 0) * -0.18);
       ctx.scale(pop, pop);
-      // VISUAL POLISH — thick dark outline (3 -> 4.5px) so numbers stay
-      // legible over glowing effects and bright terrain; crits get a warm
-      // halo on top so they read as the "big moment" they are.
-      ctx.lineWidth = t.kind === "DOT" ? 2.2 : t.isCrit ? 3.4 : 2.8;
-      ctx.strokeStyle = "rgba(8,5,3,0.92)";
-      ctx.strokeText(t.text, 0, 0);
-      if (t.isCrit && t.kind === "HIT" && !RENDER_PROFILE.lowPower) {
-        ctx.shadowColor = "rgba(255,190,60,0.85)";
-        ctx.shadowBlur = 5;
+      const text = crit ? `${t.text}!` : t.text;
+      // NÚMEROS DE DANO — a thick dark outline with a drop shadow under it, so every number reads over fire,
+      // snow and lava alike; then a two-tone fill in the colour of the element that dealt it (crits in gold)
+      const outline = t.kind === "DOT" ? 3.2 : crit ? 5.2 : 4.2;
+      ctx.lineWidth = outline;
+      ctx.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx.strokeText(text, 0.8, 1.6);
+      ctx.strokeStyle = "rgba(10,6,4,0.96)";
+      ctx.strokeText(text, 0, 0);
+      if (crit && !RENDER_PROFILE.lowPower) {
+        ctx.shadowColor = "rgba(255,170,40,0.95)";
+        ctx.shadowBlur = 8;
       }
-      ctx.fillStyle = t.color;
-      ctx.fillText(t.text, 0, 0);
+      if (damage) {
+        const [top, bottom] = ELEMENT_FILL[crit ? "CRIT" : t.element ?? "PLAIN"];
+        const h = t.fontSizePx * 0.5;
+        const grad = ctx.createLinearGradient(0, -h, 0, h);
+        grad.addColorStop(0, top);
+        grad.addColorStop(1, bottom);
+        ctx.fillStyle = grad;
+      } else ctx.fillStyle = t.color;
+      ctx.fillText(text, 0, 0);
       ctx.restore();
     }
   }

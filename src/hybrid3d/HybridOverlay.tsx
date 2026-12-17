@@ -136,6 +136,9 @@ function WorldScale({ children, fx }: { children: ReactNode; fx: Effects }) {
 
 
 // ----------------------------------------------------------------- castle
+/** CASTELO DANIFICADO — the soot the stone darkens toward as the castle burns. */
+const SCORCHED = new THREE.Color("#2a1c14");
+
 function castleTier(fraction: number) {
   return fraction > 0.75 ? 1 : fraction > 0.5 ? 2 : fraction > 0.25 ? 3 : 4;
 }
@@ -210,6 +213,10 @@ function Castle({
   const coreLight = useRef<THREE.PointLight>(null);
   const shake = useRef(0);
   const hpT = useRef(0);
+  /** CASTELO DANIFICADO — the castle's HP share (0..1), refreshed with the tier, and the clock of its loose stones. */
+  const hpFrac = useRef(1);
+  const looseT = useRef(0);
+  const charred = useRef(-1);
   /** the castle rocking back from a blow: a damped spring on its tilt */
   const rock = useRef({ a: 0, v: 0 });
   /** cracks round the gate arch (0..1; they slowly knit back), and how hot they glow right after a blow */
@@ -507,7 +514,8 @@ function Castle({
     if (hpT.current > 0.4) {
       hpT.current = 0;
       const h = engine.getHudSnapshot();
-      const nt = castleTier(h.maxBaseHp > 0 ? h.baseHp / h.maxBaseHp : 1);
+      hpFrac.current = h.maxBaseHp > 0 ? Math.max(0, Math.min(1, h.baseHp / h.maxBaseHp)) : 1;
+      const nt = castleTier(hpFrac.current);
       if (nt !== tier) setTier(nt);
       const sk = getActiveCastleSkin()?.id ?? "";
       if (sk !== skinId) setSkinId(sk);
@@ -563,9 +571,46 @@ function Castle({
       group.current.rotation.x = -r.a * 0.7;
       if (parts.portcullis) parts.portcullis.position.z = Math.max(0, r.a) * 25;
     }
-    if (flash.current) flash.current.intensity = Math.max(0, shake.current) * 1500;
-    // the crack web: dark lines that glow ember-hot right after a blow, knitting back slowly
-    cracks.current = Math.max(0, cracks.current - dt * 0.012);
+    // critical: a red glow throbs through the castle like a failing heart, on top of the flash of each blow
+    if (flash.current) flash.current.intensity = Math.max(0, shake.current) * 1500 + (hpFrac.current < 0.12 ? (0.5 + 0.5 * Math.sin(t * 4.2)) * 420 : 0);
+    // the crack web: dark lines that glow ember-hot right after a blow, knitting back slowly —
+    // but never below what the castle has really lost (CASTELO DANIFICADO: the wounds stay)
+    cracks.current = Math.max((1 - hpFrac.current) * 0.85, cracks.current - dt * 0.012);
+    // CASTELO DANIFICADO — the stone darkens, scorched, as the castle loses HP (only re-tinted when the share moves)
+    const burnt = Math.round((1 - hpFrac.current) * 20) / 20;
+    if (burnt !== charred.current) {
+      charred.current = burnt;
+      model.root.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!m || !(o as THREE.Mesh).isMesh || !m.color || m.emissiveIntensity > 0.5) return;
+        const base = (m.userData.baseColor as THREE.Color | undefined) ?? (m.userData.baseColor = m.color.clone());
+        m.color.copy(base).lerp(SCORCHED, burnt * 0.62);
+      });
+    }
+    // hurt: stones work loose and fall on their own, embers rise off the keep
+    const critical = hpFrac.current < 0.12;
+    if (tier >= 3) {
+      looseT.current -= dt;
+      if (looseT.current <= 0) {
+        looseT.current = (critical ? 1.6 : tier >= 4 ? 3 : 6) + Math.random() * 2;
+        spawnDebris(critical ? 3 : 1, 0.25);
+      }
+    }
+    if (tier >= 3) {
+      // the roofs catch fire: tall flames and a thick column of smoke you can read from above
+      const roofs = tier >= 4 ? ["towerWindowL", "towerWindowR", "keepWindow"] : ["keepWindow"];
+      for (const n of roofs) {
+        const p = at(n);
+        if (!p) continue;
+        const top = p.clone().add(new THREE.Vector3(0, 16 * scale, 0));
+        if (Math.random() < (critical ? 0.9 : 0.6)) fx.flame(top.clone().add(new THREE.Vector3((Math.random() - 0.5) * 8 * scale, 0, (Math.random() - 0.5) * 6 * scale)), critical ? 2.6 : 1.9, "#ff6a1a");
+        if (Math.random() < 0.18) fx.smokePuff(top.clone().add(new THREE.Vector3(0, 8 * scale, 0)), critical ? 2.4 : 1.7);
+      }
+    }
+    if (tier >= 4) {
+      const k = at("keepWindow") ?? at("core");
+      if (k && Math.random() < (critical ? 0.5 : 0.25)) fx.glow.emit(k.clone().add(new THREE.Vector3((Math.random() - 0.5) * 26, 4, (Math.random() - 0.5) * 12)), { count: 2, color: "#ffd27a", colorEnd: "#ff3a0a", size: 1.6, life: 1.6, speed: 6, up: 26, drag: 0.6, radius: 4 });
+    }
     crackGlow.current = Math.max(0, crackGlow.current - dt * 0.8);
     crackMat.opacity = Math.min(0.95, cracks.current * 1.4);
     crackMat.color.setRGB(0.1 + crackGlow.current * 1.0, 0.07 + crackGlow.current * 0.38, 0.05 + crackGlow.current * 0.05);

@@ -4,6 +4,7 @@ import { drawSkinImpacts } from "@/rendering/skinShotFx";
 import { footprints } from "./footprints";
 import { getViewTransform, getZoom, panBy, screenToWorld, viewMatrix, zoomAt } from "./viewCamera";
 import { deathImpact } from "./deathImpact";
+import { elementDeaths } from "./elementDeaths";
 import { activeKillFx, drawKillFx } from "./duelLooks";
 import { LootFx } from "./lootFx";
 import type { ProjectileInstance } from "@/entities/Projectile";
@@ -54,7 +55,7 @@ import {
 } from "./MapRenderer";
 import { drawBossAura, drawEliteAura, drawEnemy, drawEnemyHpBar, drawEnrageShieldRing, drawProjectile, drawTower, getEnemyVfxProfile, drawBossFury, drawTowerStun, drawTowerRelic, drawEnemyMark, drawTowerBossAlert } from "./EntityRenderer";
 import { AURA_RADIUS } from "@/config/itemRolls";
-import { VfxManager } from "./vfx";
+import { VfxManager, type DamageElement } from "./vfx";
 import { SpecialVfxLayer } from "./specialVfx";
 import { setSpriteBiome } from "./enemySprites";
 import { getTowerSpecialAtLevel } from "@/config/towerStats";
@@ -802,6 +803,7 @@ export function CanvasRenderer({
       }
 
       deathImpact.drawAir(actx, timestamp);
+      elementDeaths.draw(actx, timestamp);
 
       // LUZ E CICLO DO DIA (rendering/ambientLight.ts) — dusk dims the map a
       // little and every light source cuts its pool out of the dark; sun
@@ -1050,6 +1052,9 @@ export function CanvasRenderer({
  * ground shaking under a still 3D layer read as the whole screen trembling.)
  */
 
+/** MORTES POR ELEMENTO — the element of the last hit each living enemy took (render-only, pruned as enemies leave). */
+const lastElementHit = new Map<string, DamageElement>();
+
 export function detectVfxEvents(
   snapshot: RenderSnapshot,
   castleHpPercent: number,
@@ -1089,7 +1094,9 @@ export function detectVfxEvents(
   // this call site just forwards the real events.
   const enemyById = new Map(snapshot.enemies.map((e) => [e.id, e]));
   for (const event of combatVfxEvents) {
-    vfx.reportEnemyDamage(event.enemyId, event.position, event.amount, event.isCrit, event.kind);
+    vfx.reportEnemyDamage(event.enemyId, event.position, event.amount, event.isCrit, event.kind, event.towerType);
+    // MORTES POR ELEMENTO — remember what hit each enemy last: that is how it will die
+    if (event.towerType) lastElementHit.set(event.enemyId, event.towerType);
     // CREATURE VFX & IMPACT PASS spec sections 3/5/7 — every real HIT (not
     // just the old Crawler proof piece) gets a material-specific particle
     // burst, `isCrit` amplifying the SAME family shape rather than a
@@ -1123,6 +1130,8 @@ export function detectVfxEvents(
   const currentIds = new Set(snapshot.enemies.map((e) => e.id));
   for (const [id, prev] of prevEnemies) {
     if (currentIds.has(id)) continue;
+    const killedBy = lastElementHit.get(id);
+    lastElementHit.delete(id);
     if (prev.hp <= 0.01) {
       // CREATURE VFX & IMPACT PASS spec section 13 — the death burst is now
       // material-specific (crystal shatters, plant disperses as petals,
@@ -1132,7 +1141,9 @@ export function detectVfxEvents(
       vfx.spawnCreatureDeath(prev.position, profile.family, profile.weight, prev.direction);
       // MORTES COM IMPACTO — scorch mark, soul wisp, shake and combo callout (rendering/deathImpact.ts)
       const ls = prev.lastSeen;
-      deathImpact.onKill(prev.position, ls?.boss ? (ls.boss.isMainBoss ? "BOSS" : "MINIBOSS") : ls?.elite ? "ELITE" : "REGULAR", timestamp, vfx);
+      const rank = ls?.boss ? (ls.boss.isMainBoss ? "BOSS" : "MINIBOSS") : ls?.elite ? "ELITE" : "REGULAR";
+      deathImpact.onKill(prev.position, rank, timestamp, vfx);
+      elementDeaths.spawn(prev.position, killedBy ?? (ls?.burn ? "INFERNO" : ls?.slow?.percent === 1 ? "FROSTBORN" : "IRONWOOD"), rank, timestamp, prev.direction);
       // FASE 3 — death-collapse (spec section 11): reuses the enemy's own
       // last-seen-alive instance (frozen mid-body-pose) under a collapse
       // transform CanvasRenderer's draw loop applies — see DeathAnimation's
