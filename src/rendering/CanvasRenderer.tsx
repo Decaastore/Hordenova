@@ -38,6 +38,7 @@ import { setMapTurned, upright } from "./mapOrientation";
 import { getMapBrightness } from "./mapBrightness";
 import { blessedShotType, type WaveElement } from "@/config/waveElements";
 import { isPurchasedSkinLook } from "@/config/towerSkins";
+import { drawFrozenAmbience } from "./frozenAmbience";
 import { drawBakedGround, drawEmissiveHalos, drawWaterMotion, drawGroundEmissive, getGroundBake, hasGroundBake, withoutLavaPools, withoutRoadPastGate, withoutStrayScenery } from "./groundBakes";
 import { drawRealisticAtmosphere } from "./atmosphere";
 import { emergenceProgress } from "./riftPortal";
@@ -212,7 +213,6 @@ const MAX_DEATH_ANIMATIONS = 14;
 /** ATMOSFERA — maps whose ground glows by day as well as by night: the glow's strength and the colour of its halo. */
 const DAY_GLOW: Record<string, { gain: number; halo: number; rgb: readonly [number, number, number] }> = {
   VOLCANIC_WASTES: { gain: 0.3, halo: 0.55, rgb: [255, 100, 24] },
-  FROZEN_TUNDRA: { gain: 0.2, halo: 0.4, rgb: [120, 200, 255] },
   CRYSTAL_SEA: { gain: 0.25, halo: 0.45, rgb: [80, 220, 255] },
 };
 
@@ -587,6 +587,8 @@ export function CanvasRenderer({
         drawDecorations(ctx, biome, timestamp, with3dProps(world3dTerrain ? WORLD_LAYER_3D_DECORATION_KINDS : undefined));
         drawPath(ctx, roadPath, biome, world3dTerrain);
       }
+      // NEVE VIVA — chimney smoke and glints on the frozen lakes over the still snowfield picture
+      if (groundBake && biome.id === "FROZEN_TUNDRA") drawFrozenAmbience(ctx, timestamp, 1 - timeOfDay(Date.now()).night, LITE_GROUND);
       // ROLLBACK NOTE — this used to pass `worldLayerOn` as `skipCastleBody`
       // so the 2D fortress body would hide whenever the 3D world layer's
       // now-removed `TestCastleLayer` was standing in for it (FASE 3). That

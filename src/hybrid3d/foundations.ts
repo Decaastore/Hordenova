@@ -243,7 +243,11 @@ export function buildFoundation(style: FoundationStyle, biome: BiomeDefinition, 
   switch (style) {
     case "CLEARING": {
       // trodden earth with a ring of field stones
-      topY = slab(15, 1.2, surfaceTexture("earth", P.roadFill), stoneDark);
+      // on bright ground (snow, sand) trodden earth in the road's dark colour read as a black hole: there it's packed snow/sand
+      const gb = new THREE.Color(P.groundBase);
+      const bright = gb.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l > 0.6;
+      const fill = bright ? `#${new THREE.Color(P.roadFillLight ?? P.roadFill).lerp(gb, 0.55).multiplyScalar(1.45).getHexString()}` : P.roadFill;
+      topY = slab(15, 1.2, surfaceTexture("earth", fill), stoneDark);
       stoneRing(16.5, 14, 3.4, 0.15);
       break;
     }

@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v222",
+    dateIso: "2026-12-18",
+    category: "CONTENT",
+    title: {
+      en: "Frozen Tundra, rebuilt as a real snowfield",
+      ptBR: "Tundra Congelada refeita como um campo de neve de verdade",
+    },
+    description: {
+      en: "The Frozen Tundra map was rebuilt in 3D and lit like a real winter day: deep snow, pine forests, frozen lakes, cabins and a road ploughed through it all. The road, the build sites and how the map plays are exactly the same.",
+      ptBR: "O mapa da Tundra Congelada foi refeito em 3D e iluminado como um dia de inverno de verdade: neve funda, florestas de pinheiros, lagos congelados, cabanas e uma estrada aberta no meio de tudo. A estrada, os lugares de construir e o jeito de jogar continuam exatamente iguais.",
+    },
+    highlights: [
+      {
+        en: "Snow-laden pines casting long shadows, rocks half-buried in snow, banks of ploughed snow along a gravel road with wheel ruts.",
+        ptBR: "Pinheiros carregados de neve com sombras longas, pedras meio enterradas na neve e montes de neve dos dois lados de uma estrada de cascalho com marcas de roda.",
+      },
+      {
+        en: "Frozen lakes that glint in the sun, smoke rising from the cabin chimneys, and road lamps and cabin windows that light the snow at night.",
+        ptBR: "Lagos congelados que brilham no sol, fumaça saindo das chaminés das cabanas, e postes e janelas que iluminam a neve à noite.",
+      },
+      {
+        en: "Fixed: two build sites on this map looked like black holes in the snow; they're packed snow now.",
+        ptBR: "Corrigido: dois lugares de construir deste mapa pareciam buracos pretos na neve; agora são de neve batida.",
+      },
+    ],
+  },
+  {
     id: "v221",
     dateIso: "2026-12-17",
     category: "FIXES",

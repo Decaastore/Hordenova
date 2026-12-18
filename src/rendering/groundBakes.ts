@@ -8,7 +8,7 @@ import { getMapLayout } from "@/data/mapLayouts";
 import type { Vector2 } from "@/utils/geometry";
 
 /** Bumped whenever the baked images change, so browsers never mix new code with an old cached image. */
-const BAKE_VERSION = 6;
+const BAKE_VERSION = 8;
 /** Slot index (index % 6) whose baked platform is the glowing rune altar — see MapRenderer's slot style order. */
 
 /**
@@ -29,7 +29,7 @@ interface GroundBakeDef {
   ground: string;
   emissive?: string;
   /** How the emissive layer pulses: per lava/ice/water region, or the whole map breathing slowly (glowing veins everywhere). */
-  glow: "none" | "regions" | "global";
+  glow: "none" | "regions" | "global" | "steady";
   /** World-space rectangle the image covers (larger than the 1000x600 world so letterbox margins are filled too). */
   x0: number;
   y0: number;
@@ -54,7 +54,8 @@ function bake(file: string, bakedKinds: DecorationKind[], glow: GroundBakeDef["g
 const GROUND_BAKES: Record<string, GroundBakeDef> = {
   ANCIENT_FOREST: bake("ancient_forest", ["TREE", "ROCK", "ROOT", "RUIN", "GRASS", "FLOWER", "WATER"], "regions"),
   VOLCANIC_WASTES: bake("volcanic_wastes", ["ROCK", "RUIN", "FISSURE", "WATER"], "regions"),
-  FROZEN_TUNDRA: bake("frozen_tundra", ["ROCK", "RUIN", "GRASS", "FISSURE"], "regions"),
+  // realistic snowfield (Cycles, Dec 2026): its glow is the road lamps and cabin windows — steady, not breathing
+  FROZEN_TUNDRA: bake("frozen_tundra", ["ROCK", "RUIN", "GRASS", "FISSURE"], "steady"),
   CURSED_DESERT: bake("cursed_desert", ["ROCK", "RUIN", "GRASS"], "regions"),
   DARK_RUINS: bake("dark_ruins", ["ROCK", "RUIN", "GRASS"], "regions"),
   ABYSS: bake("abyss", ["ROCK", "RUIN"], "global"),
@@ -676,6 +677,12 @@ export function drawGroundEmissive(ctx: CanvasRenderingContext2D, bake: LoadedGr
   const sy = imgH(emissive) / h;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
+  if (def.glow === "steady") {
+    ctx.globalAlpha = Math.min(1, gain * 0.5);
+    ctx.drawImage(emissive, def.x0, def.y0, w, h);
+    ctx.restore();
+    return;
+  }
   if (def.glow === "global") {
     ctx.globalAlpha = gain * (0.1 + 0.3 * (0.5 + 0.5 * Math.sin(timeMs / 2100) * (0.7 + 0.3 * Math.sin(timeMs / 730))));
     ctx.drawImage(emissive, def.x0, def.y0, w, h);
