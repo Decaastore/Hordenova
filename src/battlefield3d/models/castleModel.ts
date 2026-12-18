@@ -657,9 +657,10 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
       mat.emissive = new THREE.Color("#4a8ac8");
       mat.emissiveIntensity = 0.22;
     } else if (ARCH.wall === "glass") {
-      mat.roughness = 0.3;
-      mat.metalness = 0.45;
-      mat.roughnessMap = null;
+      // CASTELO REALISTA — polished basalt/obsidian: a sheen, but the blocks still read; as a mirror
+      // (metalness .45 with nothing to reflect) the front walls went black and looked missing
+      mat.roughness = 0.5;
+      mat.metalness = 0.12;
     } else if (ARCH.wall === "marble") {
       mat.roughness = 0.45;
       mat.roughnessMap = null;
@@ -1416,15 +1417,28 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
         const obs = new THREE.MeshStandardMaterial({ color: 0x14100e, roughness: 0.25, metalness: 0.5 });
         const lava = glowMat(SKIN === "INFERNAL_KEEP" ? "#ff5a1a" : "#ff8a3a", 2.4);
         // CASTELO REALISTA — not a glowing ring: the ground round the walls is split by broken fissures of lava
+        const seamMat = glowMat("#ff6a1a", 1.8);
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * Math.PI * 2 + (rr() - 0.5) * 0.25;
           if (Math.sin(a) > 0.82) continue; // the road comes in at the front
           const rad = 47 + rr() * 9;
           const len = 5 + rr() * 9;
-          const fis = new THREE.Mesh(new THREE.BoxGeometry(len, 0.4, 0.8 + rr() * 1.4), lava);
-          fis.position.set(Math.cos(a) * rad, -0.1, Math.sin(a) * rad);
-          fis.rotation.y = -a + Math.PI / 2 + (rr() - 0.5) * 0.9;
-          root.add(fis);
+          // a dark scorched crust with a thin, zig-zagging seam of lava down its middle
+          const crust = new THREE.Mesh(new THREE.BoxGeometry(len + 2, 0.2, 3 + rr() * 1.5), new THREE.MeshStandardMaterial({ color: 0x14100e, roughness: 1 }));
+          const grp = new THREE.Group();
+          grp.add(crust);
+          let px = -len / 2;
+          while (px < len / 2) {
+            const sl = 1.6 + rr() * 2.4;
+            const seam = new THREE.Mesh(new THREE.BoxGeometry(sl, 0.3, 0.35 + rr() * 0.4), seamMat);
+            seam.position.set(px + sl / 2, 0.08, (rr() - 0.5) * 0.9);
+            seam.rotation.y = (rr() - 0.5) * 0.7;
+            grp.add(seam);
+            px += sl * 0.85;
+          }
+          grp.position.set(Math.cos(a) * rad, -0.05, Math.sin(a) * rad);
+          grp.rotation.y = -a + Math.PI / 2 + (rr() - 0.5) * 0.9;
+          root.add(grp);
         }
         // obsidian spikes around the walls
         ring(18, 46, (x, z, a) => {
