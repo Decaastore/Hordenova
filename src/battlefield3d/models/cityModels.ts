@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { shareTexture } from "./texBudget";
+import { addSnowCover } from "./snowCover";
 import type { CityBuildingId } from "@/config/city";
 
 /**
@@ -100,14 +101,39 @@ function tex(c: HTMLCanvasElement, color = true): THREE.CanvasTexture {
 }
 
 interface Surface {
-  map: THREE.CanvasTexture;
-  normal: THREE.CanvasTexture;
+  map: THREE.Texture;
+  normal: THREE.Texture;
 }
 const surfaces = new Map<string, Surface>();
+
+/**
+ * MADEIRA E PEDRA DE VERDADE (Dec 2026) — boards, beams and fieldstone are photographed surfaces
+ * (Poly Haven, CC0, public/textures/city) instead of painted ones: weathered grey-brown planks,
+ * old timber and rough stone footings. They load in the background; until then the surface is plain.
+ */
+const PHOTO: Partial<Record<string, string>> = { planks: "brown_planks_04", timber: "raw_plank_wall", stone: "stone_wall_04" };
+function photoSurface(file: string): Surface {
+  const base = (import.meta.env?.BASE_URL as string | undefined) ?? "/";
+  const loader = new THREE.TextureLoader();
+  const load = (name: string, color: boolean) => {
+    const t = loader.load(`${base}textures/city/${name}.webp`);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    if (color) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  return { map: load(file, true), normal: load(`${file}_nor`, false) };
+}
 
 function surface(kind: "plaster" | "timber" | "stone" | "tiles" | "thatch" | "planks" | "slate"): Surface {
   const hit = surfaces.get(kind);
   if (hit) return hit;
+  const photo = PHOTO[kind];
+  if (photo && typeof document !== "undefined") {
+    const p = photoSurface(photo);
+    surfaces.set(kind, p);
+    return p;
+  }
   const S = 512;
   const [c, g] = canvas(S);
   const [h, hg] = canvas(S);
@@ -115,7 +141,7 @@ function surface(kind: "plaster" | "timber" | "stone" | "tiles" | "thatch" | "pl
   hg.fillStyle = "#808080";
   hg.fillRect(0, 0, S, S);
   if (kind === "plaster") {
-    g.fillStyle = "#e4dccb";
+    g.fillStyle = "#cdc4b2";
     g.fillRect(0, 0, S, S);
     grain(g, S, r, 0.25);
     // damp and soot stains, flaking patches showing the wattle beneath
@@ -200,7 +226,7 @@ function surface(kind: "plaster" | "timber" | "stone" | "tiles" | "thatch" | "pl
     grain(g, S, r, 0.3);
     grain(hg, S, r, 0.3, [48, 128]);
   } else if (kind === "tiles" || kind === "slate") {
-    const A: [number, number, number] = kind === "tiles" ? [150, 72, 44] : [78, 82, 90];
+    const A: [number, number, number] = kind === "tiles" ? [118, 80, 64] : [72, 76, 84];
     g.fillStyle = `rgb(${A[0] * 0.5},${A[1] * 0.5},${A[2] * 0.5})`;
     g.fillRect(0, 0, S, S);
     hg.fillStyle = "#000";
@@ -278,6 +304,7 @@ function surface(kind: "plaster" | "timber" | "stone" | "tiles" | "thatch" | "pl
 // building kit
 // ---------------------------------------------------------------------------
 class Kit {
+  constructor(readonly snowy = false) {}
   readonly root = new THREE.Group();
   readonly materials: CityModel["materials"] = [];
   private cache = new Map<string, THREE.MeshStandardMaterial>();
@@ -299,6 +326,7 @@ class Kit {
       m.emissive = new THREE.Color(opts.emissive);
       m.emissiveIntensity = opts.ei ?? 1;
     }
+    if (this.snowy) addSnowCover(m);
     this.cache.set(key, m);
     this.materials.push({ m, color: m.color.clone() });
     return m;
@@ -438,8 +466,8 @@ function house(k: Kit, x: number, z: number, w: number, d: number, h: number, ro
   k.chimney(x + w * 0.28, y, z - d * 0.15, roofH + 3, chimneys);
 }
 
-export function buildCityModel(id: CityBuildingId, seed: number): CityModel {
-  const k = new Kit();
+export function buildCityModel(id: CityBuildingId, seed: number, snowy = false): CityModel {
+  const k = new Kit(snowy);
   const chimneys: THREE.Vector3[] = [];
   const glows: CityModel["glows"] = [];
   let door = new THREE.Vector3(0, 0, 14);
@@ -504,6 +532,7 @@ export function buildCityModel(id: CityBuildingId, seed: number): CityModel {
         }
         const t = tex(cc);
         const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, side: THREE.DoubleSide });
+        if (k.snowy) addSnowCover(m);
         k.materials.push({ m, color: m.color.clone() });
         const cloth = new THREE.Mesh(new THREE.PlaneGeometry(12, 8, 6, 4), m);
         const pos = cloth.geometry.attributes.position as THREE.BufferAttribute;
@@ -513,11 +542,11 @@ export function buildCityModel(id: CityBuildingId, seed: number): CityModel {
         cloth.castShadow = true;
         k.root.add(cloth);
         // wares
-        for (let i = 0; i < 4; i++) k.box(1.8, 1.4, 1.8, x - 3.5 + i * 2.3, 2.4, z + 0.5, k.mat("plain", 1, 1, { color: ["#c8402a", "#e8b030", "#6a9a3a", "#9a5ac8"][i]! }));
+        for (let i = 0; i < 4; i++) k.box(1.8, 1.4, 1.8, x - 3.5 + i * 2.3, 2.4, z + 0.5, k.mat("plain", 1, 1, { color: ["#7a4a34", "#9a7a44", "#5a6a3a", "#5a4a5a"][i]! }));
       };
-      awning(-12, -6, "#c8302a", "#efe6d0");
-      awning(12, -6, "#2a5ab8", "#efe6d0");
-      awning(0, 10, "#3a8a3a", "#efe6d0");
+      awning(-12, -6, "#6e3a30", "#bfb39a");
+      awning(12, -6, "#38465a", "#bfb39a");
+      awning(0, 10, "#4a5638", "#bfb39a");
       k.cyl(4, 4.4, 3, 0, 0, -2, k.mat("stone", 1, 0.3));
       k.cyl(3.2, 3.2, 0.4, 0, 2.8, -2, k.mat("plain", 1, 1, { color: "#1a2a3a", rough: 0.1 }));
       for (const sx of [-1, 1]) k.box(0.6, 7, 0.6, sx * 3.4, 3, -2, post);

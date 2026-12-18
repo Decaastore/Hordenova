@@ -3,6 +3,7 @@
 // @ts-nocheck — mechanically wrapped from the offline bake script; type-checked there.
 /* eslint-disable */
 import * as THREE from "three";
+import { addSnowCover } from "./snowCover";
 import { fitCanvas, LOW_TEXTURE_MEMORY, shareTexture, TEX_MAX } from "./texBudget";
 
 export interface CastleModel {
@@ -559,6 +560,8 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
         );
     };
     mat.customProgramCacheKey = () => `castle-weather-${kind}`;
+    // the frozen map: snow on the roofs, battlements and ledges
+    if (BIOME === "FROZEN_TUNDRA") addSnowCover(mat);
   }
 
   function woodTexture(): TexSet {

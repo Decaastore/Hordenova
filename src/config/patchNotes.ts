@@ -87,8 +87,12 @@ export const PATCH_NOTES: readonly PatchNoteEntry[] = [
         ptBR: "Pinheiros carregados de neve com sombras longas, pedras meio enterradas na neve e montes de neve dos dois lados de uma estrada de cascalho com marcas de roda.",
       },
       {
-        en: "Frozen lakes that glint in the sun, smoke rising from the cabin chimneys, and road lamps and cabin windows that light the snow at night.",
-        ptBR: "Lagos congelados que brilham no sol, fumaça saindo das chaminés das cabanas, e postes e janelas que iluminam a neve à noite.",
+        en: "Dark, clear frozen lakes with cracks and frost at the edges that glint in the sun, smoke rising from the cabin chimneys, and road lamps and cabin windows that light the snow at night.",
+        ptBR: "Lagos congelados de gelo escuro e transparente, com rachaduras e geada na beira, que brilham no sol, fumaça saindo das chaminés das cabanas, e postes e janelas que iluminam a neve à noite.",
+      },
+      {
+        en: "The town is built of real weathered planks and fieldstone on every map, with darker aged roofs and faded cloth on the market stalls; on the Frozen Tundra its roofs and the castle's roofs and battlements are under snow.",
+        ptBR: "A cidade é feita de tábuas envelhecidas e pedra de verdade em todos os mapas, com telhados mais escuros e gastos e pano desbotado nas barracas do mercado; na Tundra Congelada os telhados dela e os telhados e ameias do castelo ficam cobertos de neve.",
       },
       {
         en: "Fixed: two build sites on this map looked like black holes in the snow; they're packed snow now.",

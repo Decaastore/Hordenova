@@ -229,7 +229,7 @@ export function City3D({ engine, fx }: { engine: GameEngine; fx: Effects }) {
     for (const plot of plots) {
       const have = placed.current.get(plot.id);
       if (built.has(plot.id) && !have) {
-        const model = buildCityModel(plot.id, plot.id.length * 31 + Math.round(plot.position.x));
+        const model = buildCityModel(plot.id, plot.id.length * 31 + Math.round(plot.position.x), snap0.biomeId === "FROZEN_TUNDRA");
         const group = new THREE.Group();
         // its own trodden yard under it, so the building stands planted in the ground (not pasted on the map)
         const yard = earthPatch(getBiome(snap0.biomeId), 21);
