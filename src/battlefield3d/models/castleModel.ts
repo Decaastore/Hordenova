@@ -35,13 +35,15 @@ export function buildCastleModel(BIOME: string, TIER: number, SKIN = ""): Castle
     core: string; // crystal color
     window: string;
   }
+  // CASTELO REALISTA (Dec 2026) — the map castles are roofed in what real ones were: weathered slate
+  // (clay tile in the desert), not toy-red; the skins keep their own colours.
   const DRESS: Record<string, Dressing> = {
-    ANCIENT_FOREST: { stoneA: "#9a9384", stoneB: "#5e5a50", mortar: "#3a372f", roof: "#7a2a1e", roofDark: "#3e130c", ground: "#4a4430", moss: "#4f6a2a", core: "#7cff7a", window: "#ffb85a" },
-    VOLCANIC_WASTES: { stoneA: "#5a4c46", stoneB: "#2a201c", mortar: "#140c08", roof: "#3a1a14", roofDark: "#1a0a06", ground: "#2a1a12", lava: true, core: "#ff8a3a", window: "#ff9a3a" },
-    FROZEN_TUNDRA: { stoneA: "#a8b4bc", stoneB: "#626e78", mortar: "#3a444c", roof: "#2e4a66", roofDark: "#14263a", ground: "#8a98a2", snow: true, core: "#8ae8ff", window: "#ffd08a" },
-    CURSED_DESERT: { stoneA: "#cbb08a", stoneB: "#8a6c48", mortar: "#5a4428", roof: "#8a3a22", roofDark: "#4a1a0c", ground: "#a88a5a", sand: true, core: "#ffd25a", window: "#ffc070" },
-    DARK_RUINS: { stoneA: "#6e7066", stoneB: "#3a3c36", mortar: "#1e201c", roof: "#2e2a36", roofDark: "#141218", ground: "#2e302a", moss: "#3a4a2a", core: "#b88aff", window: "#c0a0ff" },
-    ABYSS: { stoneA: "#5a5068", stoneB: "#2a2234", mortar: "#140e1c", roof: "#3a1a52", roofDark: "#180828", ground: "#1e1828", core: "#c890ff", window: "#d0a0ff" },
+    ANCIENT_FOREST: { stoneA: "#9a9384", stoneB: "#5e5a50", mortar: "#3a372f", roof: "#4f5458", roofDark: "#212427", ground: "#4a4430", moss: "#4f6a2a", core: "#7cff7a", window: "#ffb85a" },
+    VOLCANIC_WASTES: { stoneA: "#5a4c46", stoneB: "#2a201c", mortar: "#140c08", roof: "#34302d", roofDark: "#121010", ground: "#2a1a12", lava: true, core: "#ff8a3a", window: "#ff9a3a" },
+    FROZEN_TUNDRA: { stoneA: "#a8b4bc", stoneB: "#626e78", mortar: "#3a444c", roof: "#4a5662", roofDark: "#1c242c", ground: "#8a98a2", snow: true, core: "#8ae8ff", window: "#ffd08a" },
+    CURSED_DESERT: { stoneA: "#cbb08a", stoneB: "#8a6c48", mortar: "#5a4428", roof: "#7a5843", roofDark: "#36241a", ground: "#a88a5a", sand: true, core: "#ffd25a", window: "#ffc070" },
+    DARK_RUINS: { stoneA: "#6e7066", stoneB: "#3a3c36", mortar: "#1e201c", roof: "#3a383e", roofDark: "#161519", ground: "#2e302a", moss: "#3a4a2a", core: "#b88aff", window: "#c0a0ff" },
+    ABYSS: { stoneA: "#5a5068", stoneB: "#2a2234", mortar: "#140e1c", roof: "#3c3346", roofDark: "#16111c", ground: "#1e1828", core: "#c890ff", window: "#d0a0ff" },
   };
   // SKINS DE CASTELO — a skin replaces the biome dressing and adds its own pieces (see addSkinDressing)
 
@@ -432,7 +434,7 @@ export function buildCastleModel(BIOME: string, TIER: number, SKIN = ""): Castle
     const h = b.getContext("2d")!;
     const r = rng(seed);
     // weathered: the skin's roof colour, aged towards slate grey and soot
-    const A = desat(hexRgb(D.roof), D.roofMetal ? 0.1 : 0.42);
+    const A = desat(hexRgb(D.roof), D.roofMetal ? 0.1 : SD ? 0.42 : 0.2);
     const Bc = desat(hexRgb(D.roofDark), 0.3);
     g.fillStyle = `rgb(${Bc[0]},${Bc[1]},${Bc[2]})`;
     g.fillRect(0, 0, S, S);
@@ -691,7 +693,8 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
     const total = n * merlonW + (n - 1) * gap;
     const start = (x0 + x1) / 2 - total / 2;
     const mat = stoneMat("merlon", 0.5, 0.5, { rows: 4, cols: 3 });
-    mat.color.setScalar(0.78);
+    // CASTELO REALISTA — the same weathered stone as the walls, darker where rain and soot sit on top
+    mat.color.setScalar(SD ? 0.78 : 0.56);
     for (let i = 0; i < n; i++) {
       if (broken.has(i)) continue;
       const mx = start + i * (merlonW + gap) + merlonW / 2;
@@ -699,13 +702,16 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
       if (D.snow) addBox(merlonW + 0.4, 0.9, depth + 0.4, mx, y + 4.2, z, snowMat);
     }
     // Walkway lip.
-    addBox(x1 - x0 + 1, 1.2, depth + 1.2, (x0 + x1) / 2, y - 1.2, z, stoneMat("lip", (x1 - x0) / 20, 0.15, { rows: 2, cols: 8 }));
+    const lipMat = stoneMat("lip", (x1 - x0) / 20, 0.15, { rows: 2, cols: 8 });
+    if (!SD) lipMat.color.setScalar(0.6);
+    addBox(x1 - x0 + 1, 1.2, depth + 1.2, (x0 + x1) / 2, y - 1.2, z, lipMat);
   }
 
   /** Ring of merlons around a round tower top. */
   function battlementRing(cx: number, y: number, cz: number, radius: number, count: number, broken: Set<number> = new Set()) {
     const mat = stoneMat("merlon", 0.5, 0.5, { rows: 4, cols: 3 });
-    mat.color.setScalar(0.78);
+    // CASTELO REALISTA — the same weathered stone as the walls, darker where rain and soot sit on top
+    mat.color.setScalar(SD ? 0.78 : 0.56);
     for (let i = 0; i < count; i++) {
       if (broken.has(i)) continue;
       const a = (i / count) * Math.PI * 2;
@@ -794,7 +800,8 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
     const r = kind === "spire" ? radius * 0.85 : radius;
     return { mesh: new THREE.Mesh(new THREE.ConeGeometry(r, h, segments, 1), roofMat(repX, repY)), height: h };
   }
-  const windowMat = new THREE.MeshStandardMaterial({ color: 0x120a04, emissive: new THREE.Color(D.window), emissiveIntensity: 0.75, roughness: 0.6 });
+  // CASTELO REALISTA — windows glow like candlelight deep inside, not like lamps on the façade
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x120a04, emissive: new THREE.Color(D.window), emissiveIntensity: SD ? 0.75 : 0.38, roughness: 0.6 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x0c0906, roughness: 1 });
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x2e2c2a, roughness: 0.5, metalness: 0.7 });
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.8 });
@@ -1141,7 +1148,7 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
         const deckMap = shareTexture(plank.map);
         deckMap.wrapS = deckMap.wrapT = THREE.RepeatWrapping;
         deckMap.repeat.set(4, 0.3);
-        const deck = new THREE.Mesh(new THREE.CylinderGeometry(br, br - 1.2, 1.4, 20), new THREE.MeshStandardMaterial({ map: deckMap, color: 0x9a8070, roughness: 0.9 }));
+        const deck = new THREE.Mesh(new THREE.CylinderGeometry(br, br - 1.2, 1.4, 20), new THREE.MeshStandardMaterial({ map: deckMap, color: 0x5e5248, roughness: 0.95 })); // CASTELO REALISTA — old grey timber, not red
         // timber brackets under the deck, braced into the tower wall
         for (let i = 0; i < 8; i++) {
           const a = (i / 8) * Math.PI * 2;
@@ -1172,10 +1179,16 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
       if (broken) {
         // Jagged broken top: irregular stone chunks, no roof.
         const rr = rng(5);
+        // CASTELO REALISTA — the broken stone is scorched and filthy, and the tower is a burnt-out shell inside
+        const chunkMat = stoneMat("chunk", 0.5, 0.5, { rows: 4, cols: 3 });
+        chunkMat.color.setRGB(0.42, 0.39, 0.36);
+        const hollow = new THREE.Mesh(new THREE.CylinderGeometry(tr - 2.2, tr - 2.2, 0.6, 24), new THREE.MeshStandardMaterial({ color: 0x0d0a08, roughness: 1 }));
+        hollow.position.set(tx, height - 0.2, tz);
+        root.add(hollow);
         for (let i = 0; i < 10; i++) {
           const a = (i / 10) * Math.PI * 2;
           const hh = 1 + rr() * 6;
-          const chunk = new THREE.Mesh(new THREE.BoxGeometry(5, hh, 3), stoneMat("chunk", 0.5, 0.5, { rows: 4, cols: 3 }));
+          const chunk = new THREE.Mesh(new THREE.BoxGeometry(5, hh, 3), chunkMat);
           chunk.position.set(tx + Math.cos(a) * (tr - 1), height + hh / 2, tz + Math.sin(a) * (tr - 1));
           chunk.rotation.y = -a;
           chunk.rotation.z = (rr() - 0.5) * 0.4;
@@ -1185,7 +1198,9 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
         // Rubble at the base.
         for (let i = 0; i < 9; i++) {
           const s = 1.2 + rr() * 2.5;
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), stoneMat("rubble", 0.3, 0.3, { rows: 3, cols: 3 }));
+          const rubbleMat = stoneMat("rubble", 0.3, 0.3, { rows: 3, cols: 3 });
+          rubbleMat.color.setScalar(0.5);
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rubbleMat);
           rock.position.set(tx + (rr() - 0.3) * 16, s * 0.6, tz + 10 + rr() * 8);
           rock.rotation.set(rr() * 3, rr() * 3, rr() * 3);
           rock.castShadow = true;

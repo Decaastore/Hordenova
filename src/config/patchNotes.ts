@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v220",
+    dateIso: "2026-12-17",
+    category: "CASTLE",
+    title: {
+      en: "A real castle, and real damage",
+      ptBR: "Um castelo de verdade, com estragos de verdade",
+    },
+    description: {
+      en: "The castle on every map now looks like a real stone fortress, and it breaks, burns and smokes like one as it loses HP.",
+      ptBR: "O castelo de todos os mapas agora parece uma fortaleza de pedra de verdade, e quebra, pega fogo e solta fumaça como uma quando perde vida.",
+    },
+    highlights: [
+      {
+        en: "Weathered slate roofs (clay tile in the desert) instead of bright red ones, battlements in the same old stone as the walls, grey timber galleries, dark wool banners and windows lit like candles deep inside. Castle skins keep their own look.",
+        ptBR: "Telhados de ardósia envelhecida (telha de barro no deserto) no lugar dos vermelhos, ameias da mesma pedra velha das muralhas, galerias de madeira cinza, bandeiras de lã escura e janelas com luz de vela lá dentro. As skins de castelo mantêm o visual próprio.",
+      },
+      {
+        en: "Stones knocked off by blows are real broken rock in stone colours, with a burst of dust where they break away and where they land; the bigger blocks stay as rubble for a while.",
+        ptBR: "As pedras arrancadas pelos golpes são pedaços de rocha de verdade, na cor da pedra, com nuvem de poeira onde se soltam e onde caem; os blocos maiores ficam no chão como entulho por um tempo.",
+      },
+      {
+        en: "From 75% HP a window catches fire and smoke rises; flames spread to the towers and roofs as it gets worse, with smoke columns drifting in the wind and a flickering firelight on the stone in place of the old red pulse.",
+        ptBR: "A partir de 75% de vida uma janela pega fogo e sobe fumaça; as chamas se espalham pelas torres e telhados conforme piora, com colunas de fumaça levadas pelo vento e uma luz de fogo tremulando na pedra no lugar da antiga pulsação vermelha.",
+      },
+      {
+        en: "The broken tower is a scorched, burnt-out shell inside.",
+        ptBR: "A torre quebrada fica chamuscada e queimada por dentro, só a casca.",
+      },
+    ],
+  },
+  {
     id: "v219",
     dateIso: "2026-12-17",
     category: "INTERFACE",

@@ -212,6 +212,7 @@ function Castle({
   const group = useRef<THREE.Group>(null);
   const torch = useRef<THREE.PointLight>(null);
   const flash = useRef<THREE.PointLight>(null);
+  const fireLight = useRef<THREE.PointLight>(null);
   const coreLight = useRef<THREE.PointLight>(null);
   const shake = useRef(0);
   const hpT = useRef(0);
@@ -360,7 +361,8 @@ function Castle({
   }, [biomeId]);
   const flags = useMemo(() => {
     const out: THREE.Mesh[] = [];
-    const roof = new THREE.Color("#8a1e18");
+    // CASTELO REALISTA — heavy, dyed wool gone dark with weather, edged in dull gold thread
+    const roof = new THREE.Color("#5e1a16");
     for (const [k, a] of Object.entries(model.anchors)) {
       if (!k.startsWith("banner")) continue;
       const geo = new THREE.PlaneGeometry(9, 5, 14, 4);
@@ -368,7 +370,7 @@ function Castle({
       const mat = new THREE.ShaderMaterial({
         vertexShader: FLAG_VERT,
         fragmentShader: FLAG_FRAG,
-        uniforms: { uTime: { value: Math.random() * 10 }, uColor: { value: roof }, uTrim: { value: new THREE.Color("#d8b04a") } },
+        uniforms: { uTime: { value: Math.random() * 10 }, uColor: { value: roof }, uTrim: { value: new THREE.Color("#9a7e3c") } },
         side: THREE.DoubleSide,
       });
       const f = new THREE.Mesh(geo, mat);
@@ -388,8 +390,25 @@ function Castle({
     return group.current.parent ? group.current.parent.worldToLocal(w) : w;
   };
 
-  const stoneMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#8a7f70", roughness: 0.95, transparent: true }), []);
-  const stoneGeos = useMemo(() => [new THREE.BoxGeometry(1, 0.8, 0.9), new THREE.DodecahedronGeometry(0.6, 0), new THREE.BoxGeometry(1.3, 0.6, 0.7)], []);
+  // QUEBRA REALISTA (Dec 2026) — real broken stone, not pale boxes: rough, chipped shapes in weathered stone colours
+  const stoneMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#5d564d", roughness: 1, metalness: 0, flatShading: true, transparent: true }), []);
+  const stoneGeos = useMemo(() => {
+    let seed = 31;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    return Array.from({ length: 5 }, (_, k) => {
+      const g = new THREE.IcosahedronGeometry(0.6, k % 2);
+      const pos = g.attributes.position!;
+      // chip every corner a different amount, and squash it like a split block or a flake of wall
+      const sq = [1, 0.55, 0.8, 0.45, 0.7][k]!;
+      for (let i = 0; i < pos.count; i++) {
+        const j = 0.72 + rnd() * 0.5;
+        pos.setXYZ(i, pos.getX(i) * j * (1.1 + (k % 3) * 0.15), pos.getY(i) * j * sq, pos.getZ(i) * j);
+      }
+      g.computeVertexNormals();
+      return g;
+    });
+  }, []);
+  const STONE_TONES = ["#5d564d", "#6b6257", "#4e4842", "#73695c", "#3f3a35"];
   /** stones breaking off the top of the gatehouse and tumbling down in front of it */
   const spawnDebris = (n: number, power: number) => {
     const dg = debrisGroup.current;
@@ -401,23 +420,30 @@ function Castle({
       let d = debris.current.find((x) => x.life <= 0);
       if (!d) {
         if (debris.current.length >= 48) break;
-        const m = new THREE.Mesh(stoneGeos[i % stoneGeos.length]!, stoneMat.clone());
+        const m = new THREE.Mesh(stoneGeos[debris.current.length % stoneGeos.length]!, stoneMat.clone());
+        (m.material as THREE.MeshStandardMaterial).color.set(STONE_TONES[debris.current.length % STONE_TONES.length]!);
         m.castShadow = true;
         dg.add(m);
         d = { m, v: new THREE.Vector3(), w: new THREE.Vector3(), life: 0, rest: false };
         debris.current.push(d);
       }
-      const sz = (2.6 + Math.random() * 3.6) * scale * (0.7 + power * 0.5);
+      // mostly chips, now and then a real block
+      const big = Math.random() < 0.25;
+      const sz = (big ? 3.2 + Math.random() * 2.6 : 1 + Math.random() * 1.8) * scale * (0.7 + power * 0.5);
       d.m.scale.setScalar(sz);
       d.m.position.copy(top).addScaledVector(side, (Math.random() - 0.5) * 18 * scale).add(new THREE.Vector3(0, (18 + Math.random() * 12) * scale, 0)).addScaledVector(fwd, 2 * scale);
       d.m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
       d.v.copy(fwd).multiplyScalar(30 + Math.random() * 70 * power).addScaledVector(side, (Math.random() - 0.5) * 90).setY(40 + Math.random() * 70 * power);
       d.w.set((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
-      d.life = 3.5 + Math.random();
+      // the bigger blocks stay where they land as rubble for a good while; chips go sooner
+      d.life = big ? 22 + Math.random() * 10 : 4 + Math.random() * 2;
       d.rest = false;
       d.m.visible = true;
       (d.m.material as THREE.MeshStandardMaterial).opacity = 1;
     }
+    // the wall breaking: a burst of stone dust where the chunk came away
+    const from = top.clone().add(new THREE.Vector3(0, 22 * scale, 0)).addScaledVector(fwd, 2 * scale);
+    fx.smoke.emit(from, { count: Math.round(4 + n * 0.6), color: "#8a7e6c", colorEnd: "#4a4338", size: 7 * scale, sizeJitter: 0.5, life: 1.8, lifeJitter: 0.5, speed: 14, up: 6, grow: 2.6, alpha: 0.5, drag: 1.2, radius: 8 * scale, gravity: -4 });
   };
   /** the crack web round the arch: a canvas texture, glowing ember-orange right after a blow */
   const crackMat = useMemo(() => {
@@ -547,15 +573,27 @@ function Castle({
     }
     const c = at("core");
     if (c && Math.random() < 0.3) fx.mote(c.clone(), model.core, 3, 10);
-    // damage: smoke from tier 2, fire from tier 3
+    // QUEBRA REALISTA — damage you can read from above: from 75% a window burns and smoke rises; it grows with every quarter lost
+    const wind = new THREE.Vector3(0.55, 0, -0.25).normalize();
+    const smokeFrom = (p: THREE.Vector3, k: number) =>
+      fx.smoke.emit(p, { count: 1, color: "#5a534c", colorEnd: "#2a2622", size: 6 * k * scale, sizeJitter: 0.5, life: 4.5, lifeJitter: 0.4, speed: 16, dir: wind, spread: 0.3, up: 16, grow: 4.2, alpha: 0.3, drag: 0.25, radius: 2.5 * scale });
+    const fireAt = (p: THREE.Vector3, k: number) => {
+      // a cluster of tongues, not one blob: a hot core, licking sides, sparks thrown up
+      fx.flame(p.clone(), 1.1 * k, "#ff5a14");
+      if (Math.random() < 0.7) fx.flame(p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4 * k * scale, 0, (Math.random() - 0.5) * 3 * k * scale)), 0.7 * k, "#ff8a2a");
+      if (Math.random() < 0.25) fx.glow.emit(p.clone(), { count: 1, color: "#ffe2a0", colorEnd: "#ff3a0a", size: 0.9, life: 1.4, lifeJitter: 0.5, speed: 10, up: 34, drag: 0.5, radius: 2 * scale });
+    };
     if (tier >= 2) {
       const k = at("keepWindow") ?? c;
-      if (k && Math.random() < 0.12 * tier) fx.smokePuff(k.clone().add(new THREE.Vector3((Math.random() - 0.5) * 22, 6, (Math.random() - 0.5) * 10)), 0.7 + tier * 0.2);
+      if (k) {
+        if (Math.random() < 0.55) fireAt(k.clone(), tier >= 3 ? 1.4 : 0.9);
+        if (Math.random() < 0.1 + tier * 0.06) smokeFrom(k.clone().add(new THREE.Vector3(0, 10 * scale, 0)), 0.6 + tier * 0.25);
+      }
     }
     if (tier >= 3)
-      for (const n of ["towerWindowL", "towerWindowR", "keepWindow"]) {
+      for (const n of ["towerWindowL", "towerWindowR"]) {
         const p = at(n);
-        if (p && Math.random() < 0.45) fx.flame(p.clone(), 1.1, "#ff5a1a");
+        if (p && Math.random() < 0.5) fireAt(p.clone(), 1.2);
       }
     // struck: a short shake and a red flash
     if (group.current) {
@@ -574,7 +612,13 @@ function Castle({
       if (parts.portcullis) parts.portcullis.position.z = Math.max(0, r.a) * 25;
     }
     // critical: a red glow throbs through the castle like a failing heart, on top of the flash of each blow
-    if (flash.current) flash.current.intensity = Math.max(0, shake.current) * 1500 + (hpFrac.current < 0.12 ? (0.5 + 0.5 * Math.sin(t * 4.2)) * 420 : 0);
+    // QUEBRA REALISTA — no more red heartbeat: a burning castle lights its own stone orange, flickering like real fire
+    if (flash.current) flash.current.intensity = Math.max(0, shake.current) * 1500;
+    if (fireLight.current) {
+      const heat = tier >= 4 ? 0.8 : tier >= 3 ? 0.45 : tier >= 2 ? 0.1 : 0;
+      const flick = 0.7 + 0.18 * Math.sin(t * 11.3) + 0.12 * Math.sin(t * 23.7 + 1.3) + (Math.random() - 0.5) * 0.12;
+      fireLight.current.intensity = heat * flick * 300;
+    }
     // the crack web: dark lines that glow ember-hot right after a blow, knitting back slowly —
     // but never below what the castle has really lost (CASTELO DANIFICADO: the wounds stay)
     cracks.current = Math.max((1 - hpFrac.current) * 0.85, cracks.current - dt * 0.012);
@@ -605,8 +649,8 @@ function Castle({
         const p = at(n);
         if (!p) continue;
         const top = p.clone().add(new THREE.Vector3(0, 16 * scale, 0));
-        if (Math.random() < (critical ? 0.9 : 0.6)) fx.flame(top.clone().add(new THREE.Vector3((Math.random() - 0.5) * 8 * scale, 0, (Math.random() - 0.5) * 6 * scale)), critical ? 2.6 : 1.9, "#ff6a1a");
-        if (Math.random() < 0.18) fx.smokePuff(top.clone().add(new THREE.Vector3(0, 8 * scale, 0)), critical ? 2.4 : 1.7);
+        if (Math.random() < (critical ? 0.9 : 0.6)) fireAt(top.clone().add(new THREE.Vector3((Math.random() - 0.5) * 8 * scale, 0, (Math.random() - 0.5) * 6 * scale)), critical ? 2.2 : 1.6);
+        if (Math.random() < (critical ? 0.35 : 0.22)) smokeFrom(top.clone().add(new THREE.Vector3(0, 8 * scale, 0)), critical ? 2.2 : 1.6);
       }
     }
     if (tier >= 4) {
@@ -662,7 +706,7 @@ function Castle({
           if (Math.abs(d.v.y) > 40) {
             d.v.set(d.v.x * 0.45, -d.v.y * 0.28, d.v.z * 0.45);
             d.w.multiplyScalar(0.5);
-            fx.smoke.emit(d.m.position.clone(), { count: 2, color: "#7a7064", colorEnd: "#2a2622", size: d.m.scale.x * 1.4, life: 0.8, speed: 12, up: 6, grow: 2, alpha: 0.4 });
+            fx.smoke.emit(d.m.position.clone(), { count: 3, color: "#8a7e6c", colorEnd: "#3a342c", size: d.m.scale.x * 2, life: 1.2, speed: 14, up: 5, grow: 2.4, alpha: 0.45, drag: 1.5 });
           } else d.rest = true;
         }
       }
@@ -685,6 +729,7 @@ function Castle({
       <pointLight ref={torch} color="#ffa050" intensity={260} distance={60} decay={1.6} position={[0, 18, 34]} />
       <pointLight ref={coreLight} color={model.core} intensity={120} distance={40} decay={1.6} position={[0, 30, 30]} />
       <pointLight ref={flash} color="#ff3a1a" intensity={0} distance={90} decay={1.4} position={[0, 12, 40]} />
+      <pointLight ref={fireLight} color="#ff9440" intensity={0} distance={90} decay={1.7} position={[0, 60, -6]} />
       <mesh position={[model.anchors.gate?.x ?? 0, (model.anchors.gate?.y ?? 8) + 9, (model.anchors.gate?.z ?? 14.7) + 0.25]} material={crackMat} renderOrder={3}>
         <planeGeometry args={[30, 30]} />
       </mesh>
