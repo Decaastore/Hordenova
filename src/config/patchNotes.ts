@@ -83,8 +83,12 @@ export const PATCH_NOTES: readonly PatchNoteEntry[] = [
     },
     highlights: [
       {
-        en: "Weathered slate roofs (clay tile in the desert) instead of bright red ones, battlements in the same old stone as the walls, grey timber galleries, dark wool banners and windows lit like candles deep inside. Castle skins keep their own look.",
-        ptBR: "Telhados de ardósia envelhecida (telha de barro no deserto) no lugar dos vermelhos, ameias da mesma pedra velha das muralhas, galerias de madeira cinza, bandeiras de lã escura e janelas com luz de vela lá dentro. As skins de castelo mantêm o visual próprio.",
+        en: "Weathered slate roofs (clay tile in the desert) instead of bright red ones, battlements in the same old stone as the walls, grey timber galleries, dark wool banners and windows lit like candles deep inside.",
+        ptBR: "Telhados de ardósia envelhecida (telha de barro no deserto) no lugar dos vermelhos, ameias da mesma pedra velha das muralhas, galerias de madeira cinza, bandeiras de lã escura e janelas com luz de vela lá dentro.",
+      },
+      {
+        en: "Every castle skin got the same treatment while keeping its own shape and colours: gold and copper roofs are old gilding dulled by weather, marble and ice are a soft weathered stone instead of paper white, and the magic glows like embers in the stone instead of neon. The glowing rings are gone: the Infernal Keep's lava ring is now broken fissures of lava in the ground, the Void Spire's rift is torn open by broken crystal, and the Obsidian Bastion's moat has no glowing line.",
+        ptBR: "Todas as skins de castelo ganharam o mesmo tratamento, mantendo o formato e as cores de cada uma: os telhados de ouro e cobre viraram douração antiga gasta pelo tempo, o mármore e o gelo viraram pedra envelhecida em vez de branco-papel, e a magia brilha como brasa na pedra em vez de neon. Os anéis brilhantes saíram: o anel de lava do Infernal Keep virou fendas de lava no chão, o portal do Void Spire é rasgado por cristais partidos e o fosso do Obsidian Bastion não tem mais a linha brilhante.",
       },
       {
         en: "Stones knocked off by blows are real broken rock in stone colours, with a burst of dust where they break away and where they land; the bigger blocks stay as rubble for a while.",

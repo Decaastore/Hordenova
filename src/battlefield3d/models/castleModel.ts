@@ -235,7 +235,14 @@ export function buildCastleModel(BIOME: string, TIER: number, SKIN = ""): Castle
     let B = desat(hexRgb(D.stoneB), 0.25);
     // very dark dressings (basalt, obsidian) read as a black hole once weathered: lift them into a
     // dark-but-legible stone so the blocks and their relief still show
-    const lumA = A[0] * 0.3 + A[1] * 0.59 + A[2] * 0.11;
+    let lumA = A[0] * 0.3 + A[1] * 0.59 + A[2] * 0.11;
+    // CASTELO REALISTA — white marble and ice are weathered to a soft cream-grey, never paper white
+    if (lumA > 185) {
+      const k = 185 / lumA;
+      A = [A[0] * k, A[1] * k, A[2] * k];
+      B = [B[0] * Math.min(1, k * 1.05), B[1] * Math.min(1, k * 1.05), B[2] * Math.min(1, k * 1.05)];
+      lumA = 185;
+    }
     if (lumA < 105) {
       const k = (105 - lumA) / 105;
       A = [A[0] + (140 - A[0]) * k * 0.7, A[1] + (132 - A[1]) * k * 0.7, A[2] + (124 - A[2]) * k * 0.7];
@@ -434,7 +441,8 @@ export function buildCastleModel(BIOME: string, TIER: number, SKIN = ""): Castle
     const h = b.getContext("2d")!;
     const r = rng(seed);
     // weathered: the skin's roof colour, aged towards slate grey and soot
-    const A = desat(hexRgb(D.roof), D.roofMetal ? 0.1 : SD ? 0.42 : 0.2);
+    // CASTELO REALISTA — skins keep their roof colour, but weathered like real slate, tile or copper
+    const A = desat(hexRgb(D.roof), D.roofMetal ? 0.18 : SD ? 0.5 : 0.2);
     const Bc = desat(hexRgb(D.roofDark), 0.3);
     g.fillStyle = `rgb(${Bc[0]},${Bc[1]},${Bc[2]})`;
     g.fillRect(0, 0, S, S);
@@ -694,7 +702,7 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
     const start = (x0 + x1) / 2 - total / 2;
     const mat = stoneMat("merlon", 0.5, 0.5, { rows: 4, cols: 3 });
     // CASTELO REALISTA — the same weathered stone as the walls, darker where rain and soot sit on top
-    mat.color.setScalar(SD ? 0.78 : 0.56);
+    mat.color.setScalar(SD ? 0.64 : 0.56);
     for (let i = 0; i < n; i++) {
       if (broken.has(i)) continue;
       const mx = start + i * (merlonW + gap) + merlonW / 2;
@@ -703,7 +711,7 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
     }
     // Walkway lip.
     const lipMat = stoneMat("lip", (x1 - x0) / 20, 0.15, { rows: 2, cols: 8 });
-    if (!SD) lipMat.color.setScalar(0.6);
+    lipMat.color.setScalar(SD ? 0.7 : 0.6);
     addBox(x1 - x0 + 1, 1.2, depth + 1.2, (x0 + x1) / 2, y - 1.2, z, lipMat);
   }
 
@@ -711,7 +719,7 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
   function battlementRing(cx: number, y: number, cz: number, radius: number, count: number, broken: Set<number> = new Set()) {
     const mat = stoneMat("merlon", 0.5, 0.5, { rows: 4, cols: 3 });
     // CASTELO REALISTA — the same weathered stone as the walls, darker where rain and soot sit on top
-    mat.color.setScalar(SD ? 0.78 : 0.56);
+    mat.color.setScalar(SD ? 0.64 : 0.56);
     for (let i = 0; i < count; i++) {
       if (broken.has(i)) continue;
       const a = (i / count) * Math.PI * 2;
@@ -744,7 +752,8 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
   function roofMat(repX: number, repY: number) {
     const map = shareTexture(roofSet.map);
     map.repeat.set(repX, repY);
-    const m = new THREE.MeshStandardMaterial({ map, roughness: D.roofMetal ? 0.35 : 0.82, metalness: D.roofMetal ?? 0.0 });
+    // CASTELO REALISTA — metal roofs are old gilding and copper, dulled by weather, not polished toys
+    const m = new THREE.MeshStandardMaterial({ map, roughness: D.roofMetal ? 0.55 : 0.85, metalness: (D.roofMetal ?? 0) * 0.75 });
     if (roofSet.normal) {
       const nm = shareTexture(roofSet.normal);
       nm.repeat.set(repX, repY);
@@ -801,7 +810,7 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
     return { mesh: new THREE.Mesh(new THREE.ConeGeometry(r, h, segments, 1), roofMat(repX, repY)), height: h };
   }
   // CASTELO REALISTA — windows glow like candlelight deep inside, not like lamps on the façade
-  const windowMat = new THREE.MeshStandardMaterial({ color: 0x120a04, emissive: new THREE.Color(D.window), emissiveIntensity: SD ? 0.75 : 0.38, roughness: 0.6 });
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x120a04, emissive: new THREE.Color(D.window), emissiveIntensity: 0.4, roughness: 0.6 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x0c0906, roughness: 1 });
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x2e2c2a, roughness: 0.5, metalness: 0.7 });
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.8 });
@@ -1097,10 +1106,7 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
         deck.position.set(tx, by, tz);
         deck.castShadow = deck.receiveShadow = true;
         root.add(deck);
-        const under = new THREE.Mesh(new THREE.TorusGeometry(br - 0.5, 0.3, 6, 40), glowMat(D.core, 2.4));
-        under.rotation.x = Math.PI / 2;
-        under.position.set(tx, by - 0.65, tz);
-        root.add(under);
+        // (CASTELO REALISTA — the glowing ring under the gallery is gone)
         // two slender struts per quarter, swept up into the wall
         for (let i = 0; i < 4; i++) {
           const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -1120,15 +1126,10 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
           root.add(post);
         }
         // a glowing ring at the tower's foot, and a slow orbit of three motes above the gallery
-        const foot = new THREE.Mesh(new THREE.TorusGeometry(tr + 2.1, 0.32, 6, 40), glowMat(D.core, 2));
-        foot.rotation.x = Math.PI / 2;
-        foot.position.set(tx, 5.2, tz);
-        root.add(foot);
+        // (CASTELO REALISTA — no glowing ring round the tower's foot)
         const orbit = new THREE.Group();
         orbit.position.set(tx, by + 6.5, tz);
-        const orbitRing = new THREE.Mesh(new THREE.TorusGeometry(br + 1.2, 0.12, 4, 48), glowMat(D.window, 1.4));
-        orbitRing.rotation.x = Math.PI / 2;
-        orbit.add(orbitRing);
+        // (CASTELO REALISTA — the motes circle on their own, no drawn ring)
         for (let i = 0; i < 3; i++) {
           const a = (i / 3) * Math.PI * 2;
           const mote = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), glowMat(D.core, 3));
@@ -1267,7 +1268,8 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
     return new THREE.MeshStandardMaterial({ color: new THREE.Color(D.stoneB).lerp(new THREE.Color(D.roofDark), 0.5).lerp(new THREE.Color(0x000000), 0.2), metalness: 0.75, roughness: 0.32 });
   }
   function glowMat(color: string, intensity = 2): THREE.MeshStandardMaterial {
-    return new THREE.MeshStandardMaterial({ color: new THREE.Color(color), emissive: new THREE.Color(color), emissiveIntensity: intensity, roughness: 0.25 });
+    // CASTELO REALISTA — a skin's magic glows like embers or light inside the stone, not like neon tubes
+    return new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.55), emissive: new THREE.Color(color), emissiveIntensity: intensity * 0.55, roughness: 0.45 });
   }
 
   /** Marks a moving part (spin = radians/second about x/y/z, bob = [height, speed]); played by animateTowerParts in towerModel.ts. */
@@ -1394,10 +1396,7 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
         moatWater.rotation.x = -Math.PI / 2;
         moatWater.position.y = -0.9;
         root.add(moatWater);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(54, 0.35, 6, 96), jadeDim);
-        rim.rotation.x = Math.PI / 2;
-        rim.position.y = -0.6;
-        root.add(rim);
+        // (CASTELO REALISTA — no glowing line drawn round the moat)
         // tall black-glass monoliths standing guard around the walls
         ring(8, 45, (x, z, a) => {
           if (z > 10 && Math.abs(x) < 20) return;
@@ -1416,11 +1415,17 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
       case "INFERNAL_KEEP": {
         const obs = new THREE.MeshStandardMaterial({ color: 0x14100e, roughness: 0.25, metalness: 0.5 });
         const lava = glowMat(SKIN === "INFERNAL_KEEP" ? "#ff5a1a" : "#ff8a3a", 2.4);
-        // lava moat around the mound
-        const moat = new THREE.Mesh(new THREE.TorusGeometry(52, 2.2, 8, 64), lava);
-        moat.rotation.x = Math.PI / 2;
-        moat.position.y = -1.6;
-        root.add(moat);
+        // CASTELO REALISTA — not a glowing ring: the ground round the walls is split by broken fissures of lava
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2 + (rr() - 0.5) * 0.25;
+          if (Math.sin(a) > 0.82) continue; // the road comes in at the front
+          const rad = 47 + rr() * 9;
+          const len = 5 + rr() * 9;
+          const fis = new THREE.Mesh(new THREE.BoxGeometry(len, 0.4, 0.8 + rr() * 1.4), lava);
+          fis.position.set(Math.cos(a) * rad, -0.1, Math.sin(a) * rad);
+          fis.rotation.y = -a + Math.PI / 2 + (rr() - 0.5) * 0.9;
+          root.add(fis);
+        }
         // obsidian spikes around the walls
         ring(18, 46, (x, z, a) => {
           if (z > 12 && Math.abs(x) < 14) return;
@@ -1998,9 +2003,15 @@ float wn(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
           }
         }
         // a void rift portal ring behind the keep
-        const ringM = new THREE.Mesh(new THREE.TorusGeometry(16, 1.6, 10, 48), crystal);
-        ringM.position.set(0, 66, -36);
-        root.add(ringM);
+        // CASTELO REALISTA — the rift is torn open by broken crystal, not outlined by a glowing hoop
+        for (let i = 0; i < 13; i++) {
+          const a = (i / 13) * Math.PI * 2 + (rr() - 0.5) * 0.3;
+          const shard = new THREE.Mesh(new THREE.OctahedronGeometry(1.4 + rr() * 1.6, 0), crystal);
+          shard.scale.set(0.7, 2.2 + rr() * 1.2, 0.7);
+          shard.position.set(Math.cos(a) * (15.5 + rr() * 2), 66 + Math.sin(a) * (15.5 + rr() * 2), -36);
+          shard.rotation.set(rr() * 0.6, rr() * 0.6, a + Math.PI / 2 + (rr() - 0.5) * 0.5);
+          root.add(shard);
+        }
         const disc = new THREE.Mesh(new THREE.CircleGeometry(15, 40), new THREE.MeshBasicMaterial({ color: 0x0a0414 }));
         disc.position.set(0, 66, -36.4);
         root.add(disc);
