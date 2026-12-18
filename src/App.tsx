@@ -40,6 +40,13 @@ const PassScreen = lazyScreen(() => import("./screens/PassScreen").then((m) => (
 function prefetchPlay(): void {
   void import("./screens/SeasonScreen");
   void import("./screens/GameScreen");
+  // ABRIR O MAPA SEM TRAVAR — the map the player stopped on: its ground pictures decoded and prepared ahead
+  void Promise.all([import("./rendering/groundBakes"), import("./rendering/biomes"), import("./config/phaseConfig"), import("./engine/SaveSystem")])
+    .then(([gb, bi, ph, sv]) => {
+      const wave = Math.max(1, sv.loadSave().currentWave || 1);
+      gb.warmGroundBake(bi.getBiome(ph.getPhaseForWave(wave).biomeId));
+    })
+    .catch(() => {});
 }
 
 /**

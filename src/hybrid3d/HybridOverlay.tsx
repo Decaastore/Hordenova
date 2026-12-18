@@ -2862,6 +2862,8 @@ export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engin
   const quality = useQualityStep();
   // CELULAR EM PÉ — the 3D layer builds its ground-space geometry for one orientation: rebuild it when the map turns
   const rotated = useSyncExternalStore(onViewChange, isRotatedView, () => false);
+  // ABRIR O MAPA SEM TRAVAR — nothing is drawn until the scene's shaders and textures are ready (see FrameCap warm)
+  const [warmed, setWarmed] = useState(false);
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }} data-testid="hybrid-3d">
       <Canvas
@@ -2869,7 +2871,7 @@ export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engin
         orthographic
         shadows={RENDER_PROFILE.shadows ? (RENDER_PROFILE.softShadows ? "soft" : true) : false}
         dpr={quality.glDpr}
-        frameloop="demand"
+        frameloop={warmed ? "demand" : "never"}
         camera={{ near: 0.1, far: 6000 }}
         gl={{ alpha: true, antialias: RENDER_PROFILE.antialias, localClippingEnabled: true, powerPreference: RENDER_PROFILE.lowPower ? "low-power" : "default" } as THREE.WebGLRendererParameters & { localClippingEnabled: boolean }}
         onCreated={({ gl }) => {
@@ -2882,7 +2884,7 @@ export function HybridOverlay({ engine, hiddenIds, hiddenTowerIds, ui }: { engin
         }}
         style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none" }}
       >
-        <FrameCap />
+        <FrameCap warm onWarm={() => setWarmed(true)} />
         <CameraRig />
         <Scene engine={engine} hiddenIds={hiddenIds} hiddenTowerIds={hiddenTowerIds} ui={ui} />
       </Canvas>

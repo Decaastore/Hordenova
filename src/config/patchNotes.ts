@@ -70,6 +70,29 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v221",
+    dateIso: "2026-12-17",
+    category: "FIXES",
+    title: {
+      en: "Play opens the map without freezing",
+      ptBR: "Jogar abre o mapa sem travar",
+    },
+    description: {
+      en: "Clicking Play used to freeze the game for a second or more while the 3D castle, towers and creatures were prepared all at once. Now they are prepared in the background and the map opens straight away.",
+      ptBR: "Clicar em Jogar travava o jogo por um segundo ou mais enquanto o castelo, as torres e os bichos em 3D eram preparados todos de uma vez. Agora eles são preparados em segundo plano e o mapa abre na hora.",
+    },
+    highlights: [
+      {
+        en: "The 3D layer compiles its shaders in parallel and sends its textures to the graphics card a few at a time before its first frame, instead of all in one go.",
+        ptBR: "A camada 3D compila os shaders em paralelo e manda as texturas para a placa de vídeo aos poucos antes do primeiro quadro, em vez de tudo de uma vez.",
+      },
+      {
+        en: "While you're on the Home page, the ground of the map you stopped on is already loaded and prepared.",
+        ptBR: "Enquanto você está na página inicial, o chão do mapa em que você parou já fica carregado e preparado.",
+      },
+    ],
+  },
+  {
     id: "v220",
     dateIso: "2026-12-17",
     category: "CASTLE",

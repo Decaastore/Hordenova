@@ -488,7 +488,12 @@ function shrinkOnce(img: BakeImage): BakeImage {
 function loadImage(src: string, onLoad: () => void): HTMLImageElement {
   const img = new Image();
   img.decoding = "async";
-  img.onload = onLoad;
+  // ABRIR O MAPA SEM TRAVAR — decode the 2800px picture off the main thread before anything draws
+  // it: a canvas drawImage of an undecoded image decodes it synchronously, freezing the first frame
+  img.onload = () => {
+    if (typeof img.decode === "function") img.decode().catch(() => {}).then(onLoad);
+    else onLoad();
+  };
   img.src = `${import.meta.env.BASE_URL}${src}?v=${BAKE_VERSION}`;
   return img;
 }
@@ -689,4 +694,34 @@ export function drawGroundEmissive(ctx: CanvasRenderingContext2D, bake: LoadedGr
     ctx.drawImage(emissive, (x - def.x0) * sx, (y - def.y0) * sy, (x2 - x) * sx, (y2 - y) * sy, x, y, x2 - x, y2 - y);
   }
   ctx.restore();
+}
+
+/**
+ * ABRIR O MAPA SEM TRAVAR (Dec 2026) — clicking Play used to freeze for a second or more on the
+ * first frame: the map's 2800px ground pictures were decoded there and then copied three times
+ * (road past the gate, stray scenery, lava pools) on the main thread. While the player is still
+ * on the Home this does all of it ahead, a step per idle moment, so the map opens at once.
+ */
+export function warmGroundBake(biome: BiomeDefinition): void {
+  if (typeof window === "undefined" || !hasGroundBake(biome.id)) return;
+  const idle = (fn: () => void) => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(fn, { timeout: 1500 });
+    else window.setTimeout(fn, 60);
+  };
+  let tries = 0;
+  const step = () => {
+    const bake = getGroundBake(biome.id);
+    if (!bake) {
+      if (++tries < 120) window.setTimeout(() => idle(step), 250);
+      return;
+    }
+    idle(() => {
+      const a = withoutRoadPastGate(bake, biome);
+      idle(() => {
+        const b = withoutStrayScenery(a, biome);
+        if (biome.liquidGlows) idle(() => withoutLavaPools(b, biome));
+      });
+    });
+  };
+  idle(step);
 }
