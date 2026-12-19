@@ -70,6 +70,25 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v223",
+    dateIso: "2026-12-18",
+    category: "FIXES",
+    title: {
+      en: "Frozen Tundra: clean road up to the castle",
+      ptBR: "Tundra Congelada: estrada limpa até o castelo",
+    },
+    description: {
+      en: "The road in front of the castle on the new Frozen Tundra had pale patches with straight lines cutting across it. It now runs cleanly up to the gate.",
+      ptBR: "A estrada na frente do castelo da nova Tundra Congelada tinha manchas claras com linhas retas atravessando. Agora ela vai limpa até o portão.",
+    },
+    highlights: [
+      {
+        en: "Fixed the straight lines and pale patches on the road near the castle.",
+        ptBR: "Corrigidas as linhas retas e as manchas claras na estrada perto do castelo.",
+      },
+    ],
+  },
+  {
     id: "v222",
     dateIso: "2026-12-18",
     category: "CONTENT",

@@ -287,7 +287,11 @@ const roadless = new Map<string, LoadedGroundBake>();
  * gate — data/mapLayouts.ts cutRoadAtGate). Plain ground from beside the
  * road is stamped along that stretch in soft round patches. Made once per map.
  */
+/** Bakes rendered from the current road layout — nothing to cover, and covering would leave seams. */
+const BAKED_FROM_CURRENT_LAYOUT = new Set(["FROZEN_TUNDRA"]);
+
 export function withoutRoadPastGate(bake: LoadedGroundBake, biome: BiomeDefinition): LoadedGroundBake {
+  if (BAKED_FROM_CURRENT_LAYOUT.has(biome.id)) return bake;
   const hit = roadless.get(biome.id);
   if (hit) return hit;
   const layout = getMapLayout(biome.id);
