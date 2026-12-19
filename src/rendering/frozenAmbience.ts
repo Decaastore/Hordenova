@@ -15,6 +15,23 @@ const hash = (n: number) => {
   return s - Math.floor(s);
 };
 
+let puff: HTMLCanvasElement | null = null;
+function puffSprite(): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  if (!puff) {
+    puff = document.createElement("canvas");
+    puff.width = puff.height = 64;
+    const g = puff.getContext("2d")!;
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(214,218,226,1)");
+    gr.addColorStop(0.6, "rgba(196,201,212,0.5)");
+    gr.addColorStop(1, "rgba(190,196,208,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+  }
+  return puff;
+}
+
 export function drawFrozenAmbience(ctx: CanvasRenderingContext2D, timeMs: number, daylight: number, lite: boolean): void {
   const t = timeMs / 1000;
   ctx.save();
@@ -29,14 +46,13 @@ export function drawFrozenAmbience(ctx: CanvasRenderingContext2D, timeMs: number
       const r = 3 + k * 11;
       const a = 0.36 * Math.sin(Math.PI * Math.min(1, k * 1.25)) * (1 - k * 0.4);
       if (a <= 0.01) continue;
-      const g = ctx.createRadialGradient(px, py, 0, px, py, r);
-      g.addColorStop(0, `rgba(214,218,226,${a})`);
-      g.addColorStop(0.6, `rgba(196,201,212,${a * 0.5})`);
-      g.addColorStop(1, "rgba(190,196,208,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(px - r, py - r, r * 2, r * 2);
+      const sprite = puffSprite();
+      if (!sprite) continue;
+      ctx.globalAlpha = a;
+      ctx.drawImage(sprite, px - r, py - r, r * 2, r * 2);
     }
   });
+  ctx.globalAlpha = 1;
   // sun glints on the ice: brief star-shaped sparkles, more of them by day
   if (daylight > 0.05) {
     ctx.globalCompositeOperation = "lighter";

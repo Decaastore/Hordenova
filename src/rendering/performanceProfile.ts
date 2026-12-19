@@ -264,6 +264,27 @@ export function minFrameMs(profile: RenderProfile = RENDER_PROFILE): number {
 }
 
 /**
+ * ONE FRAME RHYTHM (Dec 2026 — "travadas" on fast PCs): the game tick, the 2D map and the 3D layer
+ * each decided on their own which screen refreshes to use under the 60 fps cap. On a 120–165 Hz
+ * monitor they could settle on different refreshes — the 3D drawn on one, the map on the next, the
+ * game state advanced on a third — and moving things judder against each other. They now all ask
+ * this shared slot, decided once per refresh (every callback of a refresh gets the same timestamp):
+ * either everybody moves on this refresh or nobody does.
+ */
+let slotTs = -1;
+let slotDue = false;
+let slotLast: number | null = null;
+export function frameSlot(now: number, profile: RenderProfile = RENDER_PROFILE): boolean {
+  if (now === slotTs) return slotDue;
+  // a refresh far from the last one (a hidden tab, a pause) starts the rhythm over
+  if (slotLast !== null && now < slotLast) slotLast = null;
+  slotTs = now;
+  slotDue = frameDue(now, slotLast, minFrameMs(profile));
+  if (slotDue) slotLast = now;
+  return slotDue;
+}
+
+/**
  * Whether a frame at `now` should be drawn, given the last drawn one —
  * with a little slack so a 60 Hz screen lands steadily on every 2nd frame.
  */

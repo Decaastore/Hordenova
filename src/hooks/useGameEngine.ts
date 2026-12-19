@@ -1,4 +1,4 @@
-import { minFrameMs } from "@/rendering/performanceProfile";
+import { frameSlot, minFrameMs } from "@/rendering/performanceProfile";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { GameEngine } from "@/engine/GameEngine";
 import { GameLoop } from "@/engine/GameLoop";
@@ -34,7 +34,7 @@ export function useGameEngine(storageKey?: string) {
   useEffect(() => {
     const loop = new GameLoop(
       (dtMs) => engine.update(dtMs),
-      { minFrameMs: minFrameMs() },
+      { minFrameMs: minFrameMs(), tickDue: (t) => frameSlot(t) },
       (ms) => engine.catchUpHiddenTime(ms),
     );
     loop.start();

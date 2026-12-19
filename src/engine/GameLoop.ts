@@ -66,6 +66,8 @@ export interface GameLoopEnv {
    * frame). Skipped frames are not lost: the next tick gets the whole elapsed time.
    */
   minFrameMs: number;
+  /** When given, decides which refreshes tick instead of minFrameMs — the shared rhythm the renderers also follow. */
+  tickDue?: (timestamp: number) => boolean;
 }
 
 function defaultEnv(): GameLoopEnv {
@@ -161,7 +163,10 @@ export class GameLoop {
   }
 
   private rafStep = (timestamp: number): void => {
-    if (this.lastTickAtMs !== null && this.env.minFrameMs > 0 && timestamp - this.lastTickAtMs < this.env.minFrameMs - 4) {
+    const skip = this.env.tickDue
+      ? this.lastTickAtMs !== null && !this.env.tickDue(timestamp)
+      : this.lastTickAtMs !== null && this.env.minFrameMs > 0 && timestamp - this.lastTickAtMs < this.env.minFrameMs - 4;
+    if (skip) {
       this.rafId = this.env.requestAnimationFrame(this.rafStep);
       return;
     }

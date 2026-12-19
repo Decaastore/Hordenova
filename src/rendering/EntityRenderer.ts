@@ -19,7 +19,7 @@ import { getMovementVfxCategory } from "@/config/movementVfx";
 import { getBossVfxProfile, getCreatureVfxProfile, type CreatureVfxProfile, type CreatureWeightClass } from "@/config/creatureVfxProfile";
 import type { LocomotionState } from "./locomotion";
 import { gaitPhase } from "./locomotion";
-import { bossHeadroom, drawEnemySprite, ensureEnemySpritesLoading, getBossSprite, getEnemySprite, sheetFootprint, spriteHeadroom } from "./enemySprites";
+import { bossHeadroom, drawEnemySprite, ensureEnemySpritesLoading, getBossSprite, getEnemySprite, setSpriteHitFlash, sheetFootprint, spriteHeadroom } from "./enemySprites";
 import { BOSS_ATTACK_ANIM_MS, BOSS_SHEETS, type BossEffect } from "./bossSheets";
 import { getTowerAim, getTowerSprite, TOWER_VIEW_SIN_ELEV, type LoadedTowerSprite } from "./towerSprites";
 import { drawEmbers, drawFire, drawSmokeColumn } from "./fireFx";
@@ -458,9 +458,14 @@ function drawTowerManaBar(ctx: CanvasRenderingContext2D, tower: TowerInstance, v
   ctx.fillStyle = "rgba(10,8,20,0.75)";
   ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   if (full && !RENDER_PROFILE.lowPower) {
+    // a full bar glows: soft halo rects instead of shadowBlur (a blur pass per bar, per frame)
     const pulse = 0.5 + 0.5 * Math.sin(timeMs / 180);
-    ctx.shadowColor = over > 0 ? "rgba(255,214,90,0.95)" : "rgba(150,130,255,0.95)";
-    ctx.shadowBlur = 4 + 4 * pulse;
+    ctx.fillStyle = over > 0 ? "rgba(255,214,90,1)" : "rgba(150,130,255,1)";
+    for (const [g, a] of [[4, 0.12], [2, 0.22]] as const) {
+      ctx.globalAlpha = a * (0.6 + 0.4 * pulse);
+      ctx.fillRect(x - g, y - g, w * fill + g * 2, h + g * 2);
+    }
+    ctx.globalAlpha = 1;
   }
   ctx.fillStyle = full ? "#b9a6ff" : "#6f7dff";
   ctx.fillRect(x, y, w * fill, h);
@@ -3198,8 +3203,8 @@ export function drawEnemy(
   if (hitReact > 0) {
     ctx.translate(-hitReactProfile.recoilPx * hitReact, 0);
     ctx.scale(1 - hitReactProfile.squash * hitReact, 1 + hitReactProfile.squash * 0.6 * hitReact);
-    // the hit flash brightness is a canvas filter, slow on phones: there the recoil and squash carry the hit alone
-    if (!RENDER_PROFILE.lowPower) ctx.filter = `brightness(${(1 + hitReact * hitReactProfile.brightness).toFixed(2)})`;
+    // the hit flash: the sprite brightened by an additive copy (never ctx.filter — see setSpriteHitFlash)
+    if (!RENDER_PROFILE.lowPower) setSpriteHitFlash(hitReact * hitReactProfile.brightness * 0.8);
   }
 
   if (enemy.boss) {
@@ -3222,7 +3227,7 @@ export function drawEnemy(
       });
     }
   }
-  if (hitReact > 0 && !RENDER_PROFILE.lowPower) ctx.filter = "none";
+  if (hitReact > 0) setSpriteHitFlash(0);
   ctx.restore();
 
   // Sheet-drawn creatures carry their freeze/burn tint on the body itself.

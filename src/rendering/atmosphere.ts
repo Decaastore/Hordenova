@@ -241,6 +241,24 @@ const PARTICLE_SEEDS: Record<ParticleKind, Seed[]> = {
 
 const LEAF_COLORS = ["#6a7a2a", "#8a6a24", "#a05a1e", "#5a6a24"];
 
+const flakeSprites = new Map<string, HTMLCanvasElement>();
+/** A small round dot (crisp disc, 1px soft edge) drawn once per colour, for particles drawn by the hundred. */
+function flakeSprite(color: string): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  let c = flakeSprites.get(color);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d")!;
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(16, 16, 15, 0, Math.PI * 2);
+    g.fill();
+    flakeSprites.set(color, c);
+  }
+  return c;
+}
+
 function drawParticles(ctx: CanvasRenderingContext2D, kind: ParticleKind, timeMs: number): void {
   const t = timeMs / 1000;
   const list = PARTICLE_SEEDS[kind];
@@ -313,13 +331,23 @@ function drawParticles(ctx: CanvasRenderingContext2D, kind: ParticleKind, timeMs
       break;
     }
     case "SNOW": {
-      // Three depths: near flakes are bigger, faster and sway more.
+      // Three depths: near flakes are bigger, faster and sway more. Each flake (and the faint
+      // shadow that keeps it readable against white snow) is a small cached sprite — 240 round
+      // path fills a frame was a needless cost.
+      const flake = flakeSprite("rgba(255,255,255,1)");
+      const shade = flakeSprite("rgba(60,80,110,1)");
       for (const p of list) {
         const depth = p.size; // 0.6..1.4
         const x = wrapX(p.x + Math.sin(t * 0.7 * depth + p.phase) * 12 * depth + t * 6 * depth);
         const y = wrapY(p.y + t * 16 * depth * p.speed);
         const r = 1.0 + depth * 1.3;
-        // A faint shadow under each flake so it still reads against white snow.
+        if (flake && shade) {
+          ctx.globalAlpha = 0.18 + 0.12 * (depth - 0.6);
+          ctx.drawImage(shade, x + 3 * depth - r * 0.9, y + 5 * depth - r * 0.9, r * 1.8, r * 1.8);
+          ctx.globalAlpha = 0.7 + 0.3 * (depth - 0.6);
+          ctx.drawImage(flake, x - r, y - r, r * 2, r * 2);
+          continue;
+        }
         ctx.fillStyle = `rgba(60,80,110,${0.18 + 0.12 * (depth - 0.6)})`;
         ctx.beginPath();
         ctx.arc(x + 3 * depth, y + 5 * depth, r * 0.9, 0, Math.PI * 2);
@@ -329,6 +357,7 @@ function drawParticles(ctx: CanvasRenderingContext2D, kind: ParticleKind, timeMs
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
       break;
     }
     case "SAND": {

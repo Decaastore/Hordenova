@@ -1,4 +1,4 @@
-import { canvasDpr, createFrameGovernor, frameDue, minFrameMs, noteUserInteraction, RENDER_PROFILE, renderFrameMs, setSceneCalm } from "./performanceProfile";
+import { canvasDpr, createFrameGovernor, frameDue, frameSlot, minFrameMs, noteUserInteraction, RENDER_PROFILE, renderFrameMs, setSceneCalm } from "./performanceProfile";
 import { PROPS_3D } from "@/hybrid3d/mapProps3d";
 import { drawSkinImpacts } from "@/rendering/skinShotFx";
 import { footprints } from "./footprints";
@@ -370,7 +370,7 @@ export function CanvasRenderer({
     const governor = createFrameGovernor(() => resize());
     let lastDrawnAt: number | null = null;
     const draw = (timestamp: number) => {
-      if (!frameDue(timestamp, lastDrawnAt, renderFrameMs(timestamp))) {
+      if (!frameSlot(timestamp) || !frameDue(timestamp, lastDrawnAt, renderFrameMs(timestamp))) {
         rafId = requestAnimationFrame(draw);
         return;
       }

@@ -554,15 +554,54 @@ function drawBrazierTorch(ctx: CanvasRenderingContext2D, deco: Decoration, timeM
  * inside in the biome's accent colour (slow breathing + a rare glint at a
  * tip). The ground glow stays small so the shape always reads first.
  */
+/**
+ * Crystal clusters used to be painted from scratch every frame (~25 gradient fills each, 140+ fills
+ * a frame on a crystal map — a real cost on fast PCs too). The cluster is painted once into a small
+ * cached picture at 4× detail; only its slow breathing glow (one additive copy) and the rare glint
+ * on its tip are drawn live.
+ */
+const CRYSTAL_RES = 4;
+const crystalCache = new Map<string, HTMLCanvasElement>();
 function drawCrystalCluster(ctx: CanvasRenderingContext2D, deco: Decoration, timeMs: number, biome: BiomeDefinition): void {
+  const seed = deco.variant * 13 + Math.round(deco.position.x * 0.41 + deco.position.y * 0.23);
+  if (typeof document === "undefined") return paintCrystalCluster(ctx, deco, 0.65 + 0.35 * Math.sin(timeMs / 1400 + seed), biome, timeMs);
+  const key = `${biome.id}|${seed}`;
+  let pic = crystalCache.get(key);
+  if (!pic) {
+    pic = document.createElement("canvas");
+    pic.width = 36 * CRYSTAL_RES;
+    pic.height = 40 * CRYSTAL_RES;
+    const g = pic.getContext("2d")!;
+    g.scale(CRYSTAL_RES, CRYSTAL_RES);
+    g.translate(18, 28);
+    paintCrystalCluster(g, deco, 0.65, biome, null);
+    if (crystalCache.size > 200) crystalCache.clear();
+    crystalCache.set(key, pic);
+  }
+  ctx.drawImage(pic, -18, -28, 36, 40);
+  const breathe = 0.5 + 0.5 * Math.sin(timeMs / 1400 + seed);
+  if (breathe > 0.05) {
+    const prev = ctx.globalCompositeOperation;
+    const a = ctx.globalAlpha;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = a * 0.35 * breathe;
+    ctx.drawImage(pic, -18, -28, 36, 40);
+    ctx.globalCompositeOperation = prev;
+    ctx.globalAlpha = a;
+  }
+  // the rare glint across the tallest tip stays live
+  if (((timeMs + seed * 397) % 5200) / 5200 < 0.08) paintCrystalCluster(ctx, deco, 0, biome, timeMs, true);
+}
+
+function paintCrystalCluster(ctx: CanvasRenderingContext2D, deco: Decoration, breathe: number, biome: BiomeDefinition, timeMs: number | null, glintOnly = false): void {
   const color = biome.palette.accentGlow;
   const seed = deco.variant * 13 + Math.round(deco.position.x * 0.41 + deco.position.y * 0.23);
   const rnd = (k: number) => {
     const x = Math.sin((seed + k) * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
   };
-  const breathe = 0.65 + 0.35 * Math.sin(timeMs / 1400 + seed);
 
+  if (!glintOnly) {
   ctx.fillStyle = "rgba(0,0,0,0.3)";
   ctx.beginPath();
   ctx.ellipse(3, 5.5, 9, 3, -0.25, 0, Math.PI * 2);
@@ -577,6 +616,7 @@ function drawCrystalCluster(ctx: CanvasRenderingContext2D, deco: Decoration, tim
   ctx.ellipse(0, 4, 14, 8, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+  }
 
   // Prisms, back to front: [x offset, height, width, lean]
   const n = 3 + Math.floor(rnd(1) * 3);
@@ -586,6 +626,7 @@ function drawCrystalCluster(ctx: CanvasRenderingContext2D, deco: Decoration, tim
     prisms.push([(i - (n - 1) / 2) * 3.2 + (rnd(i + 10) - 0.5) * 1.5, main ? 15 + rnd(i) * 3 : 6 + rnd(i + 20) * 7, main ? 3.4 : 2 + rnd(i + 30) * 1.2, (i - (n - 1) / 2) * 0.22 + (rnd(i + 40) - 0.5) * 0.15]);
   }
   prisms.sort((a, b) => a[1] - b[1]);
+  if (!glintOnly) {
   for (const [px, ph, pw, lean] of prisms) {
     ctx.save();
     ctx.translate(px, 4);
@@ -654,7 +695,9 @@ function drawCrystalCluster(ctx: CanvasRenderingContext2D, deco: Decoration, tim
   ctx.closePath();
   ctx.fill();
 
+  }
   // A rare glint travelling across the tallest tip.
+  if (timeMs === null) return;
   const cycle = ((timeMs + seed * 397) % 5200) / 5200;
   if (cycle < 0.08) {
     const a = Math.sin((cycle / 0.08) * Math.PI);

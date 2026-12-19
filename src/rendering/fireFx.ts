@@ -9,6 +9,23 @@ export function n01(v: number): number {
   return x - Math.floor(x);
 }
 
+const unitGradients = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasGradient>>();
+/** A vertical gradient from c0 at y=0 to c1 at y=-1, made once per context and colour pair. */
+function unitGradient(ctx: CanvasRenderingContext2D, c0: string, c1: string): CanvasGradient {
+  let m = unitGradients.get(ctx);
+  if (!m) unitGradients.set(ctx, (m = new Map()));
+  const k = c0 + c1;
+  let g = m.get(k);
+  if (!g) {
+    g = ctx.createLinearGradient(0, 0, 0, -1);
+    g.addColorStop(0, c0);
+    g.addColorStop(1, c1);
+    if (m.size > 64) m.clear();
+    m.set(k, g);
+  }
+  return g;
+}
+
 /** Layered, flickering flames rooted at (x,y): dark-red outer tongues, orange body, yellow-white core, plus a warm light pool. */
 export function drawFire(
   ctx: CanvasRenderingContext2D,
@@ -30,6 +47,7 @@ export function drawFire(
   ctx.arc(x, y - 4 * size, 22 * size, 0, Math.PI * 2);
   ctx.fill();
   const tongues = 5;
+  const base = ctx.getTransform();
   const transparent = (c: string) => c.replace(/,[\d.]+\)$/, ",0)");
   const layers: [string, string, number, number][] = palette
     ? [
@@ -50,18 +68,20 @@ export function drawFire(
       if (h <= 1) continue;
       const w = 2.4 * size * wMul;
       const sway = Math.sin(t * 1.7) * 1.8 * size;
-      const g = ctx.createLinearGradient(x + off, y, x + off, y - h);
-      g.addColorStop(0, c0);
-      g.addColorStop(1, c1);
-      ctx.fillStyle = g;
+      // one cached unit gradient per colour pair, stretched to the tongue's height by the transform
+      // (a new gradient per tongue per frame was ~130 gradient builds a frame with a few fires burning)
+      ctx.setTransform(base.a, base.b, base.c * h, base.d * h, base.a * (x + off) + base.c * y + base.e, base.b * (x + off) + base.d * y + base.f);
+      ctx.fillStyle = unitGradient(ctx, c0, c1);
+      const sw = sway;
       ctx.beginPath();
-      ctx.moveTo(x + off - w, y);
-      ctx.bezierCurveTo(x + off - w, y - h * 0.4, x + off + sway - w * 0.4, y - h * 0.7, x + off + sway, y - h);
-      ctx.bezierCurveTo(x + off + sway + w * 0.4, y - h * 0.7, x + off + w, y - h * 0.4, x + off + w, y);
+      ctx.moveTo(-w, 0);
+      ctx.bezierCurveTo(-w, -0.4, sw - w * 0.4, -0.7, sw, -1);
+      ctx.bezierCurveTo(sw + w * 0.4, -0.7, w, -0.4, w, 0);
       ctx.closePath();
       ctx.fill();
     }
   }
+  ctx.setTransform(base);
   ctx.restore();
 }
 

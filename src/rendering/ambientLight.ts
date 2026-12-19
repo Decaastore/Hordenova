@@ -531,6 +531,22 @@ export function weatherIntensity(timeMs: number): number {
  * the odd sheet of distant lightning, or grey ash sifting down. Returns the
  * lightning flash strength (0..1) so the caller can light the scene with it.
  */
+let weatherFlakeCanvas: HTMLCanvasElement | null = null;
+/** One cached snow dot, drawn per flake instead of a round path fill each (120 a frame). */
+function weatherFlake(): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  if (!weatherFlakeCanvas) {
+    weatherFlakeCanvas = document.createElement("canvas");
+    weatherFlakeCanvas.width = weatherFlakeCanvas.height = 32;
+    const g = weatherFlakeCanvas.getContext("2d")!;
+    g.fillStyle = "rgb(236,242,250)";
+    g.beginPath();
+    g.arc(16, 16, 15, 0, Math.PI * 2);
+    g.fill();
+  }
+  return weatherFlakeCanvas;
+}
+
 export function drawWeather(ctx: CanvasRenderingContext2D, biome: BiomeDefinition, bounds: VisibleBounds, timeMs: number): number {
   const kind = WEATHER[biome.id] ?? "none";
   if (kind === "none") return 0;
@@ -585,11 +601,15 @@ export function drawWeather(ctx: CanvasRenderingContext2D, biome: BiomeDefinitio
     const y = bounds.y0 - 20 + t * fall;
     if (snow) {
       ctx.globalAlpha = 0.5 + n01(i * 2.9) * 0.35;
-      ctx.fillStyle = "rgb(236,242,250)";
       const r = 0.9 + n01(i * 6.1) * 1.3;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
+      const dot = weatherFlake();
+      if (dot) ctx.drawImage(dot, x - r, y - r, r * 2, r * 2);
+      else {
+        ctx.fillStyle = "rgb(236,242,250)";
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
       continue;
     }
     const glowing = i % 9 === 0;

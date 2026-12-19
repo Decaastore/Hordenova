@@ -70,6 +70,29 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v224",
+    dateIso: "2026-12-18",
+    category: "SYSTEMS",
+    title: {
+      en: "Smoother battles on fast PCs",
+      ptBR: "Partidas mais lisas em PCs bons",
+    },
+    description: {
+      en: "Battles could stutter even on strong computers, especially with high-refresh monitors and crowds of creatures being hit. The map, the 3D layer and the game itself now move in step, and the heaviest effects cost far less to draw.",
+      ptBR: "As partidas podiam dar travadas até em computador bom, principalmente com monitor de alta taxa de atualização e muitos bichos apanhando ao mesmo tempo. Agora o mapa, a camada 3D e o próprio jogo andam no mesmo ritmo, e os efeitos mais pesados ficaram bem mais leves de desenhar.",
+    },
+    highlights: [
+      {
+        en: "On 120–165 Hz monitors the map, the 3D towers and castle and the creatures update on the same screen refresh, so nothing judders against the rest.",
+        ptBR: "Em monitores de 120 a 165 Hz, o mapa, as torres e o castelo em 3D e os bichos atualizam no mesmo quadro, então nada fica tremendo em relação ao resto.",
+      },
+      {
+        en: "The flash when a creature is hit, the glow of a full mana bar, crystals, flames, snowfall and creature shadows are drawn in a much cheaper way that looks the same.",
+        ptBR: "O brilho do bicho apanhando, o brilho da barra de mana cheia, os cristais, as chamas, a neve caindo e as sombras dos bichos são desenhados de um jeito muito mais leve, com o mesmo visual.",
+      },
+    ],
+  },
+  {
     id: "v223",
     dateIso: "2026-12-18",
     category: "FIXES",

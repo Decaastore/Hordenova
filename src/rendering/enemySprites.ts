@@ -243,6 +243,17 @@ function viewFor(enemyId: string, angle: number): 0 | 1 | 2 {
   return v;
 }
 
+/**
+ * HIT FLASH without ctx.filter — a canvas filter makes the browser render each filtered draw in a
+ * pass of its own, and with a crowd being hit at once that stalled frames even on fast PCs. The
+ * flash is now the creature's own frame added on top in "lighter" mode, which brightens it the
+ * same way for the cost of one more image draw. Set by the caller around a creature's draw.
+ */
+let hitFlash = 0;
+export function setSpriteHitFlash(amount: number): void {
+  hitFlash = amount;
+}
+
 export interface SheetDrawOptions {
   slowPercent: number;
   burning: boolean;
@@ -314,6 +325,12 @@ export function drawEnemySprite(
     ctx.globalCompositeOperation = prev;
   }
   blit(image, 1);
+  if (hitFlash > 0.01) {
+    const prev = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = "lighter";
+    blit(image, Math.min(1, hitFlash));
+    ctx.globalCompositeOperation = prev;
+  }
   if (options.slowPercent > 0 && sprite.ice) blit(sprite.ice, options.slowPercent >= 1 ? 0.55 : 0.28);
   if (options.burning && sprite.fire) blit(sprite.fire, 0.18 + 0.12 * Math.sin(timeMs / 70));
   ctx.restore();

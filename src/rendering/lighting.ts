@@ -14,14 +14,42 @@ import { LIGHT_DIRECTION } from "./theme";
 const SHADOW_OFFSET = { x: -LIGHT_DIRECTION.x * 4, y: -LIGHT_DIRECTION.y * 3.2 };
 
 /** A soft, layered ground-contact shadow — reads as "this sits on the ground", not "floats". */
+let shadowSprite: HTMLCanvasElement | null = null;
+/** The soft contact-shadow blob, drawn once: every creature used to build its own radial gradient each frame. */
+function contactShadowSprite(): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  if (!shadowSprite) {
+    shadowSprite = document.createElement("canvas");
+    shadowSprite.width = shadowSprite.height = 64;
+    const g = shadowSprite.getContext("2d")!;
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(15,10,5,1)");
+    gr.addColorStop(0.7, "rgba(15,10,5,0.55)");
+    gr.addColorStop(1, "rgba(15,10,5,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+  }
+  return shadowSprite;
+}
+
 export function drawContactShadow(
   ctx: CanvasRenderingContext2D,
   radiusX: number,
   radiusY: number,
   opacity = 0.4,
 ): void {
+  const ox = SHADOW_OFFSET.x * (radiusX / 16);
+  const oy = SHADOW_OFFSET.y * (radiusX / 16);
+  const sprite = contactShadowSprite();
+  if (sprite) {
+    const a = ctx.globalAlpha;
+    ctx.globalAlpha = a * opacity;
+    ctx.drawImage(sprite, ox - radiusX, oy - radiusY, radiusX * 2, radiusY * 2);
+    ctx.globalAlpha = a;
+    return;
+  }
   ctx.save();
-  ctx.translate(SHADOW_OFFSET.x * (radiusX / 16), SHADOW_OFFSET.y * (radiusX / 16));
+  ctx.translate(ox, oy);
   const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radiusX);
   gradient.addColorStop(0, `rgba(15,10,5,${opacity})`);
   gradient.addColorStop(0.7, `rgba(15,10,5,${opacity * 0.55})`);
