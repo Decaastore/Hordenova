@@ -8,7 +8,7 @@ import { getMapLayout } from "@/data/mapLayouts";
 import type { Vector2 } from "@/utils/geometry";
 
 /** Bumped whenever the baked images change, so browsers never mix new code with an old cached image. */
-const BAKE_VERSION = 8;
+const BAKE_VERSION = 9;
 /** Slot index (index % 6) whose baked platform is the glowing rune altar — see MapRenderer's slot style order. */
 
 /**
@@ -52,11 +52,14 @@ function bake(file: string, bakedKinds: DecorationKind[], glow: GroundBakeDef["g
 }
 
 const GROUND_BAKES: Record<string, GroundBakeDef> = {
-  ANCIENT_FOREST: bake("ancient_forest", ["TREE", "ROCK", "ROOT", "RUIN", "GRASS", "FLOWER", "WATER"], "regions"),
-  VOLCANIC_WASTES: bake("volcanic_wastes", ["ROCK", "RUIN", "FISSURE", "WATER"], "regions"),
+  // realistic woodland (Cycles, Dec 2026): its glow is the road lanterns and cabin windows
+  ANCIENT_FOREST: bake("ancient_forest", ["TREE", "ROCK", "ROOT", "RUIN", "GRASS", "FLOWER", "WATER"], "steady"),
+  // realistic ash plain (Cycles, Dec 2026): its glow is the lava pools and the cracks, breathing slowly
+  VOLCANIC_WASTES: bake("volcanic_wastes", ["ROCK", "RUIN", "FISSURE", "WATER"], "global"),
   // realistic snowfield (Cycles, Dec 2026): its glow is the road lamps and cabin windows — steady, not breathing
   FROZEN_TUNDRA: bake("frozen_tundra", ["ROCK", "RUIN", "GRASS", "FISSURE"], "steady"),
-  CURSED_DESERT: bake("cursed_desert", ["ROCK", "RUIN", "GRASS"], "regions"),
+  // realistic desert (Cycles, Dec 2026): dunes, old paving, sandstone ruins — nothing glows
+  CURSED_DESERT: bake("cursed_desert", ["ROCK", "RUIN", "GRASS"], "none"),
   DARK_RUINS: bake("dark_ruins", ["ROCK", "RUIN", "GRASS"], "regions"),
   ABYSS: bake("abyss", ["ROCK", "RUIN"], "global"),
   // 10-biome expansion
@@ -288,7 +291,7 @@ const roadless = new Map<string, LoadedGroundBake>();
  * road is stamped along that stretch in soft round patches. Made once per map.
  */
 /** Bakes rendered from the current road layout — nothing to cover, and covering would leave seams. */
-const BAKED_FROM_CURRENT_LAYOUT = new Set(["FROZEN_TUNDRA"]);
+const BAKED_FROM_CURRENT_LAYOUT = new Set(["FROZEN_TUNDRA", "VOLCANIC_WASTES", "ANCIENT_FOREST", "CURSED_DESERT"]);
 
 export function withoutRoadPastGate(bake: LoadedGroundBake, biome: BiomeDefinition): LoadedGroundBake {
   if (BAKED_FROM_CURRENT_LAYOUT.has(biome.id)) return bake;

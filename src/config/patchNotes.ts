@@ -70,6 +70,41 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v225",
+    dateIso: "2026-12-21",
+    category: "CONTENT",
+    title: {
+      en: "Ancient Forest, Volcanic Wastes and Cursed Desert rebuilt as real landscapes",
+      ptBR: "Floresta Antiga, Ermos Vulcânicos e Deserto Amaldiçoado refeitos como paisagens de verdade",
+    },
+    description: {
+      en: "Three more maps were rebuilt in 3D and lit like real places, the same way as the Frozen Tundra. The roads, the build sites and how each map plays are exactly the same; each map also has its own living effects.",
+      ptBR: "Mais três mapas foram refeitos em 3D e iluminados como lugares de verdade, do mesmo jeito que a Tundra Congelada. As estradas, os lugares de construir e o jeito de jogar cada mapa continuam exatamente iguais, e cada um ganhou efeitos vivos próprios.",
+    },
+    highlights: [
+      {
+        en: "Ancient Forest: meadows, dense woods of broadleaf trees and pines, still ponds, a dirt road with wheel ruts, cabins with smoking chimneys and lanterns that light up at night.",
+        ptBR: "Floresta Antiga: campos, mata fechada de árvores e pinheiros, lagos parados, estrada de terra com marcas de roda, cabanas com chaminé soltando fumaça e lampiões que acendem à noite.",
+      },
+      {
+        en: "Volcanic Wastes: ash and black basalt, lava lakes with a cracked crust and molten seams, glowing fissures and charred trees; smoke, heat and sparks rise from the lava.",
+        ptBR: "Ermos Vulcânicos: cinza e basalto preto, lagos de lava com crosta rachada e veios derretidos, fendas incandescentes e árvores queimadas; fumaça, calor e faíscas sobem da lava.",
+      },
+      {
+        en: "Cursed Desert: wind-carved dunes, an old half-buried paved road, sandstone ruins and dead shrubs, with dust devils wandering across the sand.",
+        ptBR: "Deserto Amaldiçoado: dunas esculpidas pelo vento, uma estrada antiga de pedra meio enterrada, ruínas de arenito e arbustos secos, com redemoinhos de poeira passando pela areia.",
+      },
+      {
+        en: "Frozen Tundra: re-rendered so the scenery leaves room for the town exactly where it stands now, plus loose snow blown low across the ground.",
+        ptBR: "Tundra Congelada: renderizada de novo para o cenário deixar espaço para a cidade exatamente onde ela fica agora, e com neve solta sendo soprada rente ao chão.",
+      },
+      {
+        en: "Fixed: build sites with bare earth looked like dark holes on some maps.",
+        ptBR: "Corrigido: lugares de construir de terra batida pareciam buracos escuros em alguns mapas.",
+      },
+    ],
+  },
+  {
     id: "v224",
     dateIso: "2026-12-18",
     category: "SYSTEMS",

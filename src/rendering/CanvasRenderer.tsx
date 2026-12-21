@@ -38,7 +38,7 @@ import { setMapTurned, upright } from "./mapOrientation";
 import { getMapBrightness } from "./mapBrightness";
 import { blessedShotType, type WaveElement } from "@/config/waveElements";
 import { isPurchasedSkinLook } from "@/config/towerSkins";
-import { drawFrozenAmbience } from "./frozenAmbience";
+import { drawDesertAmbience, drawFrozenAmbience, drawVolcanicAmbience } from "./mapAmbience";
 import { drawBakedGround, drawEmissiveHalos, drawWaterMotion, drawGroundEmissive, getGroundBake, hasGroundBake, withoutLavaPools, withoutRoadPastGate, withoutStrayScenery } from "./groundBakes";
 import { drawRealisticAtmosphere } from "./atmosphere";
 import { emergenceProgress } from "./riftPortal";
@@ -589,6 +589,9 @@ export function CanvasRenderer({
       }
       // NEVE VIVA — chimney smoke and glints on the frozen lakes over the still snowfield picture
       if (groundBake && biome.id === "FROZEN_TUNDRA") drawFrozenAmbience(ctx, timestamp, 1 - timeOfDay(Date.now()).night, LITE_GROUND);
+      if (groundBake && biome.id === "VOLCANIC_WASTES") drawVolcanicAmbience(ctx, timestamp, LITE_GROUND);
+      if (groundBake && biome.id === "CURSED_DESERT") drawDesertAmbience(ctx, timestamp, LITE_GROUND);
+      if (groundBake && biome.id === "ANCIENT_FOREST") drawFrozenAmbience(ctx, timestamp, 1 - timeOfDay(Date.now()).night, LITE_GROUND, "ANCIENT_FOREST");
       // ROLLBACK NOTE — this used to pass `worldLayerOn` as `skipCastleBody`
       // so the 2D fortress body would hide whenever the 3D world layer's
       // now-removed `TestCastleLayer` was standing in for it (FASE 3). That
