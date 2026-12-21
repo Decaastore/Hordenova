@@ -87,12 +87,12 @@ export const PATCH_NOTES: readonly PatchNoteEntry[] = [
         ptBR: "Floresta Antiga: campos, mata fechada de árvores e pinheiros, lagos parados, estrada de terra com marcas de roda, cabanas com chaminé soltando fumaça e lampiões que acendem à noite.",
       },
       {
-        en: "Volcanic Wastes: ash and black basalt, lava lakes with a cracked crust and molten seams, glowing fissures and charred trees; smoke, heat and sparks rise from the lava.",
-        ptBR: "Ermos Vulcânicos: cinza e basalto preto, lagos de lava com crosta rachada e veios derretidos, fendas incandescentes e árvores queimadas; fumaça, calor e faíscas sobem da lava.",
+        en: "Volcanic Wastes: ash and black basalt with irregular, natural-shaped lava lakes that really move — the molten surface flows, bubbles and splashes — plus a small volcano in a corner that smokes, erupts every few seconds and feeds a lava river into the nearest lake.",
+        ptBR: "Ermos Vulcânicos: cinza e basalto preto com lagos de lava de formato natural e irregular que se mexem de verdade — a lava escorre, borbulha e respinga — e um pequeno vulcão num canto que solta fumaça, entra em erupção a cada poucos segundos e alimenta um rio de lava até o lago mais próximo.",
       },
       {
-        en: "Cursed Desert: wind-carved dunes, an old half-buried paved road, sandstone ruins and dead shrubs, with dust devils wandering across the sand.",
-        ptBR: "Deserto Amaldiçoado: dunas esculpidas pelo vento, uma estrada antiga de pedra meio enterrada, ruínas de arenito e arbustos secos, com redemoinhos de poeira passando pela areia.",
+        en: "Cursed Desert: sandy ground with wind-carved dune ridges, an old half-buried paved road, sandstone ruins and dead shrubs, with dust devils wandering across the sand.",
+        ptBR: "Deserto Amaldiçoado: chão arenoso com cristas de duna esculpidas pelo vento, uma estrada antiga de pedra meio enterrada, ruínas de arenito e arbustos secos, com redemoinhos de poeira passando pela areia.",
       },
       {
         en: "Frozen Tundra: re-rendered so the scenery leaves room for the town exactly where it stands now, plus loose snow blown low across the ground.",

@@ -139,7 +139,184 @@ export function drawFrozenAmbience(ctx: CanvasRenderingContext2D, timeMs: number
 }
 
 /** Lava pools of the ash plain (centre and the radius the effects stay inside), from the same scene as its picture. */
-const LAVA_POOLS: readonly (readonly [number, number, number])[] = [[980, 30, 55], [821, 590, 34], [30, 289, 30], [94, 590, 28], [782, 30, 25]];
+const LAVA_POOLS: readonly (readonly [number, number, number])[] = [[824, 32, 36], [354, 237, 16], [31, 280, 32], [700, 588, 30], [800, 590, 26], [90, 590, 28], [218, 587, 26]];
+/** The small volcano's crater (as it shows on screen) and the lava river running from it down to the pool below. */
+const CRATER: readonly [number, number] = [972, 26.5];
+const LAVA_RIVER: readonly (readonly [number, number])[] = [[972, 26.5], [966.9, 29.6], [961.2, 29.7], [954.6, 28.9], [947.1, 30.3], [938.6, 34.3], [929.4, 38.6], [919.7, 42.1], [909.8, 44.5], [900, 45.6], [890.4, 44.2], [881.4, 41.7], [872.9, 39.4], [864.9, 37.4], [857.3, 35.6], [850.1, 34.2], [842.9, 33.1], [835.6, 32.4], [828, 32.1], [820.2, 32], [812, 32]];
+/** Where the volcano's lava bombs come down: the pools in reach, and the slopes around it. */
+const BOMB_TARGETS: readonly (readonly [number, number])[] = [[824, 32], [800, 20], [870, 100], [1010, 140], [930, 120], [1060, 60]];
+
+/**
+ * LAVA DE VERDADE — the lava on the ground is a photographed molten surface (ShareTextures Lava 01 and
+ * Lava 07, CC0) that keeps moving: the crust drifts slowly over the molten rock, a brighter flow slides
+ * underneath it the other way and the heat pulses. Drawn into each pool through the pool's own shape
+ * (a mask rendered with the map), so it fills the pools exactly and nothing else.
+ */
+const LAVA_BOXES: readonly (readonly [number, number, number, number])[] = [[757, -25, 159, 112], [331, 212, 57, 57], [-20, 220, 103, 109], [606, 545, 272, 92], [9, 554, 148, 70], [161, 561, 119, 58]];
+const LAVA_PX = 2; // detail of the moving surface, pixels per map unit
+const lavaImgs: { crust?: HTMLImageElement; flow?: HTMLImageElement; mask?: HTMLImageElement } = {};
+let lavaOff: HTMLCanvasElement | null = null;
+function lavaImage(key: "crust" | "flow" | "mask", url: string): HTMLImageElement | null {
+  if (typeof document === "undefined") return null;
+  let im = lavaImgs[key];
+  if (!im) {
+    im = new Image();
+    im.src = `${(import.meta.env?.BASE_URL as string | undefined) ?? "/"}${url}`;
+    lavaImgs[key] = im;
+  }
+  return im.complete && im.naturalWidth > 0 ? im : null;
+}
+function drawLavaSurface(ctx: CanvasRenderingContext2D, t: number): void {
+  const crust = lavaImage("crust", "textures/lava/lava_crust.webp");
+  const flow = lavaImage("flow", "textures/lava/lava_flow.webp");
+  const mask = lavaImage("mask", "sprites/ground/volcanic_wastes_lava.webp");
+  if (!crust || !flow || !mask) return;
+  if (!lavaOff) lavaOff = document.createElement("canvas");
+  const off = lavaOff;
+  const g = off.getContext("2d")!;
+  const pc = g.createPattern(crust, "repeat");
+  const pf = g.createPattern(flow, "repeat");
+  if (!pc || !pf) return;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 1.3);
+  for (const [bx, by, bw, bh] of LAVA_BOXES) {
+    const w = Math.ceil(bw * LAVA_PX);
+    const h = Math.ceil(bh * LAVA_PX);
+    if (off.width < w) off.width = w;
+    if (off.height < h) off.height = h;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = "copy";
+    g.globalAlpha = 1;
+    // crust: 512px covers ~36 map units, drifting slowly
+    const sc = (36 * LAVA_PX) / 512;
+    pc.setTransform(new DOMMatrix().translate(-bx * LAVA_PX + t * 3.2, -by * LAVA_PX + t * 1.4).scale(sc));
+    g.fillStyle = pc;
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = "lighter";
+    // the molten flow underneath, sliding the other way, breathing
+    const sf = (60 * LAVA_PX) / 512;
+    pf.setTransform(new DOMMatrix().translate(-bx * LAVA_PX - t * 7, -by * LAVA_PX + t * 4.5).scale(sf));
+    g.fillStyle = pf;
+    g.globalAlpha = 0.55 + 0.3 * pulse;
+    g.fillRect(0, 0, w, h);
+    pf.setTransform(new DOMMatrix().translate(-bx * LAVA_PX + t * 5, -by * LAVA_PX - t * 6).scale(sf * 1.7).rotate(40));
+    g.globalAlpha = 0.3 + 0.2 * (1 - pulse);
+    g.fillRect(0, 0, w, h);
+    // only inside the pool
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(mask, bx + 200, by + 120, bw, bh, 0, 0, w, h);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(off, 0, 0, w, h, bx, by, bw, bh);
+  }
+}
+
+function riverPoint(f: number): readonly [number, number] {
+  const n = LAVA_RIVER.length - 1;
+  const i = Math.min(n - 1, Math.floor(f * n));
+  const k = f * n - i;
+  const a = LAVA_RIVER[i]!;
+  const b = LAVA_RIVER[i + 1]!;
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+}
+
+/**
+ * O VULCÃO — the small volcano in the corner is alive: a thick plume of smoke and ash leaning with the
+ * wind, the crater breathing light, molten lava pulsing down its river into the pool, and every few
+ * seconds an eruption — a flash in the crater and lava bombs thrown in high arcs that crash down into
+ * the pools and on the slopes, splashing on landing.
+ */
+function drawVolcano(ctx: CanvasRenderingContext2D, t: number, lite: boolean): void {
+  const [cx, cy] = CRATER;
+  const smoke = tintedPuff(70, 64, 62);
+  const hot = tintedPuff(255, 150, 40);
+  const white = tintedPuff(255, 225, 140);
+  const ERUPT = 9; // seconds between eruptions
+  const since = t % ERUPT;
+  const erupting = since < 3.2;
+  const surge = erupting ? Math.max(0, 1 - since / 3.2) : 0;
+  // plume
+  if (smoke) {
+    ctx.globalCompositeOperation = "source-over";
+    const n = lite ? 6 : 12;
+    for (let i = 0; i < n; i++) {
+      const life = 7;
+      const k = ((t + (i / n) * life) % life) / life;
+      const r = 6 + k * 34 + surge * 8;
+      // the wind takes the plume away over the map, rising as it goes
+      const x = cx - k * 90 + Math.sin(t * 0.5 + i) * 4 * k;
+      const y = cy - 4 - k * 26 + k * k * 30 - surge * k * 12;
+      ctx.globalAlpha = 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (1 - k * 0.45);
+      ctx.drawImage(smoke, x - r, y - r, r * 2, r * 2);
+    }
+  }
+  ctx.globalCompositeOperation = "lighter";
+  // the crater breathes, and flares when it erupts
+  if (hot) {
+    const r = 16 + 3 * Math.sin(t * 2.1) + surge * 16;
+    ctx.globalAlpha = 0.45 + 0.15 * Math.sin(t * 3.3) + surge * 0.5;
+    ctx.drawImage(hot, cx - r, cy - r * 0.7, r * 2, r * 1.4);
+    // glow lighting the underside of the plume
+    ctx.globalAlpha = 0.12 + surge * 0.3;
+    ctx.drawImage(hot, cx - 22, cy - 52, 44, 50);
+  }
+  // molten pulses running down the river
+  if (white) {
+    const pulses = lite ? 4 : 9;
+    for (let i = 0; i < pulses; i++) {
+      const f = ((t * 0.09 + i / pulses) % 1);
+      const [x, y] = riverPoint(f);
+      const r = 3.2 - f * 1.2;
+      ctx.globalAlpha = 0.55 * (1 - f * 0.5);
+      ctx.drawImage(white, x - r, y - r * 0.8, r * 2, r * 1.6);
+    }
+  }
+  // lava bombs
+  if (erupting && white) {
+    const bombs = lite ? 4 : 9;
+    for (let i = 0; i < bombs; i++) {
+      const slot = Math.floor(t / ERUPT);
+      const delay = hash(slot * 3.1 + i) * 0.9;
+      const dur = 1.5 + hash(slot * 5.3 + i) * 0.8;
+      const f = (since - delay) / dur;
+      if (f < 0) continue;
+      const tgt = BOMB_TARGETS[Math.floor(hash(slot * 7.7 + i * 1.3) * BOMB_TARGETS.length)]!;
+      const ex = tgt[0] + (hash(slot + i * 9) - 0.5) * 24;
+      const ey = tgt[1] + (hash(slot * 2 + i * 4) - 0.5) * 16;
+      const apex = 28 + hash(slot * 9.1 + i) * 34;
+      const pos = (g: number) => [cx + (ex - cx) * g, cy + (ey - cy) * g - apex * 4 * g * (1 - g)] as const;
+      if (f < 1) {
+        const [x, y] = pos(f);
+        const [px, py] = pos(Math.max(0, f - 0.07));
+        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = "rgb(255,120,30)";
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.drawImage(white, x - 3, y - 3, 6, 6);
+      } else if (f < 1.6) {
+        // impact: a flash and a burst of droplets
+        const k = (f - 1) / 0.6;
+        ctx.globalAlpha = 0.8 * (1 - k);
+        const r = 6 + k * 14;
+        ctx.drawImage(white, ex - r, ey - r * 0.7, r * 2, r * 1.4);
+        for (let d = 0; d < 6; d++) {
+          const a = (d / 6) * Math.PI * 2 + i;
+          const fl = Math.min(1, k * 1.6);
+          const x = ex + Math.cos(a) * 12 * fl;
+          const y = ey + Math.sin(a) * 9 * fl - 16 * 4 * fl * (1 - fl) * 0.5;
+          ctx.globalAlpha = 0.9 * (1 - k);
+          ctx.fillStyle = "rgb(255,190,80)";
+          ctx.fillRect(x - 1, y - 1, 2, 2);
+        }
+      }
+    }
+  }
+}
 
 /**
  * CINZA VIVA — over the still ash-plain picture: heat smoke curling off each lava pool and leaning
@@ -149,6 +326,8 @@ export function drawVolcanicAmbience(ctx: CanvasRenderingContext2D, timeMs: numb
   const t = timeMs / 1000;
   const sprite = puffSprite();
   ctx.save();
+  if (!lite) drawLavaSurface(ctx, t);
+  drawVolcano(ctx, t, lite);
   LAVA_POOLS.forEach(([cx, cy, R], l) => {
     // smoke: dark grey puffs, a few per pool
     if (sprite) {
@@ -178,8 +357,81 @@ export function drawVolcanicAmbience(ctx: CanvasRenderingContext2D, timeMs: numb
         ctx.drawImage(heat, cx - r + w * 3, cy - r * 0.8 - 6 - k * 8, r * 2, r * 1.6);
       }
     }
-    // sparks
     ctx.globalCompositeOperation = "lighter";
+    // the molten surface churns: slow bright patches drifting across the pool
+    const glow = tintedPuff(255, 150, 40);
+    if (glow) {
+      for (let k = 0; k < (lite ? 2 : 4); k++) {
+        const ang = t * (0.15 + 0.07 * k) + k * 1.9 + l;
+        const px = cx + Math.cos(ang) * R * 0.45;
+        const py = cy + Math.sin(ang * 1.3) * R * 0.3;
+        const r = R * (0.35 + 0.08 * Math.sin(t * 0.9 + k));
+        ctx.globalAlpha = 0.16 + 0.08 * Math.sin(t * 1.7 + k * 2 + l);
+        ctx.drawImage(glow, px - r, py - r * 0.75, r * 2, r * 1.5);
+      }
+    }
+    // splashes: a bubble swells and bursts, throwing glowing droplets that arc, land and cool
+    const hotDot = tintedPuff(255, 215, 120);
+    const emitters = lite ? 2 : Math.max(3, Math.round(R / 9));
+    for (let e = 0; e < emitters; e++) {
+      const cycle = 2.4 + hash(l * 11 + e) * 2.2;
+      const tt = t / cycle + hash(l * 5 + e * 3);
+      const ph = tt % 1;
+      const slot = Math.floor(tt);
+      const ang = hash(slot * 1.3 + e + l * 7) * Math.PI * 2;
+      const dd = Math.sqrt(hash(slot * 2.9 + e * 5 + l)) * R * 0.7;
+      const bx = cx + Math.cos(ang) * dd;
+      const by = cy + Math.sin(ang) * dd * 0.78;
+      // 0–0.3: the bubble swells; 0.3–1: the burst
+      if (ph < 0.3 && hotDot) {
+        const k = ph / 0.3;
+        const r = 2 + k * 4.5;
+        ctx.globalAlpha = 0.35 + 0.5 * k;
+        ctx.drawImage(hotDot, bx - r, by - r * 0.8, r * 2, r * 1.6);
+        continue;
+      }
+      const k = (ph - 0.3) / 0.7; // 0 → 1 after the burst
+      if (k < 0.15 && hotDot) {
+        // the flash of the burst itself
+        ctx.globalAlpha = 0.9 * (1 - k / 0.15);
+        const r = 7 + k * 20;
+        ctx.drawImage(hotDot, bx - r, by - r * 0.7, r * 2, r * 1.4);
+      }
+      const drops = lite ? 4 : 7;
+      for (let i = 0; i < drops; i++) {
+        const da = (i / drops) * Math.PI * 2 + hash(slot * 3.7 + i + e) * 0.8;
+        const sp = 9 + hash(slot * 4.1 + i * 2 + e) * 14; // outward reach
+        const up = 16 + hash(slot * 6.3 + i + e * 2) * 22; // how high it is thrown
+        const flight = Math.min(1, k / 0.55);
+        const ox = Math.cos(da) * sp * flight;
+        const oy = Math.sin(da) * sp * flight * 0.75;
+        const lift = up * 4 * flight * (1 - flight); // a parabola: up, then down
+        const x = bx + ox;
+        const y = by + oy - lift;
+        if (flight < 1) {
+          // the drop and its short glowing trail
+          const px = bx + Math.cos(da) * sp * Math.max(0, flight - 0.08);
+          const py = by + Math.sin(da) * sp * Math.max(0, flight - 0.08) * 0.75 - up * 4 * Math.max(0, flight - 0.08) * (1 - Math.max(0, flight - 0.08));
+          ctx.globalAlpha = 0.95;
+          ctx.strokeStyle = "rgb(255,140,30)";
+          ctx.lineWidth = 2;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.fillStyle = "rgb(255,225,140)";
+          ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+        } else if (hotDot) {
+          // landed: a small glowing spatter that cools from yellow to dull red and fades
+          const cool = (k - 0.55) / 0.45;
+          ctx.globalAlpha = 0.7 * (1 - cool);
+          const r = 1.6 + (1 - cool) * 1.2;
+          ctx.drawImage(hotDot, x - r, y - r * 0.7, r * 2, r * 1.4);
+        }
+      }
+    }
+    // loose sparks riding the heat
     const sparks = lite ? 3 : 7;
     for (let i = 0; i < sparks; i++) {
       const life = 1.6 + hash(l * 7 + i) * 1.4;
