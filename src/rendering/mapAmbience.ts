@@ -152,7 +152,7 @@ const BOMB_TARGETS: readonly (readonly [number, number])[] = [[824, 32], [800, 2
  * underneath it the other way and the heat pulses. Drawn into each pool through the pool's own shape
  * (a mask rendered with the map), so it fills the pools exactly and nothing else.
  */
-const LAVA_BOXES: readonly (readonly [number, number, number, number])[] = [[757, -25, 159, 112], [331, 212, 57, 57], [-20, 220, 103, 109], [606, 545, 272, 92], [9, 554, 148, 70], [161, 561, 119, 58]];
+const LAVA_BOXES: readonly (readonly [number, number, number, number])[] = [[754, -31, 171, 121], [927, -2, 68, 62], [329, 210, 54, 61], [-22, 216, 111, 123], [603, 534, 292, 105], [13, 551, 147, 73], [158, 557, 124, 61]];
 const LAVA_PX = 2; // detail of the moving surface, pixels per map unit
 const lavaImgs: { crust?: HTMLImageElement; flow?: HTMLImageElement; mask?: HTMLImageElement } = {};
 let lavaOff: HTMLCanvasElement | null = null;

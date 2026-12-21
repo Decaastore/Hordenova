@@ -87,8 +87,8 @@ export const PATCH_NOTES: readonly PatchNoteEntry[] = [
         ptBR: "Floresta Antiga: campos, mata fechada de árvores e pinheiros, lagos parados, estrada de terra com marcas de roda, cabanas com chaminé soltando fumaça e lampiões que acendem à noite.",
       },
       {
-        en: "Volcanic Wastes: ash and black basalt with irregular, natural-shaped lava lakes that really move — the molten surface flows, bubbles and splashes — plus a small volcano in a corner that smokes, erupts every few seconds and feeds a lava river into the nearest lake.",
-        ptBR: "Ermos Vulcânicos: cinza e basalto preto com lagos de lava de formato natural e irregular que se mexem de verdade — a lava escorre, borbulha e respinga — e um pequeno vulcão num canto que solta fumaça, entra em erupção a cada poucos segundos e alimenta um rio de lava até o lago mais próximo.",
+        en: "Volcanic Wastes: ash and black basalt with irregular, natural-shaped lava lakes that really move — the molten surface flows, bubbles and splashes — plus a small volcano in a corner — a real cone with a lava-filled crater and flows running down its slope — that smokes, erupts every few seconds and feeds a lava river into the nearest lake.",
+        ptBR: "Ermos Vulcânicos: cinza e basalto preto com lagos de lava de formato natural e irregular que se mexem de verdade — a lava escorre, borbulha e respinga — e um pequeno vulcão num canto — um cone de verdade, com a cratera cheia de lava e fluxos escorrendo pela encosta — que solta fumaça, entra em erupção a cada poucos segundos e alimenta um rio de lava até o lago mais próximo.",
       },
       {
         en: "Cursed Desert: sandy ground with wind-carved dune ridges, an old half-buried paved road, sandstone ruins and dead shrubs, with dust devils wandering across the sand.",
