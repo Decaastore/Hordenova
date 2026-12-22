@@ -21,6 +21,7 @@ import type { LocomotionState } from "./locomotion";
 import { gaitPhase } from "./locomotion";
 import { bossHeadroom, drawEnemySprite, ensureEnemySpritesLoading, getBossSprite, getEnemySprite, setSpriteHitFlash, sheetFootprint, spriteHeadroom } from "./enemySprites";
 import { BOSS_ATTACK_ANIM_MS, BOSS_SHEETS, type BossEffect } from "./bossSheets";
+import { dustBurst, energyArcs, groundFissures, lightMotes, risingWisps } from "./bossFx";
 import { getTowerAim, getTowerSprite, TOWER_VIEW_SIN_ELEV, type LoadedTowerSprite } from "./towerSprites";
 import { drawEmbers, drawFire, drawSmokeColumn } from "./fireFx";
 
@@ -3292,8 +3293,7 @@ export function drawEnemyHpBar(ctx: CanvasRenderingContext2D, enemy: EnemyInstan
 // ---------------------------------------------------------------------------
 // BOSS BODY — the baked, animated creature (bossSheets.ts) plus its live
 // effects, all derived from real state every frame (no particle pool to leak):
-//  - a rune circle turning under its feet (main bosses: two counter-rotating
-//    rings with runes; mini-bosses: one),
+//  - its own light spilling on the ground under its feet (light only, no rings),
 //  - its signature particles rising around the body (embers, frost, spores,
 //    souls... per boss),
 //  - a glowing outline in its color, pulsing faster and red-hot when enraged,
@@ -3351,14 +3351,9 @@ function drawBossBody(ctx: CanvasRenderingContext2D, enemy: EnemyInstance, angle
     const half = (((locomotion.distance / (entry.stride / 2)) % 1) + 1) % 1;
     if (half < 0.35) {
       const t = half / 0.35;
-      ctx.save();
-      ctx.globalAlpha = (1 - t) * (main ? 0.45 : 0.3);
-      ctx.strokeStyle = "rgba(225,210,185,0.9)";
-      ctx.lineWidth = 1.6 * (1 - t) + 0.4;
-      ctx.beginPath();
-      ctx.ellipse(0, groundY, height * (0.25 + 0.4 * t), height * (0.09 + 0.14 * t), 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+      // the heavy step kicks dust and grit off the ground
+      const step = Math.floor(locomotion.distance / (entry.stride / 2));
+      dustBurst(ctx, 0, groundY, t, height * (main ? 0.55 : 0.4), main ? 6 : 4, seed + step * 3.7, 0.36);
     }
   }
 
@@ -3384,14 +3379,12 @@ function drawBossBody(ctx: CanvasRenderingContext2D, enemy: EnemyInstance, angle
   if (attack !== null) {
     const t = attack;
     const chestY = foot.footY - height * 0.55;
+    // the blow lands: the ground cracks under it, dust and rock are blasted outward
+    const burstSeed = seed + Math.floor(boss.nextAbilityAtMs / 97);
+    groundFissures(ctx, 0, groundY, height * 1.1, Math.min(1, t * 2.5), Math.max(0, 1 - t * 1.3), burstSeed, 0.38);
+    dustBurst(ctx, 0, groundY, t, height * 1.3, main ? 14 : 9, burstSeed, 0.38);
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = Math.max(0, 1 - t) * 0.85;
-    ctx.strokeStyle = glow;
-    ctx.lineWidth = 3.2 * (1 - t) + 0.6;
-    ctx.beginPath();
-    ctx.ellipse(0, groundY, height * (0.3 + 1.1 * t), height * (0.11 + 0.4 * t), 0, 0, Math.PI * 2);
-    ctx.stroke();
     const flash = ctx.createRadialGradient(0, chestY, 0, 0, chestY, height * 0.7);
     flash.addColorStop(0, hexToRgbaLocal(glow, 0.55 * Math.max(0, 1 - t * 1.6)));
     flash.addColorStop(1, hexToRgbaLocal(glow, 0));
@@ -3410,65 +3403,38 @@ function drawBossBody(ctx: CanvasRenderingContext2D, enemy: EnemyInstance, angle
     if (main) drawFire(ctx, 0, groundY + 1, timeMs + 300, 0.22, 10);
   }
 
-  // 8. Shield ability: a hexagonal energy bubble while it holds.
+  // 8. Shield ability: electric arcs crawling over an invisible shell while it holds.
   if (boss.shieldUntilMs !== null && timeMs < boss.shieldUntilMs) {
+    // a crackling energy shell: arcs crawling over it and a faint charge in the air, no outline
     const r = height * 0.62;
     const cy = foot.footY - height * 0.5;
+    const col = entry?.glow ?? "#9fdcff";
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.strokeStyle = hexToRgbaLocal(entry?.glow ?? "#9fdcff", 0.55 + 0.25 * pulse);
-    ctx.fillStyle = hexToRgbaLocal(entry?.glow ?? "#9fdcff", 0.08);
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + timeMs / 2400;
-      const x = Math.cos(a) * r;
-      const y = cy + Math.sin(a) * r * 0.92;
-      if (k === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    const haze = ctx.createRadialGradient(0, cy, r * 0.5, 0, cy, r * 1.05);
+    haze.addColorStop(0, hexToRgbaLocal(col, 0));
+    haze.addColorStop(0.85, hexToRgbaLocal(col, 0.07 + 0.04 * pulse));
+    haze.addColorStop(1, hexToRgbaLocal(col, 0));
+    ctx.fillStyle = haze;
+    ctx.fillRect(-r * 1.1, cy - r * 1.1, r * 2.2, r * 2.2);
     ctx.restore();
+    energyArcs(ctx, 0, cy, r, timeMs, seed, hexToRgbaLocal(col, 1), main ? 5 : 3);
   }
 }
 
-function drawBossRuneCircle(ctx: CanvasRenderingContext2D, groundY: number, height: number, color: string, timeMs: number, main: boolean, enraged: boolean): void {
+function drawBossRuneCircle(ctx: CanvasRenderingContext2D, groundY: number, height: number, color: string, _timeMs: number, main: boolean, _enraged: boolean): void {
+  // the boss's own light spilling onto the ground around its feet — light only, no drawn rings
   const rx = height * (main ? 0.6 : 0.46);
   const ry = rx * 0.36;
-  const spin = timeMs / (enraged ? 900 : 2600);
   ctx.save();
   ctx.translate(0, groundY);
+  ctx.scale(1, ry / rx);
   ctx.globalCompositeOperation = "lighter";
   const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, rx * 1.2);
-  pool.addColorStop(0, hexToRgbaLocal(color, main ? 0.28 : 0.2));
+  pool.addColorStop(0, hexToRgbaLocal(color, main ? 0.24 : 0.17));
   pool.addColorStop(1, hexToRgbaLocal(color, 0));
   ctx.fillStyle = pool;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, rx * 1.2, ry * 1.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const ring = (radius: number, dir: number, ticks: number, alpha: number) => {
-    ctx.strokeStyle = hexToRgbaLocal(color, alpha);
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, radius, radius * 0.36, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let k = 0; k < ticks; k++) {
-      const a = (k / ticks) * Math.PI * 2 + spin * dir;
-      const x = Math.cos(a) * radius;
-      const y = Math.sin(a) * radius * 0.36;
-      ctx.beginPath();
-      // a small rune glyph: a tick with a crossbar
-      ctx.moveTo(x - 1.6, y);
-      ctx.lineTo(x + 1.6, y);
-      ctx.moveTo(x, y - 1.2);
-      ctx.lineTo(x, y + 1.2);
-      ctx.stroke();
-    }
-  };
-  ring(rx, 1, main ? 12 : 8, main ? 0.55 : 0.42);
-  if (main) ring(rx * 0.68, -1.6, 7, 0.38);
+  ctx.fillRect(-rx * 1.2, -rx * 1.2, rx * 2.4, rx * 2.4);
   ctx.restore();
 }
 
@@ -3594,7 +3560,7 @@ export function drawBossAura(
  * shockwave when it lands, and the barrier (gold) / harden (stone) shell.
  * Drawn on the ground under the creature.
  */
-export function drawBossFury(ctx: CanvasRenderingContext2D, enemy: EnemyInstance, timeMs: number): void {
+export function drawBossFury(ctx: CanvasRenderingContext2D, enemy: EnemyInstance, timeMs: number, groundOnly = false): void {
   const st = enemy.boss;
   if (!st || st.nextRoarAtMs === undefined) return;
   const { x, y } = enemy.position;
@@ -3602,45 +3568,34 @@ export function drawBossFury(ctx: CanvasRenderingContext2D, enemy: EnemyInstance
   const tele = st.roarTelegraphRemainingMs ?? 0;
   ctx.save();
   if (tele > 0) {
+    // the roar winds up: the ground splits open outward toward the edge it will reach, heat
+    // glowing brighter in the cracks, grit trembling off the ground along them
     const k = 1 - tele / Math.max(1, st.roarTelegraphTotalMs ?? 1);
-    ctx.fillStyle = `rgba(255,90,30,${0.08 + 0.14 * k})`;
-    ctx.beginPath();
-    ctx.ellipse(x, y, R * k, R * k * 0.62, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = `rgba(255,60,20,${0.55 + 0.4 * Math.abs(Math.sin(timeMs / 90))})`;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([14, 8]);
-    ctx.lineDashOffset = -timeMs / 30;
-    ctx.beginPath();
-    ctx.ellipse(x, y, R, R * 0.62, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    const roarSeed = enemy.id.length * 5.3 + Math.floor((st.nextRoarAtMs ?? 0) / 101);
+    groundFissures(ctx, x, y, R, 0.25 + 0.75 * k, 0.35 + 0.65 * k * (0.8 + 0.2 * Math.sin(timeMs / 70)), roarSeed, 0.62);
+    dustBurst(ctx, x, y, ((timeMs / 700) % 1), R * (0.3 + 0.7 * k), 10, roarSeed + Math.floor(timeMs / 700), 0.62);
   }
   const since = st.roarSinceMs ?? 99_999;
   if (since < 600) {
+    // the roar lands: a wall of dust and rock rolls out over the whole area while the cracks cool
     const u = since / 600;
-    ctx.strokeStyle = `rgba(255,140,60,${1 - u})`;
-    ctx.lineWidth = 8 * (1 - u) + 1;
-    ctx.beginPath();
-    ctx.ellipse(x, y, R * (0.3 + 0.75 * u), R * (0.3 + 0.75 * u) * 0.62, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    const roarSeed = enemy.id.length * 5.3 + Math.floor(((st.nextRoarAtMs ?? 0) - since) / 101);
+    groundFissures(ctx, x, y, R, 1, Math.max(0, 1 - u * 1.4), roarSeed, 0.62);
+    dustBurst(ctx, x, y, u, R * 1.05, 22, roarSeed, 0.62);
   }
-  if (st.barrierUntilMs != null) {
+  if (st.barrierUntilMs != null && !groundOnly) {
     const r = st.isMainBoss ? 46 : 30;
     const g = ctx.createRadialGradient(x, y - r * 0.4, r * 0.2, x, y - r * 0.4, r);
     const c = st.isMainBoss ? "255,216,120" : "200,204,216";
     g.addColorStop(0, `rgba(${c},0.05)`);
     g.addColorStop(0.8, `rgba(${c},${0.22 + 0.08 * Math.sin(timeMs / 120)})`);
     g.addColorStop(1, `rgba(${c},0)`);
+    ctx.globalCompositeOperation = "lighter";
     ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y - r * 0.4, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = `rgba(${c},0.8)`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x, y - r * 0.4, r * 0.92, Math.PI * 1.05, Math.PI * 1.95);
-    ctx.stroke();
+    ctx.fillRect(x - r, y - r * 1.4, r * 2, r * 2);
+    ctx.globalCompositeOperation = "source-over";
+    // a ward of light: motes streaming up around the body (gold), or grit flaking off stone skin
+    lightMotes(ctx, x, y, r * 0.8, r * 2.2, timeMs, enemy.id.length * 2.3, `rgb(${c})`, st.isMainBoss ? 18 : 10);
   }
   ctx.restore();
 }
@@ -3656,16 +3611,10 @@ export function drawTowerBossAlert(ctx: CanvasRenderingContext2D, tower: { posit
   const { x, y } = tower.position;
   const fade = Math.min(1, left / 600) * Math.min(1, (totalMs - left) / 120 + 0.2);
   ctx.save();
-  // two rings rippling out from the tower's foot
-  for (let k = 0; k < 2; k++) {
-    const p = ((timeMs / 900) + k * 0.5) % 1;
-    ctx.globalAlpha = fade * (1 - p) * 0.85;
-    ctx.strokeStyle = "#ff3a32";
-    ctx.lineWidth = 2.5 * (1 - p) + 0.8;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 6, 16 + p * 26, (16 + p * 26) * 0.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  // the blow shakes the tower: dust and broken stone burst from its foot, then smoke hangs on
+  const hitT = (totalMs - left) / 900;
+  dustBurst(ctx, x, y + 6, hitT, 34, 10, x * 0.37 + y, 0.5);
+  risingWisps(ctx, x, y + 4, 14, 40, timeMs, x + y, [70, 64, 60], 4, 0.35 * fade);
   // the badge: a red shield with a white "!"
   const bob = Math.sin(timeMs / 170) * 2.2;
   const pop = Math.min(1, (totalMs - left) / 180);
@@ -3707,19 +3656,8 @@ export function drawTowerStun(ctx: CanvasRenderingContext2D, tower: { position: 
   if (!tower.roarStunMs || tower.roarStunMs <= 0) return;
   const { x, y } = tower.position;
   ctx.save();
-  for (let k = 0; k < 3; k++) {
-    const a = timeMs / 180 + (k / 3) * Math.PI * 2;
-    const px = x + Math.cos(a) * 13, py = y - 40 + Math.sin(a) * 4;
-    ctx.fillStyle = Math.sin(a) > 0 ? "#ffd040" : "rgba(255,208,64,0.6)";
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const an = (i / 10) * Math.PI * 2 - Math.PI / 2;
-      const r = i % 2 ? 2 : 4.6;
-      ctx.lineTo(px + Math.cos(an) * r, py + Math.sin(an) * r);
-    }
-    ctx.closePath();
-    ctx.fill();
-  }
+  // the roar's shock still in the stone: short arcs spitting over the tower's top
+  energyArcs(ctx, x, y - 36, 12, timeMs, x * 0.11 + y, "rgba(255,200,90,1)", 3);
   ctx.restore();
 }
 
@@ -3740,16 +3678,9 @@ export function drawEnrageShieldRing(ctx: CanvasRenderingContext2D, enemy: Enemy
   const pulse = 0.9 + 0.1 * Math.sin(timeMs / 260);
   const radius = baseRadius * pulse;
 
-  ctx.save();
-  ctx.strokeStyle = STATUS_COLORS.enrageShield;
-  ctx.globalAlpha = 0.75;
-  ctx.lineWidth = enemy.boss.isMainBoss ? 2.6 : 2;
-  ctx.setLineDash([7, 6]);
-  ctx.lineDashOffset = -(timeMs / 25) % 13; // slow rotation read — a living ward, not a static ring
-  ctx.beginPath();
-  ctx.arc(enemy.position.x, enemy.position.y, radius, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
+  // dark violet smoke boiling off the body, with arcs of the ward crackling through it
+  risingWisps(ctx, enemy.position.x, enemy.position.y + 6, radius * 0.9, radius * 2.2, timeMs, enemy.id.length * 3.1, [92, 60, 140], enemy.boss.isMainBoss ? 10 : 6, 0.45);
+  energyArcs(ctx, enemy.position.x, enemy.position.y - radius * 0.6, radius, timeMs, enemy.id.length, STATUS_COLORS.enrageShield, enemy.boss.isMainBoss ? 3 : 2);
 }
 
 /** Pulsing golden aura marking an Elite spawn (spec section 5) — a consistent "this one's different" cue independent of its base archetype's own theme color. */

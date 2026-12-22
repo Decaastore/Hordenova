@@ -378,6 +378,20 @@ export class Effects {
   }
 
   // ------------------------------------------------------------ recipes
+  /**
+   * EFEITOS DE VERDADE (Dec 2026) — where a blow hits the ground: matter thrown outward low along
+   * it (dust, fire, frost mist…) plus chips arcing out and falling back, instead of a flat ring.
+   */
+  groundBurst(ground: THREE.Vector3, color: THREE.ColorRepresentation, colorEnd: THREE.ColorRepresentation, radius: number, chips: THREE.ColorRepresentation | null = "#3e352c", alpha = 0.45) {
+    const n = Math.max(8, Math.round(radius / 3));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+      const d = radius * (0.15 + Math.random() * 0.2);
+      this.smoke.emit(ground.clone().add(new THREE.Vector3(Math.cos(a) * d, 2, Math.sin(a) * d)), { count: 1, color, colorEnd, size: radius * 0.22, life: 0.9, speed: radius * 1.6, up: 4, grow: 2, alpha, drag: 3, radius: 1 });
+    }
+    if (chips) this.smoke.emit(ground.clone().setY(ground.y + 2), { count: Math.round(n * 0.8), color: chips, colorEnd: chips, size: 1.6, life: 0.8, speed: radius * 1.4, up: 50, alpha: 0.95, drag: 0.4, radius: 2, gravity: 160 });
+  }
+
   muzzle(at: THREE.Vector3, color: THREE.ColorRepresentation, big = false) {
     this.glow.emit(at, { count: big ? 26 : 10, color: "#ffffff", colorEnd: color, size: big ? 9 : 5, life: 0.18, speed: big ? 60 : 35, grow: 0.4, drag: 6 });
   }
@@ -386,15 +400,18 @@ export class Effects {
     const k = special ? 2.2 : 1;
     switch (type) {
       case "INFERNO":
-        this.glow.emit(at, { count: Math.round(34 * k), color: "#fff1b0", colorEnd: "#ff3a0a", size: 11 * k, life: 0.55, speed: 55 * k, up: 18, grow: 1.6, drag: 3.5, radius: 3 });
+        // a burst of flame, not a ball of light: fewer, smaller tongues that redden fast, so hits piling up on a boss never white it out
+        this.glow.emit(at, { count: Math.round(12 * k), color: "#ffd890", colorEnd: "#c81e04", size: 6 * k, life: 0.45, speed: 55 * k, up: 18, grow: 1.4, drag: 3.5, radius: 3 });
         this.glow.emit(at, { count: Math.round(20 * k), color: "#ffb347", colorEnd: "#ff2a00", size: 2.6, life: 1.1, speed: 90 * k, up: 40, gravity: 120, drag: 1, sizeJitter: 0.5 });
         this.smoke.emit(at.clone().add(new THREE.Vector3(0, 6, 0)), { count: Math.round(10 * k), color: "#3a2a22", colorEnd: "#15110f", size: 14 * k, life: 1.4, speed: 14, up: 22, grow: 2.4, alpha: 0.55, drag: 1.5, radius: 4 });
-        this.rings.ring(ground, "#ff6a1a", 4, 34 * k, 0.5);
+        this.groundBurst(ground, "#5a3a26", "#1a120c", 34 * k);
+        for (let i = 0; i < Math.round(4 * k); i++) this.flame(ground.clone().add(new THREE.Vector3((Math.random() - 0.5) * 30 * k, 1, (Math.random() - 0.5) * 30 * k)), 0.9 * k, "#ff5a14");
         break;
       case "FROSTBORN":
         this.glow.emit(at, { count: Math.round(26 * k), color: "#ffffff", colorEnd: "#4fc8ff", size: 6 * k, life: 0.6, speed: 70 * k, up: 10, gravity: 60, drag: 2.5, sizeJitter: 0.6 });
         this.glow.emit(at, { count: Math.round(14 * k), color: "#dff6ff", colorEnd: "#6ad8ff", size: 2.2, life: 1.2, speed: 25, up: 6, gravity: -6, drag: 1.2, radius: 10 * k });
-        this.rings.ring(ground, "#7fe2ff", 4, 30 * k, 0.6);
+        this.groundBurst(ground, "#e8f6ff", "#8ab8d8", 30 * k, null, 0.3);
+        this.glow.emit(ground.clone().setY(ground.y + 2), { count: Math.round(14 * k), color: "#ffffff", colorEnd: "#7fd0ff", size: 1.8, life: 0.7, speed: 60 * k, up: 20, gravity: 120, drag: 1, radius: 3 });
         break;
       case "STORMCALLER":
         this.glow.emit(at, { count: Math.round(22 * k), color: "#ffffff", colorEnd: "#9a6bff", size: 3 * k, life: 0.35, speed: 110 * k, gravity: 90, drag: 2, sizeJitter: 0.6 });
@@ -404,7 +421,7 @@ export class Effects {
         this.glow.emit(at, { count: Math.round(16 * k), color: "#fff2c8", colorEnd: "#ff9a3a", size: 2.4 * k, life: 0.45, speed: 95 * k, gravity: 160, drag: 1.6, sizeJitter: 0.6 });
         this.glow.emit(at, { count: 4, color: "#fff6dc", colorEnd: "#ffb050", size: 10 * k, life: 0.14, speed: 0, grow: 1.6 });
         this.smoke.emit(at, { count: Math.round(5 * k), color: "#5a4a3a", colorEnd: "#2a221c", size: 8, life: 0.8, speed: 18, up: 10, grow: 2, alpha: 0.45 });
-        if (special) this.rings.ring(ground, "#ffd27a", 4, 40, 0.5);
+        if (special) this.groundBurst(ground, "#6a5a48", "#1e1814", 40);
     }
   }
 
@@ -750,7 +767,7 @@ export class Effects {
     }
     const hit = at.clone();
     hit.y += 8;
-    this.rings.ring(at.clone().setY(at.y + 1), c1, 4, 34, 0.5);
+    this.groundBurst(at.clone().setY(at.y + 1), style === "FREEZE" ? "#e8f6ff" : style === "CURSE" ? "#4a1a7a" : "#5a4a3a", style === "FREEZE" ? "#8ab8d8" : style === "CURSE" ? "#12061e" : "#16120e", 34, style === "FREEZE" ? "#cfefff" : "#3e352c");
     this.glow.emit(hit, { count: 22, color: c0, colorEnd: c1, size: 4, life: 0.7, speed: 70, up: 30, gravity: 90, drag: 1.6, radius: 5 });
     if (style === "CRUSH") {
       this.smoke.emit(hit, { count: 10, color: "#5a4a3a", colorEnd: "#16120e", size: 12, life: 1.6, speed: 22, up: 14, grow: 2.4, alpha: 0.6, radius: 8 });
@@ -759,7 +776,6 @@ export class Effects {
     } else if (style === "BURN") {
       for (let i = 0; i < 8; i++) this.flame(hit.clone().add(new THREE.Vector3((Math.random() - 0.5) * 14, Math.random() * 6, (Math.random() - 0.5) * 14)), 1.2, "#ff6a1a");
     } else {
-      this.rings.ring(hit, "#b06cff", 30, 3, 0.6);
       this.glow.emit(hit, { count: 12, color: "#f0d8ff", colorEnd: "#5a1aa8", size: 3, life: 1.4, speed: 10, up: 22, drag: 0.8, radius: 10 });
     }
   }

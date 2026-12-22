@@ -70,6 +70,37 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v228",
+    dateIso: "2026-12-22",
+    category: "BOSSES",
+    title: {
+      en: "Boss attacks look real: cracking ground, dust and rock instead of glowing rings",
+      ptBR: "Ataques dos chefes com cara de verdade: chão rachando, poeira e pedra no lugar dos anéis brilhantes",
+    },
+    description: {
+      en: "Every outlined circle and ring around the bosses is gone. Their roars, blows, shields and hits on your towers are now shown as things that physically happen on the battlefield.",
+      ptBR: "Todos os círculos e anéis desenhados em volta dos chefes saíram. O rugido, os golpes, os escudos e os ataques nas torres agora aparecem como coisas que acontecem de verdade no campo de batalha.",
+    },
+    highlights: [
+      {
+        en: "Roar: while it winds up, the ground splits open around the boss with heat glowing in the cracks and grit jumping off the ground; when it lands, a wall of dust and rock rolls out over the area.",
+        ptBR: "Rugido: enquanto ele se prepara, o chão racha em volta do chefe, com calor brilhando nas fendas e pedrinhas pulando do chão; quando o rugido sai, uma onda de poeira e pedra se espalha pela área.",
+      },
+      {
+        en: "Heavy steps and ability blows kick up dust and chips of stone; shields crackle with electric arcs; an enraged boss boils off dark smoke; the barrier is a stream of light instead of a dome.",
+        ptBR: "Os passos pesados e os golpes de habilidade levantam poeira e lascas de pedra; o escudo estala com arcos elétricos; o chefe enfurecido solta fumaça escura; a barreira virou um fluxo de luz em vez de uma cúpula.",
+      },
+      {
+        en: "A tower hit by a boss bursts with dust and broken stone, and a stunned tower spits sparks instead of cartoon stars.",
+        ptBR: "Uma torre atingida por um chefe solta poeira e pedra quebrada, e uma torre atordoada solta faíscas em vez de estrelinhas de desenho.",
+      },
+      {
+        en: "Fire, ice and special hits from your towers throw flame, frost mist and grit along the ground instead of a flat ring, and many fire hits on a boss no longer white it out.",
+        ptBR: "Os golpes de fogo, gelo e especiais das torres espalham chama, névoa de gelo e cascalho pelo chão em vez de um anel chapado, e vários golpes de fogo seguidos num chefe não deixam mais ele sumir num clarão branco.",
+      },
+    ],
+  },
+  {
     id: "v227",
     dateIso: "2026-12-22",
     category: "FIXES",

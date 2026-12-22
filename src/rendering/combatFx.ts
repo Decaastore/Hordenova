@@ -2,6 +2,7 @@ import type { TowerType } from "@/config/towerStats";
 import type { Vector2 } from "@/utils/geometry";
 import type { LightSource } from "./ambientLight";
 import { drawFire } from "./fireFx";
+import { dustBurst } from "./bossFx";
 
 /**
  * REALISTIC COMBAT EFFECTS — what a shot does when it lands, per tower:
@@ -912,13 +913,11 @@ export class CombatFx {
         ctx.lineTo(p.x, sy + s);
         ctx.stroke();
       } else if (p.kind === "ring") {
-        const r = p.size * (0.3 + 0.7 * Math.sqrt(k));
+        // the blast rolls out over the ground as a wall of dust/steam tinted by the blow, not a drawn ring
+        const [cr, cg, cb] = p.color.split(",").map(Number) as [number, number, number];
+        const tint: [number, number, number] = [Math.round(cr * 0.45 + 70), Math.round(cg * 0.45 + 60), Math.round(cb * 0.45 + 50)];
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = `rgba(${p.color},${p.alpha * (1 - k)})`;
-        ctx.lineWidth = 2 * (1 - k) + 0.4;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, r, r * 0.5, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        dustBurst(ctx, p.x, p.y, Math.min(0.999, k), p.size * 0.9, 12, p.x * 0.13 + p.y, 0.5, tint);
       }
     }
     // the meteors themselves: a molten rock wrapped in fire (or a lance of ice)

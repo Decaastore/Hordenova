@@ -1,5 +1,6 @@
 import type { Vector2 } from "@/utils/geometry";
 import type { TowerType } from "@/config/towerStats";
+import { dustBurst } from "./bossFx";
 
 /**
  * TOWER MAGIC VFX — each tower's Special Attack ("magia") gets its own
@@ -320,12 +321,7 @@ function drawPiercingShot(ctx: CanvasRenderingContext2D, c: ActiveCast): void {
   // Punch-through: shockwave ring + armor shards flying onward.
   const hit = span(c.ageMs, 50, c.totalMs);
   if (hit > 0 && hit < 1) {
-    const ringR = 6 + easeOut(hit) * 34;
-    ctx.strokeStyle = rgba(color, 0.8 * (1 - hit));
-    ctx.lineWidth = 3 * (1 - hit) + 0.5;
-    ctx.beginPath();
-    ctx.ellipse(c.to.x, c.to.y, ringR, ringR * 0.75, Math.atan2(uy, ux), 0, Math.PI * 2);
-    ctx.stroke();
+    dustBurst(ctx, c.to.x, c.to.y, hit, 40, 8, c.to.x * 0.17 + c.to.y, 0.6);
 
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = rgba("#e8dcc0", 1 - hit);
@@ -399,16 +395,12 @@ function drawChainOverload(ctx: CanvasRenderingContext2D, c: ActiveCast): void {
       jagged(ctx, sky, p, 12);
     }
     // Electric impact ring + crackle sparks on the ground.
-    const rr = 6 + easeOut(t) * 26;
-    ctx.strokeStyle = rgba(color, 0.85 * strike);
-    ctx.lineWidth = 2.4 * strike + 0.4;
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, rr, rr * 0.6, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    // the strike scorches the ground: a burst of grit and smoke where it lands
+    dustBurst(ctx, p.x, p.y, Math.min(0.999, t), 30, 7, p.x * 0.21 + p.y, 0.6, [90, 80, 96]);
     ctx.fillStyle = `rgba(236,212,255,${0.9 * strike})`;
     for (let k = 0; k < 4; k++) {
       const a = Math.random() * Math.PI * 2;
-      const d = 4 + Math.random() * rr;
+      const d = 4 + Math.random() * (6 + easeOut(t) * 26);
       ctx.beginPath();
       ctx.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 0.6, 1.1, 0, Math.PI * 2);
       ctx.fill();

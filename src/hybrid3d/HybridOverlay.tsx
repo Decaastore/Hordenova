@@ -60,31 +60,6 @@ const loc = (p: Vector2, y = 0) => {
   return new THREE.Vector3(x, y, z);
 };
 
-let starTex: THREE.Texture | null = null;
-/** A soft five-pointed star (the dizzy stars over a stunned tower). */
-function starTexture() {
-  if (starTex) return starTex;
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const x = c.getContext("2d")!;
-  const glow = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  glow.addColorStop(0, "rgba(255,255,255,0.9)");
-  glow.addColorStop(0.35, "rgba(255,220,120,0.35)");
-  glow.addColorStop(1, "rgba(255,200,80,0)");
-  x.fillStyle = glow;
-  x.fillRect(0, 0, 64, 64);
-  x.fillStyle = "#ffffff";
-  x.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    const r = i % 2 ? 7 : 17;
-    x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r);
-  }
-  x.closePath();
-  x.fill();
-  starTex = new THREE.CanvasTexture(c);
-  return starTex;
-}
 
 let blobTex: THREE.Texture | null = null;
 function blobTexture() {
@@ -1136,14 +1111,18 @@ function Creatures({
     const tele = st.roarTelegraphRemainingMs ?? 0;
     const now = performance.now();
     if (tele > 0) {
+      // the ground under it splits (drawn on the ground layer) and shakes: grit jumps off the
+      // ground across the area it will hit, and heat leaks up out of the cracks
       const k = 1 - tele / Math.max(1, st.roarTelegraphTotalMs ?? 1);
-      f.ring.visible = f.fill.visible = true;
-      f.ring.position.copy(feet);
-      f.fill.position.copy(feet).setY(0.7);
-      f.ring.scale.setScalar(r3);
-      f.fill.scale.setScalar(Math.max(0.01, r3 * k));
-      (f.ring.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.45 * Math.abs(Math.sin(now / 90));
-      (f.fill.material as THREE.MeshBasicMaterial).opacity = 0.12 + 0.18 * k;
+      f.ring.visible = f.fill.visible = false;
+      if (Math.random() < 0.6) {
+        const a = Math.random() * Math.PI * 2, d = r3 * (0.2 + 0.8 * Math.sqrt(Math.random())) * (0.4 + 0.6 * k);
+        fx.smoke.emit(feet.clone().add(new THREE.Vector3(Math.cos(a) * d, 1.5, Math.sin(a) * d)), { count: 1, color: "#8a7a64", colorEnd: "#3a3028", size: e.h * 0.07, life: 0.7, speed: 4, up: 10, grow: 1.6, alpha: 0.35, radius: 2 });
+      }
+      if (Math.random() < 0.4 * k) {
+        const a = Math.random() * Math.PI * 2, d = r3 * 0.9 * Math.random() * k;
+        fx.glow.emit(feet.clone().add(new THREE.Vector3(Math.cos(a) * d, 1, Math.sin(a) * d)), { count: 2, color: "#ffd090", colorEnd: "#ff3a0a", size: 1.4, life: 0.6, speed: 6, up: 26, drag: 1, radius: 1 });
+      }
       if (!f.windup) {
         f.windup = true;
         e.c.playOnce("roar", 1.25);
@@ -1156,14 +1135,18 @@ function Creatures({
     // the roar lands: a shockwave the size of the warning ring, dust, and a flash in its throat
     if ((st.roarSinceMs ?? 99_999) < 250 && now - f.blastAt > 800) {
       f.blastAt = now;
-      fx.rings.ring(feet, "#ff5a1a", 6, r3 / 0.65, 0.55);
-      fx.rings.ring(feet, "#ffd0a0", 3, (r3 * 0.7) / 0.65, 0.4);
+      // a wall of dust rolls out over the whole area, rock thrown up from the ground
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2 + Math.random() * 0.2, d = r3 * (0.25 + Math.random() * 0.25);
+        fx.smoke.emit(feet.clone().add(new THREE.Vector3(Math.cos(a) * d, 2, Math.sin(a) * d)), { count: 1, color: "#8a7a64", colorEnd: "#2a221c", size: e.h * 0.2, life: 1.4, speed: r3 * 1.1, up: 5, grow: 2.4, alpha: 0.45, drag: 2.4, radius: 2 });
+      }
+      fx.smoke.emit(feet.clone().setY(2), { count: 22, color: "#3e352c", colorEnd: "#2a221c", size: 2.2, life: 0.9, speed: r3 * 0.8, up: 40, alpha: 0.9, drag: 0.6, radius: e.h * 0.2, gravity: 90 });
       fx.smoke.emit(feet.clone().setY(3), { count: 18, color: "#7a6a58", colorEnd: "#2a221c", size: e.h * 0.18, life: 1.3, speed: r3 * 1.4, up: 6, grow: 2, alpha: 0.4, drag: 2.2, radius: e.h * 0.2 });
-      fx.glow.emit(e.obj.position.clone().add(new THREE.Vector3(0, e.h * 0.75, 0)), { count: 4, color: "#ffffff", colorEnd: "#ff4a1a", size: e.h * 0.35, life: 0.25, speed: 0, grow: 1.6 });
+      fx.glow.emit(e.obj.position.clone().add(new THREE.Vector3(0, e.h * 0.75, 0)), { count: 2, color: "#ffd8a0", colorEnd: "#c82a0a", size: e.h * 0.12, life: 0.2, speed: 0, grow: 1.3 });
     }
     // the barrier (main) / harden (mini)
     const up = st.barrierUntilMs != null;
-    f.dome.visible = up;
+    f.dome.visible = false;
     if (up) {
       const main = st.isMainBoss;
       const mat = f.dome.material as THREE.MeshBasicMaterial;
@@ -1174,10 +1157,9 @@ function Creatures({
       f.dome.rotation.y += 0.02;
       if (!f.barrier) {
         f.barrier = true;
-        fx.rings.ring(feet, main ? "#ffd878" : "#c8ccd8", 4, (e.h * 0.9) / 0.65, 0.6);
         fx.glow.emit(e.obj.position.clone().add(new THREE.Vector3(0, e.h * 0.5, 0)), { count: 30, color: "#ffffff", colorEnd: main ? "#ffc848" : "#a8b0c0", size: 2, life: 0.8, speed: 40, drag: 2, radius: e.h * 0.3 });
       }
-      if (Math.random() < 0.3) fx.glow.emit(e.obj.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * e.h * 0.9, Math.random() * e.h, (Math.random() - 0.5) * e.h * 0.9)), { count: 1, color: "#ffffff", colorEnd: main ? "#ffd878" : "#c8ccd8", size: 1.4, life: 0.5, speed: 0, grow: 1.4, radius: 0.5 });
+      if (Math.random() < 0.7) fx.glow.emit(e.obj.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * e.h * 0.8, Math.random() * e.h * 0.6, (Math.random() - 0.5) * e.h * 0.8)), { count: 1, color: "#ffffff", colorEnd: main ? "#ffd878" : "#c8ccd8", size: 1.3, life: 0.9, speed: 2, up: 22, drag: 0.5, radius: 0.5 });
     } else f.barrier = false;
   };
 
@@ -1190,7 +1172,6 @@ function Creatures({
     if (!e.roared && e.born >= 1 && e.enterT < 0) {
       e.roared = true;
       e.c.playOnce("roar", 1.25);
-      fx.rings.ring(e.obj.position.clone().setY(0.6), e.rank, 8, e.h * 1.6, 0.8);
       fx.smoke.emit(e.obj.position.clone().setY(2), { count: 10, color: "#6a5a48", colorEnd: "#1e1814", size: e.h * 0.16, life: 1.2, speed: 30, up: 8, grow: 2.2, alpha: 0.4, radius: e.h * 0.2 });
     }
     // enraged, it breaks into a run (the stride follows how fast the game really moves it)
@@ -1399,7 +1380,11 @@ function Creatures({
         aura.scale.setScalar(h * 0.42);
         aura.renderOrder = 2;
         g.add(obj, shadow, aura, ...eyes);
-        if (fresh && en.boss) fx.rings.ring(portal3.clone(), rank, 10, en.boss.isMainBoss ? 160 : 110, 0.9);
+        if (fresh && en.boss) {
+          // the rift tears wider as it comes through: a blast of dust and light, no drawn ring
+          fx.smoke.emit(portal3.clone().setY(3), { count: en.boss.isMainBoss ? 26 : 16, color: "#5a4c5e", colorEnd: "#1a141c", size: 18, life: 1.5, speed: 70, up: 10, grow: 2.2, alpha: 0.45, drag: 2, radius: 10 });
+          fx.glow.emit(portal3.clone().setY(12), { count: 30, color: "#ffffff", colorEnd: rank, size: 2.4, life: 0.8, speed: 60, up: 20, drag: 2, radius: 8 });
+        }
         const armor = en.boss ? buildArmor(h, rank, !!en.boss.isMainBoss) : [];
         for (const a of armor) g.add(a.obj);
         e = { c, obj, scale, eyes, aura, rank, armor, punches: 0, roared: !en.boss || !fresh, born: fresh ? 0 : 1, gone: -1, mode: "alive", shadow, last: null, speed: 40, enterT: -1, smashes: 0, fading: [], boss: en.boss ? (en.boss.isMainBoss ? "main" : "mini") : null, inside: false, approachFrom: null, h, cid, footLen: h * (BODY_PRINT[cid]?.foot ?? 0.2), cadence: 1, heavy: !!en.boss || en.type === "BRUTE" || en.type === "IRONCLAD", feet: [{ min: 1e9, max: -1e9, down: true, lx: 1e9, lz: 1e9 }, { min: 1e9, max: -1e9, down: true, lx: 1e9, lz: 1e9 }], frost: 0, frozen: false, ice: null };
@@ -2458,27 +2443,13 @@ function Towers3D({ engine, hiddenIds, fx }: { engine: GameEngine; hiddenIds: Re
       // BOSS FURY — stunned by a roar: golden stars wheeling over the tower, and a dizzy wobble
       if ((tw.roarStunMs ?? 0) > 0) {
         const top = e.obj.position.y + 38 * TOWER_PRESENTATION_SCALE;
-        for (let k = 0; k < 4; k++) {
-          const a = t * 5 + (k / 4) * Math.PI * 2;
-          fx.glow.emit(new THREE.Vector3(e.obj.position.x + Math.cos(a) * 10, top + Math.sin(a * 2) * 1.5, e.obj.position.z + Math.sin(a) * 10), { count: 1, color: "#ffffff", colorEnd: "#ffc020", size: 4.2, life: 0.12, speed: 0, radius: 0.1 });
+        // the shock still in the stone: short arcs and sparks spitting off its top
+        if (Math.random() < 0.18) {
+          const a = Math.random() * Math.PI * 2, b = a + 0.8 + Math.random();
+          fx.bolts.bolt(new THREE.Vector3(e.obj.position.x + Math.cos(a) * 9, top - 4 + Math.random() * 6, e.obj.position.z + Math.sin(a) * 9), new THREE.Vector3(e.obj.position.x + Math.cos(b) * 9, top - 6 + Math.random() * 6, e.obj.position.z + Math.sin(b) * 9), "#ffd07a", 0.1, 5);
         }
-        if (Math.random() < 0.08) fx.rings.ring(e.obj.position.clone().setY(top - 2), "#ffd040", 2, 18, 0.5);
+        if (Math.random() < 0.3) fx.glow.emit(new THREE.Vector3(e.obj.position.x, top, e.obj.position.z), { count: 2, color: "#ffffff", colorEnd: "#ff9a20", size: 1.2, life: 0.4, speed: 30, up: 10, drag: 1, radius: 6, gravity: 60 });
         e.obj.rotation.z = Math.sin(t * 14) * 0.03;
-        if (!e.stars) {
-          e.stars = new THREE.Group();
-          for (let k = 0; k < 5; k++) {
-            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTexture(), color: "#ffd040", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-            const a = (k / 5) * Math.PI * 2;
-            sp.position.set(Math.cos(a) * 13, 0, Math.sin(a) * 13);
-            sp.scale.setScalar(13);
-            e.stars.add(sp);
-          }
-          g.add(e.stars);
-        }
-        e.stars.visible = true;
-        e.stars.position.set(e.obj.position.x, top, e.obj.position.z);
-        e.stars.rotation.y = t * 4;
-        e.stars.children.forEach((c, k) => (c.position.y = Math.sin(t * 6 + k) * 1.4));
       } else {
         if (e.obj.rotation.z) e.obj.rotation.z = 0;
         if (e.stars) e.stars.visible = false;

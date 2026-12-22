@@ -714,8 +714,8 @@ export function CanvasRenderer({
         // just "two bosses that happen to both be purple."
         const bossColor = enemy.boss ? biome.palette.accentGlow : undefined;
         if (enemy.boss) drawBossAura(ctx, enemy, timestamp, bossColor);
-        // the 3D layer draws its own warning ring and barrier for the creatures it shows
-        if (enemy.boss && !hidden3DEnemyIds?.current?.has(enemy.id)) drawBossFury(ctx, enemy, timestamp);
+        // the roar's cracks and dust are on the ground, under any 3D creature; the 3D layer draws its own barrier
+        if (enemy.boss) drawBossFury(ctx, enemy, timestamp, !!hidden3DEnemyIds?.current?.has(enemy.id));
         else if (enemy.elite) drawEliteAura(ctx, enemy, timestamp);
         const archetypeScale = ARCHETYPE_VISUAL_SCALE[enemy.type] ?? 1;
         // VISUAL POLISH (fase 260 feedback) — regular creatures read as tiny
