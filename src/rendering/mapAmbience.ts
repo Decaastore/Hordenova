@@ -251,14 +251,38 @@ function drawVolcano(ctx: CanvasRenderingContext2D, t: number, lite: boolean): v
     }
   }
   ctx.globalCompositeOperation = "lighter";
-  // the crater breathes, and flares when it erupts
+  // the crater breathes: a soft glow kept inside the rim, a touch brighter while it erupts
   if (hot) {
-    const r = 16 + 3 * Math.sin(t * 2.1) + surge * 16;
-    ctx.globalAlpha = 0.45 + 0.15 * Math.sin(t * 3.3) + surge * 0.5;
-    ctx.drawImage(hot, cx - r, cy - r * 0.7, r * 2, r * 1.4);
-    // glow lighting the underside of the plume
-    ctx.globalAlpha = 0.12 + surge * 0.3;
-    ctx.drawImage(hot, cx - 22, cy - 52, 44, 50);
+    const r = 10 + 1.2 * Math.sin(t * 2.1) + surge * 3;
+    ctx.globalAlpha = 0.22 + 0.08 * Math.sin(t * 3.3) + surge * 0.18;
+    ctx.drawImage(hot, cx - r, cy - r * 0.75, r * 2, r * 1.5);
+  }
+  // lava fountain: during an eruption molten droplets are thrown up out of the crater and rain back
+  // down into it — thin streaks that start white-yellow and cool to deep red as they fall
+  if (erupting) {
+    const drops = lite ? 14 : 34;
+    const cycle = Math.floor(t / ERUPT);
+    ctx.lineCap = "round";
+    for (let i = 0; i < drops; i++) {
+      const life = 0.7 + hash(cycle * 1.7 + i * 3.3) * 0.6;
+      const born = hash(cycle * 4.1 + i * 7.9) * (3.2 - life);
+      const f = (since - born) / life;
+      if (f < 0 || f > 1) continue;
+      const vx = (hash(cycle * 2.3 + i * 5.1) - 0.5) * 18 * (0.4 + surge);
+      const up = (14 + hash(cycle * 6.7 + i * 2.9) * 30) * (0.5 + surge * 0.8);
+      const x0 = cx + (hash(i * 11.3 + cycle) - 0.5) * 10;
+      const pos = (g: number) => [x0 + vx * g, cy - up * 4 * g * (1 - g)] as const;
+      const [x, y] = pos(f);
+      const [px, py] = pos(Math.max(0, f - 0.12));
+      const heat = 1 - f;
+      ctx.globalAlpha = 0.55 + 0.4 * heat;
+      ctx.strokeStyle = `rgb(255,${Math.round(90 + 140 * heat)},${Math.round(20 + 90 * heat * heat)})`;
+      ctx.lineWidth = 1.1 + heat * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
   }
   // molten pulses running down the river
   if (white) {
@@ -290,25 +314,26 @@ function drawVolcano(ctx: CanvasRenderingContext2D, t: number, lite: boolean): v
         const [px, py] = pos(Math.max(0, f - 0.07));
         ctx.globalAlpha = 0.95;
         ctx.strokeStyle = "rgb(255,120,30)";
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 1.6;
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(px, py);
         ctx.lineTo(x, y);
         ctx.stroke();
         ctx.globalAlpha = 1;
-        ctx.drawImage(white, x - 3, y - 3, 6, 6);
+        ctx.drawImage(white, x - 2, y - 2, 4, 4);
       } else if (f < 1.6) {
         // impact: a flash and a burst of droplets
         const k = (f - 1) / 0.6;
-        ctx.globalAlpha = 0.8 * (1 - k);
-        const r = 6 + k * 14;
+        // a small bright splash where it hits, no more than the drop itself
+        ctx.globalAlpha = 0.6 * (1 - k);
+        const r = 2.5 + k * 3;
         ctx.drawImage(white, ex - r, ey - r * 0.7, r * 2, r * 1.4);
         for (let d = 0; d < 6; d++) {
           const a = (d / 6) * Math.PI * 2 + i;
           const fl = Math.min(1, k * 1.6);
-          const x = ex + Math.cos(a) * 12 * fl;
-          const y = ey + Math.sin(a) * 9 * fl - 16 * 4 * fl * (1 - fl) * 0.5;
+          const x = ex + Math.cos(a) * 7 * fl;
+          const y = ey + Math.sin(a) * 5 * fl - 10 * 4 * fl * (1 - fl) * 0.5;
           ctx.globalAlpha = 0.9 * (1 - k);
           ctx.fillStyle = "rgb(255,190,80)";
           ctx.fillRect(x - 1, y - 1, 2, 2);
