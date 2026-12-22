@@ -2,7 +2,8 @@ import { canvasDpr, createFrameGovernor, frameDue, frameSlot, minFrameMs, noteUs
 import { PROPS_3D } from "@/hybrid3d/mapProps3d";
 import { drawSkinImpacts } from "@/rendering/skinShotFx";
 import { footprints } from "./footprints";
-import { getViewTransform, getZoom, panBy, screenToWorld, setViewHeadroom, viewMatrix, zoomAt } from "./viewCamera";
+import { getViewTransform, getZoom, panBy, screenToWorld, setViewHeadroom, viewMatrix, worldToScreen, zoomAt } from "./viewCamera";
+import { bossOnScreen } from "./bossScreen";
 import { deathImpact } from "./deathImpact";
 import { elementDeaths } from "./elementDeaths";
 import { bossEntrance } from "./bossEntrance";
@@ -69,8 +70,8 @@ import { getCastleHpTier } from "@/config/castleConfig";
 import type { RunPhase } from "@/engine/types";
 import type { DecorationKind } from "./mapDecorations";
 
-/** World units a tall boss reaches above the road it walks on. */
-const BOSS_HEADROOM = 75;
+/** World units a main boss (horns and raised weapon included) reaches above the road it walks on. */
+const BOSS_HEADROOM = 105;
 
 const SLOT_HIT_RADIUS = 22;
 const TOWER_HIT_RADIUS = 20;
@@ -521,6 +522,17 @@ export function CanvasRenderer({
 
       applyView();
       const view = transformRef.current;
+      {
+        const mb = snapshot.enemies.find((en) => en.boss?.isMainBoss);
+        if (mb) {
+          const cssView = getViewTransform(cssSizeRef.current.w, cssSizeRef.current.h);
+          const sp = worldToScreen(cssView, mb.position.x, mb.position.y);
+          bossOnScreen.x = sp.x;
+          bossOnScreen.y = sp.y;
+          bossOnScreen.height = BOSS_HEADROOM * cssView.scale;
+          bossOnScreen.visible = true;
+        } else bossOnScreen.visible = false;
+      }
       const { scale, offsetX, offsetY } = view;
       const shake = vfx.getShakeOffset();
       ctx.setTransform(1, 0, 0, 1, 0, 0);

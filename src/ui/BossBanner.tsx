@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { bossOnScreen } from "@/rendering/bossScreen";
 import type { HudSnapshot } from "@/engine/GameEngine";
 import { PALETTE, STATUS_COLORS, TOWER_THEME } from "@/rendering/theme";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -19,8 +20,41 @@ const ENRAGE_HP_RATIO = 0.3;
  * those states, so nothing on screen jumps when the boss arrives, enrages
  * or falls. Purely informative: it never takes a click.
  */
+/**
+ * The plate sits over the top of the map; when the boss walks underneath it the plate fades almost
+ * away (and comes back as it leaves), so the creature is never hidden behind it.
+ */
+function useStepAside(active: boolean) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [under, setUnder] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    let raf = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < 120) return;
+      last = now;
+      const el = ref.current;
+      const parent = el?.offsetParent as HTMLElement | null;
+      if (!el || !parent || !bossOnScreen.visible) return setUnder(false);
+      const top = el.offsetTop, bottom = top + el.offsetHeight, left = el.offsetLeft, right = left + el.offsetWidth;
+      const b = bossOnScreen;
+      const half = b.height * 0.45;
+      const hit = b.x + half > left && b.x - half < right && b.y > top - 10 && b.y - b.height < bottom + 10;
+      setUnder(hit);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [active]);
+  return { ref, under };
+}
+
 export function BossBanner({ hud }: BossBannerProps) {
   const { t } = useLanguage();
+  const fightOn = hud.phase === "BOSS_INTRO" || hud.phase === "BOSS_BATTLE";
+  const { ref, under } = useStepAside(fightOn);
+  const aside: CSSProperties = under ? { opacity: 0.16, transition: "opacity 220ms ease" } : { opacity: 1, transition: "opacity 220ms ease" };
   const victoryReward = hud.phase === "VICTORY" ? hud.bossLastReward : null;
   if (hud.phase !== "BOSS_INTRO" && hud.phase !== "BOSS_BATTLE" && victoryReward === null) return null;
   if (!hud.bossNameKey) return null;
@@ -60,7 +94,7 @@ export function BossBanner({ hud }: BossBannerProps) {
   const weakness = fight?.weakness ?? null;
 
   return (
-    <div style={{ ...plateStyle, borderColor: enraged ? "rgba(255,90,60,0.55)" : plateStyle.borderColor }} data-testid="boss-plate">
+    <div ref={ref} style={{ ...plateStyle, ...aside, borderColor: enraged ? "rgba(255,90,60,0.55)" : plateStyle.borderColor }} data-testid="boss-plate">
       <div style={headRowStyle}>
         <div style={nameStyle}>{battle ? bossName : t("boss.introLine", { name: bossName })}</div>
         <div style={chipRowStyle}>

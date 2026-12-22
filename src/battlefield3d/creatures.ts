@@ -397,6 +397,8 @@ function iceMaterial(thick: number) {
   return m;
 }
 
+const hipTmp = new THREE.Vector3();
+
 /** One live creature on the field. */
 export class Creature {
   readonly obj: THREE.Object3D;
@@ -431,6 +433,9 @@ export class Creature {
   /** A glowing copy of the body that lights up on each blow (built on the first hit). */
   private hitShell: { mat: THREE.MeshBasicMaterial; meshes: THREE.SkinnedMesh[] } | null = null;
   private readonly localH: number;
+  /** Where the hips sit on average, in the body's own ground plane (x, z) — undone so it walks on its spot. */
+  private readonly centre = new THREE.Vector2();
+  private centred = false;
 
   constructor(kit: CreatureKit, worldHeight: number, tint?: { id: CreatureId; biomeId: string }, opts: { outline?: boolean } = {}) {
     // the model sits inside a pivot so a fall can tip it over its feet
@@ -616,13 +621,31 @@ export class Creature {
 
   update(dt: number) {
     this.mixer.update(dt);
+    // PISAR NO CAMINHO — some bodies are modelled (or animated) with their hips off to one side of
+    // their own origin, so they walked beside the road instead of on it. The body is slid so its
+    // hips stay, on average, right over the point it stands on; the stride's own sway is kept.
+    const body0 = this.obj.children[0]!;
+    if (this.bones.hips && this.fallT < 0) {
+      this.bones.hips.getWorldPosition(hipTmp);
+      body0.worldToLocal(hipTmp);
+      if (!this.centred) {
+        this.centre.set(hipTmp.x, hipTmp.z);
+        this.centred = true;
+      } else {
+        const k = Math.min(1, dt * 1.2);
+        this.centre.x += (hipTmp.x - this.centre.x) * k;
+        this.centre.y += (hipTmp.z - this.centre.y) * k;
+      }
+      body0.position.x = -this.centre.x;
+      if (this.hitK <= 0) body0.position.z = -this.centre.y;
+    }
     if (this.hitK > 0) {
       this.hitK = Math.max(0, this.hitK - dt * 5.5); // ~0.18 s
       const k = this.hitK * this.hitK * (3 - 2 * this.hitK); // snaps in hard, eases back
       const p = this.hitPower;
       const body = this.obj.children[0]!;
       // knocked back a little along its own back
-      if (this.fallT < 0) body.position.z = -k * this.localH * 0.07 * p;
+      if (this.fallT < 0) body.position.z = -this.centre.y - k * this.localH * 0.07 * p;
       // the torso and head whip backwards on top of whatever the walk is doing
       if (this.bones.spine) this.bones.spine.rotation.x -= k * 0.32 * p;
       if (this.head) this.head.rotation.x -= k * 0.25 * p;
@@ -630,7 +653,7 @@ export class Creature {
         this.hitShell.mat.opacity = Math.min(1, this.hitK * 1.4) * 0.45;
         for (const m of this.hitShell.meshes) m.visible = this.hitK > 0.02;
       }
-      if (this.hitK === 0 && this.fallT < 0) body.position.z = 0;
+      if (this.hitK === 0 && this.fallT < 0) body.position.z = -this.centre.y;
     }
     if (this.fallT >= 0 && !this.clipDeath) {
       this.fallT += dt;

@@ -114,8 +114,16 @@ export const PATCH_NOTES: readonly PatchNoteEntry[] = [
     },
     highlights: [
       {
-        en: "Frozen Tundra and Cursed Desert: the view now shows a little ground above the map, so a boss walking the top of the road is always fully visible.",
-        ptBR: "Tundra Congelada e Deserto Amaldiçoado: a câmera agora mostra um pouco de chão acima do mapa, então um chefe andando no alto da estrada aparece inteiro.",
+        en: "On maps whose road runs near the top (Frozen Tundra, Cursed Desert, Volcanic Wastes) the view now shows some ground above the map, so a boss walking the top of the road is always fully visible.",
+        ptBR: "Nos mapas em que a estrada passa perto do topo (Tundra Congelada, Deserto Amaldiçoado e Ermos Vulcânicos), a câmera agora mostra um pouco de chão acima do mapa, então um chefe andando no alto da estrada aparece inteiro.",
+      },
+      {
+        en: "When a boss walks under its health plate at the top of the map, the plate fades out of the way so the boss is never hidden behind it.",
+        ptBR: "Quando o chefe passa por baixo do painel de vida no alto do mapa, o painel fica quase transparente para o chefe nunca ficar escondido atrás dele.",
+      },
+      {
+        en: "Creatures whose body sat off to one side of their own feet now walk centred on the road.",
+        ptBR: "Criaturas que andavam com o corpo deslocado para o lado agora andam centralizadas na estrada.",
       },
       {
         en: "On very wide screens the ground now runs all the way to the edge instead of ending in a flat band.",
