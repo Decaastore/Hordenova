@@ -2,7 +2,7 @@ import { canvasDpr, createFrameGovernor, frameDue, frameSlot, minFrameMs, noteUs
 import { PROPS_3D } from "@/hybrid3d/mapProps3d";
 import { drawSkinImpacts } from "@/rendering/skinShotFx";
 import { footprints } from "./footprints";
-import { getViewTransform, getZoom, panBy, screenToWorld, viewMatrix, zoomAt } from "./viewCamera";
+import { getViewTransform, getZoom, panBy, screenToWorld, setViewHeadroom, viewMatrix, zoomAt } from "./viewCamera";
 import { deathImpact } from "./deathImpact";
 import { elementDeaths } from "./elementDeaths";
 import { bossEntrance } from "./bossEntrance";
@@ -68,6 +68,9 @@ import type { EnemyType } from "@/config/enemyStats";
 import { getCastleHpTier } from "@/config/castleConfig";
 import type { RunPhase } from "@/engine/types";
 import type { DecorationKind } from "./mapDecorations";
+
+/** World units a tall boss reaches above the road it walks on. */
+const BOSS_HEADROOM = 75;
 
 const SLOT_HIT_RADIUS = 22;
 const TOWER_HIT_RADIUS = 20;
@@ -387,6 +390,10 @@ export function CanvasRenderer({
       // MAP LAYOUTS — road and build sites come from the map being played.
       const layout = getMapLayout(snapshot.mapLayoutId);
       const roadPath = layout.path;
+      // a road hugging the top edge gets headroom above the map, so tall bosses there stay on screen
+      let roadTop = Infinity;
+      for (const p of roadPath) roadTop = Math.min(roadTop, p.y);
+      setViewHeadroom(BOSS_HEADROOM - roadTop);
       const gateHomePosition = roadPath[roadPath.length - 1]!;
       const portalAnchor = getPortalAnchor(roadPath);
       latestSnapshotRef.current = snapshot;

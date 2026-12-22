@@ -147,6 +147,8 @@ export const en = {
   },
   colossus: {
     homeLive: "GLOBAL BOSS LIVE",
+    minimize: "Minimize",
+    expand: "Show the Global Boss",
     homeDefeated: "THE COMMUNITY WON!",
     homeLife: "{pct}% life",
     homeFallen: "Defeated this week",

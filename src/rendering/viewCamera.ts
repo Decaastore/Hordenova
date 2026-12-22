@@ -59,8 +59,24 @@ function screenDeltaToWorld(rotated: boolean, dx: number, dy: number, s: number)
   return rotated ? { x: dy / s, y: -dx / s } : { x: dx / s, y: dy / s };
 }
 
+/**
+ * HEADROOM — on maps whose road runs right along the top edge, tall bosses walking there would have
+ * their heads cut off by the top of the screen. The camera then also shows this much ground above
+ * the map (the ground art reaches well past it), so nothing walking the road ever leaves the screen.
+ */
+let topPad = 0;
+export function setViewHeadroom(pad: number): void {
+  const p = Math.max(0, Math.min(120, Math.round(pad)));
+  if (p === topPad) return;
+  topPad = p;
+  queueMicrotask(changed);
+}
+function viewH(): number {
+  return WORLD_SIZE.height + topPad;
+}
+
 function baseScale(width: number, height: number, rotated: boolean): number {
-  return rotated ? Math.min(width / WORLD_SIZE.height, height / WORLD_SIZE.width) : Math.min(width / WORLD_SIZE.width, height / WORLD_SIZE.height);
+  return rotated ? Math.min(width / viewH(), height / WORLD_SIZE.width) : Math.min(width / WORLD_SIZE.width, height / viewH());
 }
 
 function clampCenter(width: number, height: number, s: number, rotated = false) {
@@ -68,9 +84,10 @@ function clampCenter(width: number, height: number, s: number, rotated = false) 
   const halfW = (rotated ? height : width) / 2 / s;
   const halfH = (rotated ? width : height) / 2 / s;
   const W = WORLD_SIZE.width;
-  const H = WORLD_SIZE.height;
+  const H = viewH();
+  const top = -topPad;
   state.cx = halfW >= W / 2 ? W / 2 : Math.min(W - halfW, Math.max(halfW, state.cx));
-  state.cy = halfH >= H / 2 ? H / 2 : Math.min(H - halfH, Math.max(halfH, state.cy));
+  state.cy = halfH >= H / 2 ? top + H / 2 : Math.min(top + H - halfH, Math.max(top + halfH, state.cy));
 }
 
 /** World → CSS-pixel transform for a viewport of this size. */

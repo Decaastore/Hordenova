@@ -148,6 +148,8 @@ export const ptBR: TranslationSchema = {
   },
   colossus: {
     homeLive: "CHEFE GLOBAL AO VIVO",
+    minimize: "Minimizar",
+    expand: "Mostrar o Chefe Global",
     homeDefeated: "A COMUNIDADE VENCEU!",
     homeLife: "{pct}% de vida",
     homeFallen: "Derrotada nesta semana",

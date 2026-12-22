@@ -82,12 +82,43 @@ export function ColossusHeroCard({ onOpen, compact }: { onOpen: () => void; comp
   const { t } = useLanguage();
   const st = useColossusStatus();
   const pct = (st.world.fraction * 100).toFixed(1);
+  // the card floats over the hero battle on desktop; the player can fold it away (and it stays folded)
+  const [min, setMin] = useState(() => {
+    try {
+      return !compact && window.localStorage.getItem(CARD_MIN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const fold = (v: boolean) => {
+    setMin(v);
+    try {
+      window.localStorage.setItem(CARD_MIN_KEY, v ? "1" : "0");
+    } catch {
+      /* storage blocked — folds for this visit only */
+    }
+  };
+  if (min) {
+    return (
+      <button className="cp-pill" onClick={() => fold(false)} aria-label={t("colossus.expand")} title={t("colossus.expand")} data-testid="colossus-home-pill">
+        <style>{PROMO_CSS}</style>
+        <span className="cp-dot" aria-hidden="true" />
+        {st.world.defeated ? t("colossus.homeDefeated") : t("colossus.homeLive")}
+        <span className="cp-pill-chev" aria-hidden="true">▾</span>
+      </button>
+    );
+  }
   return (
     <div className={`cp-card${compact ? " is-compact" : ""}`} data-testid={compact ? "colossus-home-card-mobile" : "colossus-home-card"}>
       <style>{PROMO_CSS}</style>
       <div className="cp-live">
         <span className="cp-dot" aria-hidden="true" />
         {st.world.defeated ? t("colossus.homeDefeated") : t("colossus.homeLive")}
+        {!compact && (
+          <button className="cp-min" onClick={() => fold(true)} aria-label={t("colossus.minimize")} title={t("colossus.minimize")} data-testid="colossus-home-min">
+            <span aria-hidden="true">–</span>
+          </button>
+        )}
       </div>
       <button className="cp-art" onClick={onOpen} aria-label={t("colossus.open")}>
         <ColossusShowcase />
@@ -110,6 +141,7 @@ export function ColossusHeroCard({ onOpen, compact }: { onOpen: () => void; comp
 }
 
 const SEEN_KEY = "hordenova.colossusAlerts.v1";
+const CARD_MIN_KEY = "hordenova.colossusCard.min";
 
 function readSeen(): string[] {
   try {
@@ -230,6 +262,12 @@ const PROMO_CSS = `
 .cp-btn:hover { filter: brightness(1.1); }
 .cp-btn:focus-visible, .cp-later:focus-visible, .cp-art:focus-visible { outline: 2px solid #ffd36b; outline-offset: 2px; }
 .cp-card.is-compact { width: auto; }
+.cp-min { margin-left: auto; width: 26px; height: 22px; display: grid; place-items: center; border-radius: 6px; border: 1px solid rgba(255,211,107,0.45); background: rgba(14,8,26,0.55); color: #ffd36b; font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; }
+.cp-min:hover { background: rgba(120,40,200,0.6); }
+.cp-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(199,155,255,0.55); background: rgba(14,8,26,0.9); color: #ffd36b; font-size: 12.5px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 24px rgba(80,30,160,0.45); }
+.cp-pill:hover { background: rgba(60,20,110,0.95); }
+.cp-pill-chev { font-size: 11px; opacity: 0.85; }
+.cp-min:focus-visible, .cp-pill:focus-visible { outline: 2px solid #ffd36b; outline-offset: 2px; }
 .cp-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(4,2,8,0.82); animation: cp-fade 0.3s ease-out; }
 @keyframes cp-fade { from { opacity: 0; } }
 .cp-modal { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; border-radius: 18px; background: #0e0818; border: 1px solid rgba(199,155,255,0.6); box-shadow: 0 0 80px rgba(150,80,255,0.45); color: #efe4cf; animation: cp-rise 0.45s cubic-bezier(.2,.9,.3,1.2); }

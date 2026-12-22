@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v227",
+    dateIso: "2026-12-22",
+    category: "FIXES",
+    title: {
+      en: "Bosses stay on screen, and the Global Boss card can be folded away",
+      ptBR: "Chefes não saem mais da tela, e o cartão do Chefe Global pode ser minimizado",
+    },
+    description: {
+      en: "On maps whose road runs along the top edge, big bosses no longer have their heads cut off, and on the Home page you can now fold the Global Boss card so it doesn't cover the battle.",
+      ptBR: "Nos mapas em que a estrada passa colada na borda de cima, os chefes grandes não ficam mais com a cabeça cortada, e na página inicial dá para minimizar o cartão do Chefe Global para ele não cobrir a batalha.",
+    },
+    highlights: [
+      {
+        en: "Frozen Tundra and Cursed Desert: the view now shows a little ground above the map, so a boss walking the top of the road is always fully visible.",
+        ptBR: "Tundra Congelada e Deserto Amaldiçoado: a câmera agora mostra um pouco de chão acima do mapa, então um chefe andando no alto da estrada aparece inteiro.",
+      },
+      {
+        en: "On very wide screens the ground now runs all the way to the edge instead of ending in a flat band.",
+        ptBR: "Em telas bem largas o chão agora vai até a borda, em vez de terminar numa faixa lisa.",
+      },
+      {
+        en: "Home: the \"Global Boss live\" card has a minimize button; it shrinks to a small tag you can click to open it again, and it remembers your choice.",
+        ptBR: "Página inicial: o cartão \"Chefe Global ao vivo\" ganhou um botão de minimizar; ele vira uma etiqueta pequena que abre de novo com um clique, e o jogo lembra a sua escolha.",
+      },
+    ],
+  },
+  {
     id: "v225",
     dateIso: "2026-12-21",
     category: "CONTENT",

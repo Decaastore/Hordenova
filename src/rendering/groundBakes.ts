@@ -575,6 +575,26 @@ export function drawBakedGround(
   const w = def.x1 - def.x0;
   const h = def.y1 - def.y0;
   ctx.drawImage(ground, def.x0, def.y0, w, h);
+  // Past the baked rectangle (wide screens, or the headroom above a map) the picture carries on
+  // as its own mirror image, so the ground runs to the screen edge instead of stopping in a hard line.
+  const kx = ground.width / w;
+  const ky = ground.height / h;
+  const mirror = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, flipX: boolean) => {
+    if (sw <= 0 || sh <= 0) return;
+    ctx.save();
+    ctx.translate(dx + (flipX ? sw : 0), dy + (flipX ? 0 : sh));
+    ctx.scale(flipX ? -1 : 1, flipX ? 1 : -1);
+    ctx.drawImage(ground, (sx - def.x0) * kx, (sy - def.y0) * ky, sw * kx, sh * ky, 0, 0, sw, sh);
+    ctx.restore();
+  };
+  const left = Math.min(w, def.x0 - bounds.x0);
+  const right = Math.min(w, bounds.x1 - def.x1);
+  const top = Math.min(h, def.y0 - bounds.y0);
+  const bottom = Math.min(h, bounds.y1 - def.y1);
+  if (left > 0) mirror(def.x0, def.y0, left, h, def.x0 - left, def.y0, true);
+  if (right > 0) mirror(def.x1 - right, def.y0, right, h, def.x1, def.y0, true);
+  if (top > 0) mirror(def.x0, def.y0, w, top, def.x0, def.y0 - top, false);
+  if (bottom > 0) mirror(def.x0, def.y1 - bottom, w, bottom, def.x0, def.y1, false);
 
   drawGroundEmissive(ctx, bake, biome, timeMs, 1);
 }
