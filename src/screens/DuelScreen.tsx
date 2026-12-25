@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
 import { PageAmbience } from "@/ui/AmbientEmbers";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { TranslationKey } from "@/i18n/translate";
@@ -79,7 +79,8 @@ import {
   type LeagueId,
 } from "@/config/duel";
 import { drawEnemy } from "@/rendering/EntityRenderer";
-import { drawDuelFrame, DUEL_H, DUEL_W } from "@/rendering/duelRenderer";
+import { DUEL_H, DUEL_W } from "@/rendering/duelRenderer";
+import { DuelBoard3D } from "@/duel3d/DuelBoard3D";
 import { ensureEnemySpritesLoading, setSpriteBiome } from "@/rendering/enemySprites";
 import { createEnemyInstance } from "@/entities/Enemy";
 import type { EnemyType } from "@/config/enemyStats";
@@ -90,40 +91,6 @@ import { drawKillFx, setDuelLooks } from "@/rendering/duelLooks";
 
 const W = DUEL_W;
 const H = DUEL_H;
-/** One lane (yours or the foe's): the board is two of these side by side. */
-const LW = W / 2;
-/** CELULAR EM PÉ — the closer camera: each lane is shown without the outer forest (the road, portal and castle stay whole). */
-const CROP = { x0: 0.08, x1: 0.92, y0: 0.015, y1: 0.99 } as const;
-const CW = LW * (CROP.x1 - CROP.x0);
-const CH = H * (CROP.y1 - CROP.y0);
-
-/**
- * CELULAR EM PÉ — the two lanes side by side make a thin strip on a tall
- * screen, so there the foe's lane is drawn on top and yours below (next to
- * your hand), each as wide as the screen. Same board, same coordinates:
- * only the picture is rearranged, and taps are mapped back.
- */
-const STACK_QUERY = "(orientation: portrait) and (max-width: 600px)";
-function subscribeStack(cb: () => void): () => void {
-  if (typeof window === "undefined" || !window.matchMedia) return () => {};
-  const mq = window.matchMedia(STACK_QUERY);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-}
-function isStacked(): boolean {
-  return typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(STACK_QUERY).matches;
-}
-/** A point on the (possibly stacked) canvas → board coordinates. */
-function canvasToBoard(ev: { clientX: number; clientY: number; currentTarget: Element }, stacked: boolean): Pt {
-  const r = ev.currentTarget.getBoundingClientRect();
-  if (!stacked) return { x: ((ev.clientX - r.left) / r.width) * W, y: ((ev.clientY - r.top) / r.height) * H };
-  const x = LW * CROP.x0 + ((ev.clientX - r.left) / r.width) * CW;
-  const yy = ((ev.clientY - r.top) / r.height) * CH * 2;
-  const top = yy < CH;
-  const y = H * CROP.y0 + (top ? yy : yy - CH);
-  return top ? { x: x + LW, y } : { x, y };
-}
-
 function CardFace({ id, small, dim }: { id: DuelCardId; small?: boolean; dim?: boolean }) {
   const { t } = useLanguage();
   const card = getDuelCard(id)!;
@@ -1064,18 +1031,13 @@ const INTRO_VS_MS = 1800;
 const INTRO_COUNT_MS = 1200;
 const INTRO_FIGHT_MS = 700;
 
-function DuelMatch({ engine, arenaId, biome, banner, frame, result, rankName, onFinish, onAgain, onLobby }: DuelMatchProps) {
+function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, onAgain, onLobby }: DuelMatchProps) {
   const { t } = useLanguage();
   const commander = commanderFor(arenaId);
   const foeName = `${t(`duel.commander.${commander.id}.name` as TranslationKey)} · ${t("duel.aiTag")}`;
   // ms since the match screen opened (drives the intro overlay); the clock only starts after the countdown
   const [introT, setIntroT] = useState(0);
   const introRunning = introT < INTRO_VS_MS + INTRO_COUNT_MS;
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const stacked = useSyncExternalStore(subscribeStack, isStacked, () => false);
-  const stackedRef = useRef(stacked);
-  stackedRef.current = stacked;
-  const boardCvRef = useRef<HTMLCanvasElement | null>(null);
   const laneLabels = useRef({ you: "", foe: "" });
   laneLabels.current = { you: t("duel.you"), foe: foeName };
   const [snap, setSnap] = useState<DuelSnapshot>(() => engine.snapshot());
@@ -1090,6 +1052,16 @@ function DuelMatch({ engine, arenaId, biome, banner, frame, result, rankName, on
   hoverRef.current = hover;
   const finishedRef = useRef(false);
 
+  // DUELO EM PÉ — what the 3D board reads every frame
+  const snapRef = useRef<DuelSnapshot>(snap);
+  const placingRef = useRef<{ tower: string | null; slots: readonly number[] }>({ tower: null, slots: [] });
+  const aimBoardRef = useRef<{ x: number; y: number; radius: number; ok: boolean } | null>(null);
+  {
+    const pc = picked ? getDuelCard(picked) : null;
+    placingRef.current = pc?.kind === "TOWER" ? { tower: pc.tower, slots: LANE_SLOTS.map((_, i) => i).filter((i) => engine.canPlay(0, picked!, i)) } : { tower: null, slots: [] };
+    aimBoardRef.current = pc?.kind === "SPELL" && pc.aimed && aimPt ? { x: aimPt.x, y: aimPt.y, radius: pc.radius ?? 60, ok: DuelEngine.onOwnLane(0, aimPt) } : null;
+  }
+
   useEffect(() => {
     setSpriteBiome(biome);
     if (import.meta.env.DEV) (window as unknown as { __hordenovaDuel?: DuelEngine }).__hordenovaDuel = engine;
@@ -1100,9 +1072,15 @@ function DuelMatch({ engine, arenaId, biome, banner, frame, result, rankName, on
     const opened = performance.now();
     const holdUntil = opened + INTRO_VS_MS + INTRO_COUNT_MS;
     let fightSaid = false;
+    let introDone = false;
     const loop = (now: number) => {
       const since = now - opened;
-      if (since < INTRO_VS_MS + INTRO_COUNT_MS + INTRO_FIGHT_MS + 50) setIntroT(since);
+      // a long first frame (the 3D arena loading) must not leave the intro stuck on screen
+      if (!introDone) {
+        const end = INTRO_VS_MS + INTRO_COUNT_MS + INTRO_FIGHT_MS + 50;
+        setIntroT(Math.min(since, end));
+        if (since >= end) introDone = true;
+      }
       if (now < holdUntil) {
         last = now;
       } else if (!fightSaid) {
@@ -1118,95 +1096,7 @@ function DuelMatch({ engine, arenaId, biome, banner, frame, result, rankName, on
       }
       const s = engine.snapshot();
       sound.update(s);
-      const cv = canvasRef.current;
-      const ctx = cv?.getContext("2d");
-      if (cv && ctx) {
-        const dpr = window.devicePixelRatio || 1;
-        const stack = stackedRef.current;
-        const w = cv.clientWidth;
-        const h = stack ? (w * CH * 2) / CW : (w * H) / W;
-        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
-          cv.width = Math.round(w * dpr);
-          cv.height = Math.round(h * dpr);
-        }
-        const pc = pickedRef.current ? getDuelCard(pickedRef.current) : null;
-        const ap = aimRef.current;
-        const aim = pc?.kind === "SPELL" && pc.aimed && ap ? { x: ap.x, y: ap.y, radius: pc.radius ?? 60, ok: DuelEngine.onOwnLane(0, ap) } : null;
-        if (!stack) {
-          ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
-          drawDuelFrame(ctx, s, arenaId, biome, now, pc?.kind === "TOWER", hoverRef.current, banner, aim);
-        } else {
-          // draw the whole board off-screen once, then lay the foe's lane on top and yours below
-          const unit = cv.width / CW;
-          const bc = boardCvRef.current ?? (boardCvRef.current = document.createElement("canvas"));
-          if (bc.width !== Math.round(W * unit) || bc.height !== Math.round(H * unit)) {
-            bc.width = Math.round(W * unit);
-            bc.height = Math.round(H * unit);
-          }
-          const bctx = bc.getContext("2d");
-          if (bctx) {
-            bctx.setTransform(unit, 0, 0, unit, 0, 0);
-            drawDuelFrame(bctx, s, arenaId, biome, now, pc?.kind === "TOWER", hoverRef.current, banner, aim);
-            const laneW = bc.width / 2;
-            const sx = laneW * CROP.x0;
-            const sw = laneW * (CROP.x1 - CROP.x0);
-            const sy = bc.height * CROP.y0;
-            const sh = bc.height * (CROP.y1 - CROP.y0);
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.drawImage(bc, laneW + sx, sy, sw, sh, 0, 0, cv.width, cv.height / 2);
-            ctx.drawImage(bc, sx, sy, sw, sh, 0, cv.height / 2, cv.width, cv.height / 2);
-            // the seam between the two lanes: a carved stone band with gold trim and a crossed-swords medallion
-            const my = cv.height / 2;
-            const band = 12 * dpr;
-            const sg = ctx.createLinearGradient(0, my - band / 2, 0, my + band / 2);
-            sg.addColorStop(0, "#3a2a18");
-            sg.addColorStop(0.5, "#1a1209");
-            sg.addColorStop(1, "#3a2a18");
-            ctx.fillStyle = sg;
-            ctx.fillRect(0, my - band / 2, cv.width, band);
-            ctx.fillStyle = "#d8a84a";
-            ctx.fillRect(0, my - band / 2, cv.width, 1.5 * dpr);
-            ctx.fillRect(0, my + band / 2 - 1.5 * dpr, cv.width, 1.5 * dpr);
-            const mx = cv.width * 0.84; // clear of the portal, which sits at the top middle of your lane
-            const mr = 17 * dpr;
-            const mg = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, 2, mx, my, mr);
-            mg.addColorStop(0, "#5a3e1e");
-            mg.addColorStop(1, "#1a1008");
-            ctx.fillStyle = mg;
-            ctx.beginPath();
-            ctx.arc(mx, my, mr, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.lineWidth = 2.5 * dpr;
-            ctx.strokeStyle = "#e8b85a";
-            ctx.stroke();
-            ctx.lineWidth = 1 * dpr;
-            ctx.strokeStyle = "rgba(255,240,200,0.5)";
-            ctx.beginPath();
-            ctx.arc(mx, my, mr - 4 * dpr, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.fillStyle = "#ffd56a";
-            ctx.font = `700 ${15 * dpr}px serif`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText("⚔", mx, my + 1 * dpr);
-            ctx.textAlign = "start";
-            // whose lane is whose
-            const tag = (text: string, y: number, color: string) => {
-              ctx.font = `700 ${11 * dpr}px Inter, system-ui, sans-serif`;
-              const tw = ctx.measureText(text).width + 14 * dpr;
-              ctx.fillStyle = "rgba(10,7,4,0.78)";
-              ctx.beginPath();
-              ctx.roundRect(6 * dpr, y, tw, 20 * dpr, 10 * dpr);
-              ctx.fill();
-              ctx.fillStyle = color;
-              ctx.textBaseline = "middle";
-              ctx.fillText(text, 13 * dpr, y + 10 * dpr);
-            };
-            tag(laneLabels.current.foe, 6 * dpr, "#ff9a7a");
-            tag(laneLabels.current.you, cv.height / 2 + 6 * dpr, "#ffd56a");
-          }
-        }
-      }
+      snapRef.current = s;
       setSnap(s);
       if (s.over && !finishedRef.current) {
         finishedRef.current = true;
@@ -1223,10 +1113,9 @@ function DuelMatch({ engine, arenaId, biome, banner, frame, result, rankName, on
   const left = snap.overtime ? Math.max(0, DUEL_LENGTH_MS + DUEL_OVERTIME_MS - snap.timeMs) : Math.max(0, DUEL_LENGTH_MS - snap.timeMs);
   const clock = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}`;
 
-  const slotAt = (ev: React.MouseEvent<HTMLCanvasElement>): number | null => {
-    const { x, y } = canvasToBoard(ev, stackedRef.current);
+  const slotNear = (x: number, y: number): number | null => {
     let best: number | null = null;
-    let bd = 40;
+    let bd = 48;
     LANE_SLOTS.forEach((_, i) => {
       const p = slotPos(0, i);
       const d = Math.hypot(p.x - x, p.y - y);
@@ -1238,20 +1127,18 @@ function DuelMatch({ engine, arenaId, biome, banner, frame, result, rankName, on
     return best;
   };
 
-  const boardPt = (ev: React.MouseEvent<HTMLCanvasElement>): Pt => canvasToBoard(ev, stackedRef.current);
-
-  const onCanvasClick = (ev: React.MouseEvent<HTMLCanvasElement>) => {
+  const onBoardTap = (pt: Pt) => {
     if (!picked) return;
     const card = getDuelCard(picked);
     if (card?.kind === "SPELL" && card.aimed) {
-      if (engine.play(0, picked, undefined, boardPt(ev))) {
+      if (engine.play(0, picked, undefined, pt)) {
         setPicked(null);
         setAimPt(null);
       }
       return;
     }
     if (card?.kind !== "TOWER") return;
-    const slot = slotAt(ev);
+    const slot = slotNear(pt.x, pt.y);
     if (slot !== null && engine.play(0, picked, slot)) setPicked(null);
   };
 
@@ -1266,6 +1153,7 @@ function DuelMatch({ engine, arenaId, biome, banner, frame, result, rankName, on
   return (
     <div style={{ ...matchRoot, ...(frame ? { ["--fr1" as string]: frame.color, ["--fr2" as string]: frame.color2 } : null) }} className={`dm-match${frame ? " has-frame" : ""}`}>
       <style>{MATCH_CSS}</style>
+      <div className="d3-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${(import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/")}sprites/duel3d/${biome.toLowerCase()}.webp)` }} />
       <div className="dm-top">
         <div className="dm-side">
           <span className="dm-crest is-you" aria-hidden="true">⚔</span>
@@ -1321,17 +1209,14 @@ function DuelMatch({ engine, arenaId, biome, banner, frame, result, rankName, on
             )}
           </div>
         )}
-        <canvas
-          ref={canvasRef}
-          className={`dm-canvas${stacked ? " is-stacked" : ""}`}
-          style={{ cursor: picked ? "pointer" : "default" }}
-          onClick={onCanvasClick}
-          onMouseMove={(e) => {
-            setHover(picked ? slotAt(e) : null);
-            setAimPt(picked && getDuelCard(picked)?.kind === "SPELL" ? boardPt(e) : null);
+        <DuelBoard3D
+          biome={biome}
+          input={{ snap: snapRef, placing: placingRef, aim: aimBoardRef }}
+          onTap={onBoardTap}
+          onHover={(p) => {
+            setHover(picked && p ? slotNear(p.x, p.y) : null);
+            setAimPt(picked && getDuelCard(picked)?.kind === "SPELL" ? p : null);
           }}
-          onMouseLeave={() => setAimPt(null)}
-          data-testid="duel-canvas"
         />
         {picked && getDuelCard(picked)?.kind === "TOWER" && <div className="dm-hint">{t("duel.pickSlot")}</div>}
         {picked && getDuelCard(picked)?.kind === "SPELL" && <div className="dm-hint">{t("duel.pickSpot")}</div>}
@@ -1665,7 +1550,6 @@ function MasteryStars({ level }: { level: number }) {
 /** REPLAY — plays a past match again from its seed and your plays (the AI decides the same way). */
 function DuelReplay({ entry, onBack }: { entry: DuelHistoryEntry; onBack: () => void }) {
   const { t } = useLanguage();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [run, setRun] = useState(0);
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -1674,6 +1558,9 @@ function DuelReplay({ entry, onBack }: { entry: DuelHistoryEntry; onBack: () => 
   const speedRef = useRef(speed);
   speedRef.current = speed;
   const [snap, setSnap] = useState<DuelSnapshot | null>(null);
+  const snapRef = useRef<DuelSnapshot | null>(null);
+  const placingRef = useRef<{ tower: string | null; slots: readonly number[] }>({ tower: null, slots: [] });
+  const aimRef = useRef<{ x: number; y: number; radius: number; ok: boolean } | null>(null);
 
   useEffect(() => {
     setSpriteBiome(entry.biome);
@@ -1696,18 +1583,7 @@ function DuelReplay({ entry, onBack }: { entry: DuelHistoryEntry; onBack: () => 
       }
       const s = engine.snapshot();
       sound.update(s);
-      const cv = canvasRef.current;
-      const ctx = cv?.getContext("2d");
-      if (cv && ctx) {
-        const dpr = window.devicePixelRatio || 1;
-        const w = cv.clientWidth;
-        if (cv.width !== Math.round(w * dpr)) {
-          cv.width = Math.round(w * dpr);
-          cv.height = Math.round(((w * H) / W) * dpr);
-        }
-        ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
-        drawDuelFrame(ctx, s, entry.arenaId, entry.biome, now, false, null, null);
-      }
+      snapRef.current = s;
       setSnap(s);
       if (!s.over) raf = requestAnimationFrame(loop);
     };
@@ -1726,8 +1602,9 @@ function DuelReplay({ entry, onBack }: { entry: DuelHistoryEntry; onBack: () => 
   const left = snap?.overtime ? Math.max(0, DUEL_LENGTH_MS + DUEL_OVERTIME_MS - tm) : Math.max(0, DUEL_LENGTH_MS - tm);
   const clock = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}`;
   return (
-    <div style={matchRoot} data-testid="duel-replay">
+    <div style={matchRoot} className="dm-match" data-testid="duel-replay">
       <style>{MATCH_CSS}</style>
+      <div className="d3-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${(import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/")}sprites/duel3d/${entry.biome.toLowerCase()}.webp)` }} />
       <div className="dm-top">
         <div className="dm-side">
           <span className="dm-crest is-you" aria-hidden="true">⚔</span>
@@ -1751,7 +1628,7 @@ function DuelReplay({ entry, onBack }: { entry: DuelHistoryEntry; onBack: () => 
         </div>
       </div>
       <div className="dm-stage">
-        <canvas ref={canvasRef} className="dm-canvas" data-testid="replay-canvas" />
+        {snap && <DuelBoard3D key={run} biome={entry.biome} input={{ snap: snapRef as MutableRefObject<DuelSnapshot>, placing: placingRef, aim: aimRef }} onTap={() => {}} onHover={() => {}} testId="replay-canvas" />}
         {snap?.over && (
           <div className="dm-result" role="dialog">
             <h2 className={`is-${snap.outcome}`}>{t(snap.outcome === "WIN" ? "duel.win" : snap.outcome === "LOSS" ? "duel.loss" : "duel.draw")}</h2>
@@ -2080,10 +1957,7 @@ const MATCH_CSS = `
 @keyframes dmVsIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes dmCount { from { transform: scale(1.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dm-vs, .dm-count { animation: none; } }
-@media (max-width: 520px) { .dm-vs { flex-direction: column; gap: 10px; } .dm-vs-side { padding: 10px 16px; min-width: 0; } }
-/* CELULAR EM PÉ — lanes stacked (foe on top, you below): the board fills the width, as tall as the screen leaves room for */
-.dm-canvas.is-stacked { aspect-ratio: ${CW} / ${CH * 2}; width: min(100%, calc((100dvh - 212px - env(safe-area-inset-bottom)) * ${CW / (CH * 2)})); border: 3px solid #d8a84a; border-radius: 12px;
-  box-shadow: 0 0 0 2px #2a1a0c, 0 0 0 4px #7a5a2a, inset 0 0 0 2px rgba(0,0,0,0.6), 0 16px 40px rgba(0,0,0,0.8), 0 0 28px rgba(216,168,74,0.18); }
+@media (max-width: 520px) { .dm-vs { flex-direction: column-reverse; gap: 10px; } .dm-vs-side { padding: 10px 16px; min-width: 0; } }
 /* CELULAR EM PÉ, no estilo do Clash Royale — a slim top, the arena as big as possible, and one low hand at the bottom:
    the four cards and the next one in a row, the elixir as a long bar under them, chat and surrender as small round buttons */
 @media (orientation: portrait) and (max-width: 600px) {
@@ -2297,5 +2171,39 @@ const MATCH_CSS = `
   .dm-card, .dm-card-body, .dm-card .dc-face, .dm-card-body::after, .dm-card .dc-cost, .dm-card .dc-art, .dm-card-charge::after, .dm-card.is-picked .dm-card-body::before,
   .dm-next-card, .dm-mana > .dm-mana-orb, .dm-mana-orb::before, .dm-mana-orb::after, .dm-mana-bar i.on, .du-cardbtn, .du-draft-opt { animation: none !important; transition: none !important; }
   .dm-card:not(:disabled):hover, .dm-card.is-picked, .du-cardbtn:hover { transform: none !important; }
+}
+
+/* ---------------- DUELO EM PÉ (Clash) ----------------
+ * The arena stands upright: the foe's castle at the far end, the river, yours nearest you.
+ * Wide screens: the arena in the middle at full height, the scoreboard and clock on the left,
+ * the hand on the right, over a blurred, darkened copy of the arena. Phones upright: slim
+ * scoreboard on top, the arena, the hand under it. */
+.dm-match { isolation: isolate; }
+.d3-backdrop { position: absolute; inset: -40px; z-index: -1; background-size: cover; background-position: center; filter: blur(22px) brightness(0.32) saturate(0.9); transform: scale(1.1); pointer-events: none; }
+.dm-match .dm-stage { padding: 0 !important; background: none; overflow: hidden; }
+.dm-match .dm-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 50px rgba(0,0,0,0.4); }
+.dm-match .dm-hint { top: auto; bottom: 14px; z-index: 4; }
+.dm-match .dm-intro { position: fixed; inset: 0; z-index: 20; }
+.dm-match .dm-result { position: fixed; inset: 0; z-index: 20; }
+@media (min-aspect-ratio: 1/1) {
+  .dm-match { grid-template-columns: minmax(0, 1fr) min(calc(100dvh * 0.405), 62vw) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
+  .dm-match .dm-top { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 18px; padding: 22px 26px; background: none; border: none; box-shadow: none; }
+  .dm-match .dm-top .dm-side { flex-direction: row-reverse; text-align: right; padding: 12px 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(42,31,20,0.86), rgba(20,14,9,0.86)); border: 1px solid rgba(216,168,74,0.45); box-shadow: 0 10px 26px rgba(0,0,0,0.5); }
+  .dm-match .dm-top .dm-side.is-foe { order: -1; flex-direction: row-reverse; }
+  .dm-match .dm-top .dm-side:not(.is-foe) { order: 1; }
+  .dm-match .dm-top .dm-side.is-foe .dm-hp-segs { flex-direction: row; }
+  .dm-match .dm-top .dm-clock-face { width: 96px; height: 96px; }
+  .dm-match .dm-top .dm-clock-face span { font-size: 26px; }
+  .dm-match .dm-stage { grid-column: 2; grid-row: 1; border-left: 2px solid rgba(216,168,74,0.35); border-right: 2px solid rgba(216,168,74,0.35); box-shadow: 0 0 60px rgba(0,0,0,0.8); }
+  .dm-match .dm-hand { grid-column: 3; grid-row: 1; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 18px; padding: 22px 26px; background: none; border: none; }
+  .dm-match .dm-cards { display: grid !important; grid-template-columns: repeat(2, auto); gap: 14px; align-items: end; }
+  .dm-match .dm-next { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 8px; }
+  .dm-match .dm-mana { display: flex; align-items: center; gap: 10px; }
+  .dm-match .dm-mana-bar i { width: 16px; height: 14px; }
+}
+/* phones and narrow windows upright: arena as tall as the screen allows */
+@media (max-aspect-ratio: 1/1) {
+  .dm-match { grid-template-rows: auto minmax(0, 1fr) auto !important; }
+  .dm-match .dm-stage { grid-row: 2; }
 }
 `;

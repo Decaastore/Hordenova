@@ -70,6 +70,41 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v232",
+    dateIso: "2026-12-25",
+    category: "CONTENT",
+    title: {
+      en: "The Duel, rebuilt: an upright 3D arena",
+      ptBR: "O Duelo refeito: arena em pé, toda em 3D",
+    },
+    description: {
+      en: "The Duel now stands upright like the great card battlers: your rival's castle at the far end, a river with a stone bridge in the middle, your castle right in front of you. Every arena is a real rendered landscape, and everything on it is 3D.",
+      ptBR: "O Duelo agora fica em pé, como nos grandes jogos de cartas: o castelo do rival lá no fundo, um rio com uma ponte de pedra no meio e o seu castelo bem na sua frente. Cada arena é uma paisagem renderizada de verdade, e tudo em cima dela é 3D.",
+    },
+    highlights: [
+      {
+        en: "Five arenas redone in the realistic style: Forest, Volcano (a lava river), Tundra (a frozen river), Abyss (a chasm crossed by the bridge) and Crystal Sea.",
+        ptBR: "Cinco arenas refeitas no estilo realista: Floresta, Vulcão (com rio de lava), Tundra (rio congelado), Abismo (uma fenda atravessada pela ponte) e Mar de Cristal.",
+      },
+      {
+        en: "Real 3D castles that rock and smoke when a creature breaks in and burn when they are badly hurt; your towers and the rival's rise out of stone plinths and grow with their level.",
+        ptBR: "Castelos 3D de verdade, que balançam e soltam poeira quando um bicho entra e pegam fogo quando estão muito danificados; as torres sobem de pedestais de pedra e crescem com o nível.",
+      },
+      {
+        en: "Every creature is an animated 3D monster with a life bar: it walks the road, flinches when hit, freezes solid under Freeze and falls when it dies.",
+        ptBR: "Todo bicho é um monstro 3D animado com barra de vida: anda pela estrada, sente cada golpe, congela por inteiro com o Congelar e cai quando morre.",
+      },
+      {
+        en: "Shots fly and land with real fire, frost, lightning and arrows; the Meteor falls from the sky; the river moves.",
+        ptBR: "Os tiros voam e acertam com fogo, gelo, raios e flechas de verdade; o Meteoro cai do céu; o rio se mexe.",
+      },
+      {
+        en: "On a computer the arena stands in the middle with the score and clock on the left and your cards on the right; on a phone held upright it fills the screen with the cards below. Replays use the new arena too.",
+        ptBR: "No computador a arena fica no meio, com o placar e o relógio à esquerda e as suas cartas à direita; no celular em pé ela ocupa a tela, com as cartas embaixo. Os replays também usam a arena nova.",
+      },
+    ],
+  },
+  {
     id: "v231",
     dateIso: "2026-12-25",
     category: "TOWERS",
