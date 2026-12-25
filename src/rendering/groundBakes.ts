@@ -8,7 +8,7 @@ import { getMapLayout } from "@/data/mapLayouts";
 import type { Vector2 } from "@/utils/geometry";
 
 /** Bumped whenever the baked images change, so browsers never mix new code with an old cached image. */
-const BAKE_VERSION = 10;
+const BAKE_VERSION = 11;
 /** Slot index (index % 6) whose baked platform is the glowing rune altar — see MapRenderer's slot style order. */
 
 /**

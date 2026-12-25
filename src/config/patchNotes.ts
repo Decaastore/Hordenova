@@ -70,6 +70,29 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v230",
+    dateIso: "2026-12-25",
+    category: "FIXES",
+    title: {
+      en: "Abyss and Abyssal Fortress: no more glowing outlines around the chasms",
+      ptBR: "Abismo e Fortaleza Abissal: sem contorno brilhante em volta das fendas",
+    },
+    description: {
+      en: "The chasms of the Abyss and the void moats of the Abyssal Fortress had a bright neon line drawn around them. Now they are plain dark pits with wet rock at the edge, and the light moves inside them instead.",
+      ptBR: "As fendas do Abismo e os fossos de vazio da Fortaleza Abissal tinham uma linha neon forte em volta. Agora são buracos escuros, com pedra molhada na borda, e a luz se mexe lá dentro.",
+    },
+    highlights: [
+      {
+        en: "The neon outline around every chasm and moat is gone, on both maps.",
+        ptBR: "O contorno neon em volta de cada fenda e fosso sumiu, nos dois mapas.",
+      },
+      {
+        en: "The Abyss crystals are tinted violet and dimmer, instead of plain white.",
+        ptBR: "Os cristais do Abismo ficaram violeta e menos estourados, em vez de brancos.",
+      },
+    ],
+  },
+  {
     id: "v229",
     dateIso: "2026-12-24",
     category: "CONTENT",
