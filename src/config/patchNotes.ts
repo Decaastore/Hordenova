@@ -70,6 +70,49 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v229",
+    dateIso: "2026-12-24",
+    category: "CONTENT",
+    title: {
+      en: "All twelve later maps redone in the realistic style, with real light towers",
+      ptBR: "Os outros 12 mapas refeitos no estilo realista, com torres de luz de verdade",
+    },
+    description: {
+      en: "Every map from the Dark Ruins on now has the same photographic ground as the first four: real stone, sand, mud and water textures, rendered with light and shadow, each with its own living effects. The light towers by the roads are now real iron street lamps and stone braziers.",
+      ptBR: "Todos os mapas a partir das Ruínas Sombrias agora têm o mesmo chão fotográfico dos quatro primeiros: texturas reais de pedra, areia, lama e água, renderizadas com luz e sombra, cada um com seus próprios efeitos vivos. As torres de luz da estrada agora são postes de ferro e braseiros de pedra de verdade.",
+    },
+    highlights: [
+      {
+        en: "Dark Ruins: old mossy stone, brick ruins, dead trees, burning fire pits and low mist. Abyss: black chasms with violet light rising from their edges, glowing cracks, rune obelisks and crystals.",
+        ptBR: "Ruínas Sombrias: pedra velha com musgo, ruínas de tijolo, árvores mortas, fogueiras acesas e névoa baixa. Abismo: fendas negras com luz violeta subindo das bordas, rachaduras brilhando, obeliscos com runas e cristais.",
+      },
+      {
+        en: "Dwarven Undercity: worked stone floors, dwarven halls, forge lava channels throwing sparks, fire pits and lamps. Colossus Graveyard: dry cracked ground with giant skeletons and dust whirls.",
+        ptBR: "Subcidade Anã: piso de pedra trabalhada, salões anões, canais de lava das forjas soltando faíscas, fogueiras e postes. Cemitério dos Colossos: chão seco e rachado com esqueletos gigantes e redemoinhos de poeira.",
+      },
+      {
+        en: "Floating Isles: grass, rock and forest with holes in the ground where you see the sky, clouds drifting far below. Lost Sun Temple: golden sand, temple porticoes and an oasis.",
+        ptBR: "Ilhas Flutuantes: grama, rocha e floresta com buracos no chão por onde se vê o céu, com nuvens passando lá embaixo. Templo do Sol Perdido: areia dourada, pórticos de templo e oásis.",
+      },
+      {
+        en: "Crystal Sea: pebbles and ice by a softly glowing sea, crystal clusters catching the light. Abyssal Fortress: walls and towers, void moats lit blue from below, braziers.",
+        ptBR: "Mar de Cristal: seixos e gelo à beira de um mar de brilho suave, com cristais que reluzem. Fortaleza Abissal: muralhas e torres, fossos de vazio com luz azul vindo de baixo, braseiros.",
+      },
+      {
+        en: "Ashen Valley: grey mud, embers in the cracks and ash falling from the sky. Moon Gardens: a moonlit garden with silver ponds and fireflies. Defiled Cathedral: gothic ruins, blood pools and red embers. Leviathan Coast: beach sand, tide pools with foam, fishing huts, chests and rocks.",
+        ptBR: "Vale das Cinzas: lama cinzenta, brasas nas rachaduras e cinza caindo do céu. Jardins da Lua: jardim à luz da lua com lagos prateados e vaga-lumes. Catedral Profanada: ruínas góticas, poças de sangue e brasas vermelhas. Costa do Leviatã: areia de praia, poças de maré com espuma, cabanas de pescador, baús e pedras.",
+      },
+      {
+        en: "Light towers: a cast-iron street lamp with its lantern glowing behind glass on the lived-in maps, and a stone brazier on a rough plinth with a live fire on the darker ones.",
+        ptBR: "Torres de luz: poste de ferro fundido com a lanterna acesa atrás do vidro nos mapas habitados, e braseiro de pedra sobre um pedestal com fogo vivo nos mapas mais sombrios.",
+      },
+      {
+        en: "The water moves: the pools, moats, ponds and the sea have light rippling across them all the time, in each map's own colour, and the lava pools of the Dwarven Undercity flow under a drifting crust.",
+        ptBR: "A água se mexe: lagos, fossos, poças e o mar têm reflexos de luz ondulando o tempo todo, na cor de cada mapa, e os lagos de lava da Subcidade Anã escorrem sob uma crosta que se desloca.",
+      },
+    ],
+  },
+  {
     id: "v228",
     dateIso: "2026-12-22",
     category: "BOSSES",

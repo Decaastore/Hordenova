@@ -53,25 +53,79 @@ function halo() {
 const std = (color: THREE.ColorRepresentation, rough = 0.85, metal = 0, emissive?: THREE.ColorRepresentation, ei = 0) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, emissive: emissive ?? "#000000", emissiveIntensity: ei });
 
+/**
+ * TORRES DE LUZ DE VERDADE (Dec 2026) — real models in place of the primitive post: a cast-iron street
+ * lamp (Poly Haven "Street Lamp 01", CC0) by the roads of the lived-in maps, and on the darker maps a
+ * stone brazier (Poly Haven "Stone Fire Pit", CC0) raised on a rough stone plinth. Loaded once by the
+ * hybrid layer and handed in here; until they arrive the old post is built instead.
+ */
+export const PROP_MODEL_URLS = ["/models/props/street_lamp.glb", "/models/props/fire_pit.glb"] as const;
+export interface PropModels {
+  lamp: THREE.Object3D;
+  pit: THREE.Object3D;
+}
+const LAMP_MAPS = new Set(["ANCIENT_FOREST", "FROZEN_TUNDRA", "FLOATING_ISLES", "LEVIATHAN_COAST", "MOON_GARDENS", "DWARVEN_UNDERCITY", "CRYSTAL_SEA"]);
+/** A model scaled so its height is `h` (its foot on y = 0, centred). */
+function fitModel(src: THREE.Object3D, h: number, w?: number): THREE.Object3D {
+  const m = src.clone(true);
+  const box = new THREE.Box3().setFromObject(m);
+  const size = box.getSize(new THREE.Vector3());
+  const k = w ? w / Math.max(size.x, size.z) : h / size.y;
+  const holder = new THREE.Group();
+  m.position.set(-(box.min.x + size.x / 2), -box.min.y, -(box.min.z + size.z / 2));
+  holder.add(m);
+  holder.scale.setScalar(k);
+  return holder;
+}
+
 /** A light tower: stone footing, timber post bound in iron, a brazier of live coals and flame on top. */
-export function buildTorch(deco: Decoration, biome: BiomeDefinition): LiveProp {
+export function buildTorch(deco: Decoration, biome: BiomeDefinition, models?: PropModels | null): LiveProp {
   const g = new THREE.Group();
   const S = Math.max(0.8, deco.scale) * 1.25;
   const r = rng(deco.variant * 31 + Math.round(deco.position.x));
   const flameCol = biome.id === "ABYSS" || biome.id.includes("ABYSS") ? "#b06aff" : "#ff8a2a";
   const rockM = std(biome.palette.rock, 0.95);
   const rockDark = std(biome.palette.rockDark, 0.95);
-  // footing: a flat stone and a few loose rocks
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.4, 1.6, 9), rockDark);
-  foot.position.y = 0.8;
-  g.add(foot);
-  for (let i = 0; i < 4; i++) {
-    const a = r() * Math.PI * 2;
-    const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9 + r() * 0.8, 0), rockM);
-    st.position.set(Math.cos(a) * 5.2, 0.6, Math.sin(a) * 5.2);
-    st.rotation.set(r() * 3, r() * 3, r() * 3);
-    g.add(st);
+  const style = !models ? "post" : LAMP_MAPS.has(biome.id) ? "lamp" : "brazier";
+  // footing (post and brazier only — the iron lamp stands on its own base): a flat stone and a few loose rocks
+  if (style !== "lamp") {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.4, 1.6, 9), rockDark);
+    foot.position.y = 0.8;
+    g.add(foot);
+    for (let i = 0; i < 4; i++) {
+      const a = r() * Math.PI * 2;
+      const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9 + r() * 0.8, 0), rockM);
+      st.position.set(Math.cos(a) * 5.2, 0.6, Math.sin(a) * 5.2);
+      st.rotation.set(r() * 3, r() * 3, r() * 3);
+      g.add(st);
+    }
   }
+  // where the fire sits, and whether it is an open flame (brazier) or the glow of a lantern behind glass
+  let fy = 20.6;
+  let lantern = false;
+  if (style === "lamp") {
+    const lamp = fitModel(models!.lamp, 27);
+    lamp.rotation.y = r() * Math.PI * 2;
+    g.add(lamp);
+    const head = new THREE.Box3().setFromObject(lamp);
+    fy = head.max.y - 3.2;
+    lantern = true;
+  } else if (style === "brazier") {
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.4, 11, 7), rockM);
+    plinth.position.y = 1.6 + 5.5;
+    plinth.rotation.y = r() * 3;
+    g.add(plinth);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.2, 1.4, 8), rockDark);
+    cap.position.y = 12.9;
+    g.add(cap);
+    const pit = fitModel(models!.pit, 0, 9);
+    pit.position.y = 13.4;
+    pit.rotation.y = r() * Math.PI * 2;
+    g.add(pit);
+    const ph = new THREE.Box3().setFromObject(pit);
+    fy = ph.max.y - 0.6;
+  }
+  if (style === "post") {
   // the timber post, iron-banded
   const post = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.45, 17, 8), std("#5a4028", 0.9));
   post.position.y = 1.6 + 8.5;
@@ -98,27 +152,35 @@ export function buildTorch(deco: Decoration, biome: BiomeDefinition): LiveProp {
     leg.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
     g.add(leg);
   }
-  const coals = new THREE.Mesh(new THREE.SphereGeometry(2.8, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std("#3a1408", 0.8, 0, flameCol, 1.6));
-  coals.scale.y = 0.35;
-  coals.position.y = 20.4;
-  g.add(coals);
+  }
+  if (!lantern) {
+    const coals = new THREE.Mesh(new THREE.SphereGeometry(2.8, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std("#3a1408", 0.8, 0, flameCol, 1.6));
+    coals.scale.y = 0.35;
+    coals.position.y = fy - 0.2;
+    g.add(coals);
+  } else {
+    // the lantern's flame behind its glass: a small hot core
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffd890" }));
+    core.position.y = fy;
+    g.add(core);
+  }
   // the flame itself: a few additive tongues that flicker, a halo, and the warm pool it throws on the ground
   const tongueM = (c: string, o: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
   const tongues: THREE.Mesh[] = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < (lantern ? 0 : 5); i++) {
     const t = new THREE.Mesh(new THREE.ConeGeometry(i === 0 ? 1.8 : 1.1, i === 0 ? 7 : 4.5, 8), tongueM(i === 0 ? "#ffd27a" : flameCol, i === 0 ? 0.75 : 0.65));
     const a = (i / 4) * Math.PI * 2;
     t.position.set(i === 0 ? 0 : Math.cos(a) * 1.4, 0, i === 0 ? 0 : Math.sin(a) * 1.4);
     const holder = new THREE.Group();
-    holder.position.y = 20.6;
+    holder.position.y = fy;
     holder.add(t);
     t.position.y = (i === 0 ? 7 : 4.5) / 2;
     g.add(holder);
     tongues.push(holder as unknown as THREE.Mesh);
   }
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo(), color: flameCol, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7 }));
-  glow.position.y = 23;
-  glow.scale.setScalar(18);
+  glow.position.y = fy + (lantern ? 0 : 2.4);
+  glow.scale.setScalar(lantern ? 14 : 18);
   g.add(glow);
   const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ map: halo(), color: flameCol, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
   pool.rotation.x = -Math.PI / 2;
@@ -134,7 +196,7 @@ export function buildTorch(deco: Decoration, biome: BiomeDefinition): LiveProp {
     }
   });
   const seed = r() * 100;
-  const tip = new THREE.Vector3(0, 24 * S, 0);
+  const tip = new THREE.Vector3(0, (fy + 3.4) * S, 0);
   let emberT = 0;
   return {
     group: g,
@@ -147,7 +209,7 @@ export function buildTorch(deco: Decoration, biome: BiomeDefinition): LiveProp {
       (glow.material as THREE.SpriteMaterial).opacity = 0.55 + 0.2 * f;
       (pool.material as THREE.MeshBasicMaterial).opacity = 0.28 + 0.1 * f;
       emberT -= dt;
-      if (emberT <= 0) {
+      if (!lantern && emberT <= 0) {
         emberT = 0.15 + r() * 0.35;
         fx.glow.emit(at(tip.clone().add(g.position)), { count: 1, color: "#ffe0a0", colorEnd: flameCol, size: 1.1, life: 1.1, speed: 4, up: 16, drag: 0.4, radius: 2 });
       }

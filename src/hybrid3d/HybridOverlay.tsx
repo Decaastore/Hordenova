@@ -3,7 +3,7 @@ import type { DamageElement } from "@/rendering/vfx";
 import { RENDER_PROFILE } from "@/rendering/performanceProfile";
 import { FrameCap } from "@/rendering3d/FrameCap";
 import { useQualityStep } from "@/rendering/useQualityStep";
-import { buildLavaPool, buildTorch, PROPS_3D, type LiveProp } from "./mapProps3d";
+import { buildLavaPool, buildTorch, PROP_MODEL_URLS, PROPS_3D, type LiveProp } from "./mapProps3d";
 import { getMapDecorations } from "@/rendering/mapDecorations";
 import { getTowerSkinDefinition } from "@/config/towerSkins";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
@@ -2586,19 +2586,21 @@ function Foundations({ engine, ui }: { engine: GameEngine; ui?: React.MutableRef
  */
 function MapProps({ engine, fx }: { engine: GameEngine; fx: Effects }) {
   const [biomeId, setBiomeId] = useState(engine.getRenderSnapshot().biomeId);
+  const propGltfs = useLoader(GLTFLoader, PROP_MODEL_URLS as unknown as string[]) as GLTF[];
+  const models = useMemo(() => ({ lamp: propGltfs[0]!.scene, pit: propGltfs[1]!.scene }), [propGltfs]);
   const props = useMemo(() => {
     const biome = getBiome(biomeId);
     const out: LiveProp[] = [];
     for (const deco of getMapDecorations(biome)) {
       let p: LiveProp | null = null;
-      if (deco.kind === "TORCH") p = buildTorch(deco, biome);
+      if (deco.kind === "TORCH") p = buildTorch(deco, biome, models);
       else if (deco.kind === "WATER" && biome.liquidGlows) p = buildLavaPool(deco, biome);
       if (!p) continue;
       p.group.position.copy(loc(deco.position));
       out.push(p);
     }
     return out;
-  }, [biomeId]);
+  }, [biomeId, models]);
   useEffect(() => {
     PROPS_3D.active = true;
     return () => {
@@ -2741,7 +2743,9 @@ function Scene({ engine, hiddenIds, hiddenTowerIds, ui }: { engine: GameEngine; 
       {TOWERS_3D_PREVIEW && hiddenTowerIds && <Towers3D engine={engine} hiddenIds={hiddenTowerIds} fx={fx} />}
       {TOWERS_3D_PREVIEW && <EnvLight intensity={0.55} />}
       <WarmShaders engine={engine} />
-      <MapProps engine={engine} fx={fx} />
+      <Suspense fallback={null}>
+        <MapProps engine={engine} fx={fx} />
+      </Suspense>
       <Castle key={lid} engine={engine} fortress={fortress} facing={anchorInfo.facingDir} fx={fx} state={castle} />
       <AirParticles key={`air-${biomeId}`} biomeId={biomeId} />
       <City3D key={`city-${lid}`} engine={engine} fx={fx} />

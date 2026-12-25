@@ -8,7 +8,7 @@ import { getMapLayout } from "@/data/mapLayouts";
 import type { Vector2 } from "@/utils/geometry";
 
 /** Bumped whenever the baked images change, so browsers never mix new code with an old cached image. */
-const BAKE_VERSION = 9;
+const BAKE_VERSION = 10;
 /** Slot index (index % 6) whose baked platform is the glowing rune altar — see MapRenderer's slot style order. */
 
 /**
@@ -60,19 +60,19 @@ const GROUND_BAKES: Record<string, GroundBakeDef> = {
   FROZEN_TUNDRA: bake("frozen_tundra", ["ROCK", "RUIN", "GRASS", "FISSURE"], "steady"),
   // realistic desert (Cycles, Dec 2026): dunes, old paving, sandstone ruins — nothing glows
   CURSED_DESERT: bake("cursed_desert", ["ROCK", "RUIN", "GRASS"], "none"),
-  DARK_RUINS: bake("dark_ruins", ["ROCK", "RUIN", "GRASS"], "regions"),
+  DARK_RUINS: bake("dark_ruins", ["ROCK", "RUIN", "GRASS"], "steady"),
   ABYSS: bake("abyss", ["ROCK", "RUIN"], "global"),
   // 10-biome expansion
-  DWARVEN_UNDERCITY: bake("dwarven_undercity", ["ROCK", "RUIN"], "regions"),
-  COLOSSUS_GRAVEYARD: bake("colossus_graveyard", ["ROCK", "ROOT", "RUIN", "GRASS"], "regions"),
-  FLOATING_ISLES: bake("floating_isles", ["TREE", "ROCK", "GRASS", "FLOWER", "WATER"], "regions"),
-  LOST_SUN_TEMPLE: bake("lost_sun_temple", ["ROCK", "RUIN"], "regions"),
+  DWARVEN_UNDERCITY: bake("dwarven_undercity", ["ROCK", "RUIN"], "global"),
+  COLOSSUS_GRAVEYARD: bake("colossus_graveyard", ["ROCK", "ROOT", "RUIN", "GRASS"], "none"),
+  FLOATING_ISLES: bake("floating_isles", ["TREE", "ROCK", "GRASS", "FLOWER", "WATER"], "steady"),
+  LOST_SUN_TEMPLE: bake("lost_sun_temple", ["ROCK", "RUIN"], "none"),
   CRYSTAL_SEA: bake("crystal_sea", ["ROCK", "WATER"], "global"),
-  ABYSSAL_FORTRESS: bake("abyssal_fortress", ["ROCK", "RUIN"], "regions"),
+  ABYSSAL_FORTRESS: bake("abyssal_fortress", ["ROCK", "RUIN"], "global"),
   ASHEN_VALLEY: bake("ashen_valley", ["ROCK", "ROOT", "RUIN", "GRASS"], "global"),
-  MOON_GARDENS: bake("moon_gardens", ["TREE", "ROOT", "GRASS", "FLOWER"], "global"),
-  DEFILED_CATHEDRAL: bake("defiled_cathedral", ["ROCK", "RUIN"], "regions"),
-  LEVIATHAN_COAST: bake("leviathan_coast", ["ROCK", "RUIN", "GRASS", "WATER"], "regions"),
+  MOON_GARDENS: bake("moon_gardens", ["TREE", "ROOT", "GRASS", "FLOWER"], "steady"),
+  DEFILED_CATHEDRAL: bake("defiled_cathedral", ["ROCK", "RUIN"], "global"),
+  LEVIATHAN_COAST: bake("leviathan_coast", ["ROCK", "RUIN", "GRASS", "WATER"], "steady"),
 };
 
 export interface LoadedGroundBake {
@@ -291,7 +291,7 @@ const roadless = new Map<string, LoadedGroundBake>();
  * road is stamped along that stretch in soft round patches. Made once per map.
  */
 /** Bakes rendered from the current road layout — nothing to cover, and covering would leave seams. */
-const BAKED_FROM_CURRENT_LAYOUT = new Set(["FROZEN_TUNDRA", "VOLCANIC_WASTES", "ANCIENT_FOREST", "CURSED_DESERT"]);
+const BAKED_FROM_CURRENT_LAYOUT = new Set(["FROZEN_TUNDRA", "VOLCANIC_WASTES", "ANCIENT_FOREST", "CURSED_DESERT", "DARK_RUINS", "ABYSS", "DWARVEN_UNDERCITY", "COLOSSUS_GRAVEYARD", "FLOATING_ISLES", "LOST_SUN_TEMPLE", "CRYSTAL_SEA", "ABYSSAL_FORTRESS", "ASHEN_VALLEY", "MOON_GARDENS", "DEFILED_CATHEDRAL", "LEVIATHAN_COAST"]);
 
 export function withoutRoadPastGate(bake: LoadedGroundBake, biome: BiomeDefinition): LoadedGroundBake {
   if (BAKED_FROM_CURRENT_LAYOUT.has(biome.id)) return bake;
