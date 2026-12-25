@@ -20,6 +20,9 @@ interface Style {
   speed: number;
 }
 const STYLES: Readonly<Record<string, Style>> = {
+  ANCIENT_FOREST: { mode: "water", rgb: [190, 225, 215], a: 0.2, span: 150, speed: 3 },
+  // frozen ponds: no waves, only a slow cold sheen gliding over the ice
+  FROZEN_TUNDRA: { mode: "water", rgb: [210, 235, 255], a: 0.12, span: 320, speed: 1.2 },
   DARK_RUINS: { mode: "water", rgb: [150, 170, 160], a: 0.13, span: 154, speed: 3 },
   ABYSS: { mode: "water", rgb: [170, 90, 255], a: 0.25, span: 242, speed: 2.2 },
   DWARVEN_UNDERCITY: { mode: "lava", rgb: [255, 140, 40], a: 1, span: 80, speed: 3 },

@@ -107,8 +107,8 @@ export const PATCH_NOTES: readonly PatchNoteEntry[] = [
         ptBR: "Torres de luz: poste de ferro fundido com a lanterna acesa atrás do vidro nos mapas habitados, e braseiro de pedra sobre um pedestal com fogo vivo nos mapas mais sombrios.",
       },
       {
-        en: "The water moves: the pools, moats, ponds and the sea have light rippling across them all the time, in each map's own colour, and the lava pools of the Dwarven Undercity flow under a drifting crust.",
-        ptBR: "A água se mexe: lagos, fossos, poças e o mar têm reflexos de luz ondulando o tempo todo, na cor de cada mapa, e os lagos de lava da Subcidade Anã escorrem sob uma crosta que se desloca.",
+        en: "The water moves: the pools, moats, ponds and the sea have light rippling across them all the time, in each map's own colour — the Forest ponds included — a slow cold sheen glides over the frozen ponds of the Tundra, and the lava pools of the Dwarven Undercity flow under a drifting crust.",
+        ptBR: "A água se mexe: lagos, fossos, poças e o mar têm reflexos de luz ondulando o tempo todo, na cor de cada mapa — inclusive as lagoas da Floresta —, um brilho frio desliza devagar sobre os lagos congelados da Tundra, e os lagos de lava da Subcidade Anã escorrem sob uma crosta que se desloca.",
       },
     ],
   },
