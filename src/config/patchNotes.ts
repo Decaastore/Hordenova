@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v231",
+    dateIso: "2026-12-25",
+    category: "TOWERS",
+    title: {
+      en: "Tower level: a forged metal emblem",
+      ptBR: "Nível das torres: um brasão de metal forjado",
+    },
+    description: {
+      en: "The level beside each tower is now a larger, readable heraldic emblem in real metal, showing the tower's element and how far it is inside its tier.",
+      ptBR: "O nível ao lado de cada torre agora é um brasão maior e fácil de ler, em metal de verdade, mostrando o elemento da torre e quanto ela já avançou dentro da faixa.",
+    },
+    highlights: [
+      {
+        en: "Bronze up to level 19, silver from 20, gold from 40, and at level 60 a glowing gold with a jewelled crown.",
+        ptBR: "Bronze até o nível 19, prata a partir do 20, ouro a partir do 40 e, no nível 60, ouro brilhante com uma coroa de joias.",
+      },
+      {
+        en: "The plate is enamelled in the tower's element colour, with its sigil on top: arrow, flame, snow crystal or lightning bolt.",
+        ptBR: "A placa é esmaltada na cor do elemento da torre, com o símbolo dela no alto: flecha, chama, cristal de gelo ou raio.",
+      },
+      {
+        en: "Four notches at the bottom light up one by one every 5 levels, so you can see how close the next metal is.",
+        ptBR: "Quatro marcas na parte de baixo acendem uma a uma a cada 5 níveis, para ver quanto falta para o próximo metal.",
+      },
+    ],
+  },
+  {
     id: "v230",
     dateIso: "2026-12-25",
     category: "FIXES",

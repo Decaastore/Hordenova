@@ -1,4 +1,5 @@
 import { RENDER_PROFILE } from "./performanceProfile";
+import { EMBLEM_H, EMBLEM_W, levelEmblem } from "./levelEmblem";
 import { drawFusionOver, drawFusionUnder } from "./fusionFx";
 import { drawSkinTrail } from "./skinShotFx";
 import { lookSkinId } from "./duelLooks";
@@ -412,31 +413,14 @@ export function drawTower(
   drawTowerManaBar(ctx, tower, visualScale, timeMs, selected);
 }
 
-function drawLevelBadge2D(ctx: CanvasRenderingContext2D, tower: TowerInstance, level: number, accent: string, visualScale: number, selected: boolean): void {
+function drawLevelBadge2D(ctx: CanvasRenderingContext2D, tower: TowerInstance, level: number, _accent: string, visualScale: number, selected: boolean): void {
+  const em = levelEmblem(level, tower.type);
+  if (!em) return;
+  const h = selected ? 26 : 22;
+  const w = h * (EMBLEM_W / EMBLEM_H);
   ctx.save();
   ctx.translate(tower.position.x + 19 * visualScale, tower.position.y + 16 * visualScale);
-  const badgeR = selected ? 8.5 : 7.2;
-  ctx.beginPath();
-  ctx.arc(0.4, 0.6, badgeR, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0, 0, badgeR, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(35,23,14,0.92)";
-  ctx.fill();
-  ctx.strokeStyle = level >= 40 ? "#e8b84a" : level >= 20 ? "#c9d2dc" : "#b9804a";
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 0.7;
-  ctx.beginPath();
-  ctx.arc(0, 0, badgeR - 1.8, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = "#fdf6e8";
-  ctx.font = `bold ${selected ? 10 : 8.5}px Georgia, "Times New Roman", serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(String(level), 0, 0.6);
+  ctx.drawImage(em, -w / 2, -h / 2, w, h);
   ctx.restore();
 }
 
