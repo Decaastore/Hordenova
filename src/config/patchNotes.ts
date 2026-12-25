@@ -99,6 +99,10 @@ export const PATCH_NOTES: readonly PatchNoteEntry[] = [
         ptBR: "Os tiros voam e acertam com fogo, gelo, raios e flechas de verdade; o Meteoro cai do céu; o rio se mexe.",
       },
       {
+        en: "New cards: every card has a painted illustration made from the game's own 3D towers, monsters and spells, in a metal frame by tier (steel, bronze-gold, violet, living gold), with the mana cost in a drop. Played cards fly onto the arena, and the mana bar fills smoothly.",
+        ptBR: "Cartas novas: toda carta tem uma ilustração feita com as próprias torres, monstros e magias 3D do jogo, numa moldura de metal por nível (aço, bronze-dourado, violeta e ouro vivo), com o custo de mana numa gota. A carta jogada voa até a arena, e a barra de mana enche de forma contínua.",
+      },
+      {
         en: "On a computer the arena stands in the middle with the score and clock on the left and your cards on the right; on a phone held upright it fills the screen with the cards below. Replays use the new arena too.",
         ptBR: "No computador a arena fica no meio, com o placar e o relógio à esquerda e as suas cartas à direita; no celular em pé ela ocupa a tela, com as cartas embaixo. Os replays também usam a arena nova.",
       },

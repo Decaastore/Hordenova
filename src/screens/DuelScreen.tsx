@@ -5,7 +5,6 @@ import type { TranslationKey } from "@/i18n/translate";
 import { loadSave, updateSave, type SaveData } from "@/engine/SaveSystem";
 import { appendLedgerEvent } from "@/engine/EconomyLedger";
 import { DuelEngine, LANE_SLOTS, slotPos, type DuelSnapshot, type Pt } from "@/engine/DuelEngine";
-import { drawSpellIcon } from "@/rendering/duelSpells";
 import { formatDurationShort } from "@/utils/formatDuration";
 import { DuelAudio } from "@/audio/arenaAudio";
 import { audioManager } from "@/audio/AudioManager";
@@ -78,12 +77,9 @@ import {
   type DuelRank,
   type LeagueId,
 } from "@/config/duel";
-import { drawEnemy } from "@/rendering/EntityRenderer";
 import { DUEL_H, DUEL_W } from "@/rendering/duelRenderer";
 import { DuelBoard3D } from "@/duel3d/DuelBoard3D";
-import { ensureEnemySpritesLoading, setSpriteBiome } from "@/rendering/enemySprites";
-import { createEnemyInstance } from "@/entities/Enemy";
-import type { EnemyType } from "@/config/enemyStats";
+import { setSpriteBiome } from "@/rendering/enemySprites";
 import { Tower3DPortrait } from "@/ui/Tower3DPortrait";
 import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
 import { MaterialIcon, type MaterialKind } from "@/ui/MaterialIcon";
@@ -91,22 +87,30 @@ import { drawKillFx, setDuelLooks } from "@/rendering/duelLooks";
 
 const W = DUEL_W;
 const H = DUEL_H;
+/** Card tier, shown by its metal frame: steel up to 3 mana, bronze-gold at 4, violet at 5, living gold at 6. */
+function cardTier(cost: number): string {
+  return cost >= 6 ? "legend" : cost >= 5 ? "epic" : cost >= 4 ? "rare" : "common";
+}
+let cardCssIn = false;
+/** A Duel card: its painted illustration (rendered from the game's own 3D models) in a metal frame. */
 function CardFace({ id, small, dim }: { id: DuelCardId; small?: boolean; dim?: boolean }) {
   const { t } = useLanguage();
   const card = getDuelCard(id)!;
-  const size = small ? 46 : 70;
+  if (!cardCssIn && typeof document !== "undefined") {
+    cardCssIn = true;
+    const st = document.createElement("style");
+    st.id = "dc2-css";
+    st.textContent = CARD_CSS;
+    document.head.appendChild(st);
+  }
   return (
-    <div className={`dc-face is-${card.kind}${small ? " is-small" : ""}${dim ? " is-dim" : ""}`}>
+    <div className={`dc-face dc2 is-${card.kind} tier-${cardTier(card.cost)}${small ? " is-small" : ""}${dim ? " is-dim" : ""}`}>
       <div className="dc-art">
-        {card.kind === "TOWER" ? (
-          <Tower3DPortrait type={card.tower} level={21} width={size} height={size} />
-        ) : card.kind === "SPELL" ? (
-          <SpellPortrait effect={card.effect} size={size} />
-        ) : (
-          <EnemyPortrait type={card.enemy} size={size} />
-        )}
+        <img src={`${(import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/")}sprites/duelcards/${id}.webp`} alt="" draggable={false} loading="lazy" />
       </div>
-      <span className="dc-cost">{card.cost}</span>
+      <span className="dc-cost">
+        <b>{card.cost}</b>
+      </span>
       {!small && (
         <>
           <span className="dc-kind">{t(card.kind === "TOWER" ? "duel.kindTower" : card.kind === "SPELL" ? "duel.kindSpell" : "duel.kindSend")}</span>
@@ -117,58 +121,35 @@ function CardFace({ id, small, dim }: { id: DuelCardId; small?: boolean; dim?: b
   );
 }
 
-/** A spell's card art, drawn live. */
-function SpellPortrait({ effect, size }: { effect: "METEOR" | "FREEZE" | "RAGE" | "WARD"; size: number }) {
-  const ref = useRef<HTMLCanvasElement | null>(null);
-  useEffect(() => {
-    const draw = () => {
-      const cv = ref.current;
-      const ctx = cv?.getContext("2d");
-      if (!cv || !ctx) return;
-      const dpr = window.devicePixelRatio || 1;
-      if (cv.width !== size * dpr) {
-        cv.width = size * dpr;
-        cv.height = size * dpr;
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawSpellIcon(ctx, effect, size, performance.now());
-    };
-    draw();
-    const id = window.setInterval(draw, 60);
-    return () => window.clearInterval(id);
-  }, [effect, size]);
-  return <canvas ref={ref} style={{ width: size, height: size }} aria-hidden="true" />;
-}
+const CARD_CSS = `
+.dc-face.dc2 { display: block; padding: 3px; gap: 0; border: none; border-radius: 11px; color: #fff4dc;
+  background: var(--frame); box-shadow: 0 6px 14px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.28), inset 0 -2px 0 rgba(0,0,0,0.45); }
+.dc-face.dc2.tier-common { --frame: linear-gradient(155deg, #eef1f4 0%, #9aa3ad 22%, #4a515a 48%, #c6ccd3 70%, #5d646d 100%); }
+.dc-face.dc2.tier-rare { --frame: linear-gradient(155deg, #fff0c8 0%, #d8a44a 22%, #6e4812 50%, #f0c672 72%, #7a5014 100%); }
+.dc-face.dc2.tier-epic { --frame: linear-gradient(155deg, #f6dcff 0%, #b46ae8 22%, #3e0f6e 50%, #d6a0ff 72%, #4a1a80 100%); }
+.dc-face.dc2.tier-legend { --frame: linear-gradient(115deg, #fff6c8, #ffb83a, #ff6a3a, #ffd86a, #9ad8ff, #fff0b8, #ffb83a); background-size: 300% 100%; animation: dc2Legend 4s linear infinite; }
+@keyframes dc2Legend { to { background-position: 300% 0; } }
+.dc-face.dc2 .dc-art { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: #000;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.7); }
+.dc-face.dc2 .dc-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dc-face.dc2 .dc-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 8px;
+  background: linear-gradient(160deg, rgba(255,255,255,0.22), rgba(255,255,255,0) 32%), linear-gradient(0deg, rgba(0,0,0,0.85), rgba(0,0,0,0) 42%); }
+.dc-face.dc2 .dc-name { position: absolute; left: 4px; right: 4px; bottom: 6px; z-index: 1; text-align: center; font: 800 12px/1.1 Georgia, "Times New Roman", serif;
+  color: #fff4dc; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,0.9); letter-spacing: 0.01em; }
+.dc-face.dc2 .dc-kind { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); z-index: 1; padding: 1px 6px; border-radius: 6px; font: 800 8px/1.4 system-ui, sans-serif;
+  letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,0.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18); opacity: 0.85; }
+.dc-face.dc2 .dc-cost { left: -8px; top: -8px; width: 27px; height: 27px; border: 2px solid #fbe6ff; border-radius: 50% 0 50% 50%; transform: rotate(-45deg);
+  display: grid; place-items: center; background: radial-gradient(circle at 32% 28%, #ffd8ff 0%, #c25cf0 34%, #6a12a8 70%, #3a0660 100%);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.7), inset 0 -2px 3px rgba(0,0,0,0.35); z-index: 2; font-size: 0; }
+.dc-face.dc2 .dc-cost b { transform: rotate(45deg); font: 900 14px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 0 #3a0660, 0 0 4px rgba(0,0,0,0.7); }
+.dc-face.dc2.is-small { padding: 2px; border-radius: 8px; }
+.dc-face.dc2.is-small .dc-art { border-radius: 6px; }
+.dc-face.dc2.is-small .dc-cost { width: 20px; height: 20px; left: -6px; top: -6px; }
+.dc-face.dc2.is-small .dc-cost b { font-size: 11px; }
+.dc-face.dc2.is-dim { filter: grayscale(0.85) brightness(0.55); }
+.dc-face.dc2 canvas { display: none; }
+`;
 
-/** A creature drawn with the game's own sprite, gently animated. */
-function EnemyPortrait({ type, size }: { type: EnemyType; size: number }) {
-  const ref = useRef<HTMLCanvasElement | null>(null);
-  const inst = useMemo(() => {
-    const e = createEnemyInstance(type, 1);
-    e.position = { x: 0, y: 0 };
-    return e;
-  }, [type]);
-  useEffect(() => {
-    ensureEnemySpritesLoading();
-    const draw = () => {
-      const cv = ref.current;
-      const ctx = cv?.getContext("2d");
-      if (!cv || !ctx) return;
-      const dpr = window.devicePixelRatio || 1;
-      cv.width = size * dpr;
-      cv.height = size * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, size / 2 * dpr, size * 0.68 * dpr);
-      ctx.clearRect(-size, -size, size * 2, size * 2);
-      const k = size / 74;
-      ctx.scale(k, k);
-      drawEnemy(ctx, inst, performance.now(), Infinity, type === "BRUTE" || type === "IRONCLAD" ? 2 : type === "SWARMLING" ? 3.2 : 2.6, undefined, Math.PI * 0.85, 0);
-    };
-    draw();
-    const id = window.setInterval(draw, 120);
-    return () => window.clearInterval(id);
-  }, [inst, size, type]);
-  return <canvas ref={ref} style={{ width: size, height: size }} aria-hidden="true" />;
-}
 
 /** A looping preview of a kill effect. */
 function KillFxPreview({ fx }: { fx: KillFxId }) {
@@ -1031,6 +1012,27 @@ const INTRO_VS_MS = 1800;
 const INTRO_COUNT_MS = 1200;
 const INTRO_FIGHT_MS = 700;
 
+/** The card you just played flies from your hand onto the arena and fades into it. */
+function flyCard(id: DuelCardId, to: { x: number; y: number }) {
+  const from = document.querySelector(`[data-testid="hand-${id}"] .dc-face`) as HTMLElement | null;
+  if (!from || typeof from.animate !== "function") return;
+  const r = from.getBoundingClientRect();
+  const ghost = from.cloneNode(true) as HTMLElement;
+  Object.assign(ghost.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, margin: "0", zIndex: "50", pointerEvents: "none", filter: "none" });
+  document.body.appendChild(ghost);
+  const dx = to.x - (r.left + r.width / 2);
+  const dy = to.y - (r.top + r.height / 2);
+  const anim = ghost.animate(
+    [
+      { transform: "translate(0,0) scale(1) rotate(0deg)", opacity: 1 },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 40}px) scale(0.85) rotate(-6deg)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.25) rotate(4deg)`, opacity: 0 },
+    ],
+    { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" },
+  );
+  anim.onfinish = () => ghost.remove();
+}
+
 function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, onAgain, onLobby }: DuelMatchProps) {
   const { t } = useLanguage();
   const commander = commanderFor(arenaId);
@@ -1113,6 +1115,7 @@ function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, 
   const left = snap.overtime ? Math.max(0, DUEL_LENGTH_MS + DUEL_OVERTIME_MS - snap.timeMs) : Math.max(0, DUEL_LENGTH_MS - snap.timeMs);
   const clock = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}`;
 
+  const lastPtr = useRef<{ x: number; y: number } | null>(null);
   const slotNear = (x: number, y: number): number | null => {
     let best: number | null = null;
     let bd = 48;
@@ -1132,6 +1135,7 @@ function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, 
     const card = getDuelCard(picked);
     if (card?.kind === "SPELL" && card.aimed) {
       if (engine.play(0, picked, undefined, pt)) {
+        if (lastPtr.current) flyCard(picked, lastPtr.current);
         setPicked(null);
         setAimPt(null);
       }
@@ -1139,13 +1143,20 @@ function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, 
     }
     if (card?.kind !== "TOWER") return;
     const slot = slotNear(pt.x, pt.y);
-    if (slot !== null && engine.play(0, picked, slot)) setPicked(null);
+    if (slot !== null && engine.play(0, picked, slot)) {
+      if (lastPtr.current) flyCard(picked, lastPtr.current);
+      setPicked(null);
+    }
   };
 
   const onCard = (id: DuelCardId) => {
     const card = getDuelCard(id)!;
     if (card.kind === "SEND" || (card.kind === "SPELL" && !card.aimed)) {
-      engine.play(0, id);
+      if (engine.play(0, id)) {
+        // a send crosses to the rival's road (top), a blessing lands on yours (bottom)
+        const st = document.querySelector(".dm-stage")?.getBoundingClientRect();
+        if (st) flyCard(id, { x: st.left + st.width / 2, y: st.top + st.height * (card.kind === "SEND" ? 0.3 : 0.72) });
+      }
       setPicked(null);
     } else setPicked((p) => (p === id ? null : id));
   };
@@ -1182,7 +1193,7 @@ function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, 
           </span>
         </div>
       </div>
-      <div className="dm-stage">
+      <div className="dm-stage" onPointerDownCapture={(e) => (lastPtr.current = { x: e.clientX, y: e.clientY })}>
         {introT < INTRO_VS_MS + INTRO_COUNT_MS + INTRO_FIGHT_MS && (
           <div className="dm-intro" aria-live="polite" data-testid="duel-intro">
             {introT < INTRO_VS_MS ? (
@@ -1266,9 +1277,10 @@ function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, 
           <span key={Math.floor(me.mana)} className="dm-mana-orb">
             <b>{Math.floor(me.mana)}</b>
           </span>
-          <div className="dm-mana-bar">
+          <div className="dm-mana-bar dm2-bar">
+            <span className="dm2-fill" style={{ width: `${(Math.min(DUEL_MAX_MANA, me.mana) / DUEL_MAX_MANA) * 100}%` }} />
             {Array.from({ length: DUEL_MAX_MANA }, (_, i) => (
-              <i key={i} className={i < me.mana ? "on" : ""} />
+              <i key={i} className={i < Math.floor(me.mana) ? "on" : ""} />
             ))}
           </div>
         </div>
@@ -1498,7 +1510,7 @@ function DuelModesGrid({ cards }: { cards: DuelModeCard[] }) {
       <div className="dmo-grid">
         {cards.map((c) => (
           <article key={c.id} className={`dmo-card is-${c.id}${c.hot ? " is-hot" : ""}`} data-testid={`duel-mode-${c.id}`}>
-            <div className="dmo-art" style={{ backgroundImage: `url(${assetBase}sprites/duel/${c.art}.webp)` }} onClick={c.disabled ? undefined : c.onPlay} aria-hidden="true">
+            <div className="dmo-art" style={{ backgroundImage: `url(${assetBase}sprites/duel3d/${c.art}.webp)`, backgroundSize: "cover", backgroundPosition: "center 44%" }} onClick={c.disabled ? undefined : c.onPlay} aria-hidden="true">
               {c.badge && <span className="dmo-badge">{c.badge}</span>}
               <span className="dmo-glyph">{c.id === "RANKED" ? "⚔" : c.id === "EVENT" ? "✦" : c.id === "TOURNEY" ? "♛" : "⚑"}</span>
             </div>
@@ -2205,5 +2217,35 @@ const MATCH_CSS = `
 @media (max-aspect-ratio: 1/1) {
   .dm-match { grid-template-rows: auto minmax(0, 1fr) auto !important; }
   .dm-match .dm-stage { grid-row: 2; }
+}
+
+/* the hand, Clash-style: big painted cards, a fluid mana bar */
+.dm-match .dm2-bar { position: relative; display: flex; gap: 0; height: 18px; flex: 1; min-width: 160px; border-radius: 9px; overflow: hidden;
+  background: linear-gradient(180deg, #120a1a, #24142e); box-shadow: inset 0 2px 4px rgba(0,0,0,0.8), 0 0 0 2px #3a2a1a, 0 0 0 3px rgba(216,168,74,0.5); }
+.dm-match .dm2-bar .dm2-fill { position: absolute; left: 0; top: 0; bottom: 0; transition: width 120ms linear;
+  background: linear-gradient(180deg, #f0b0ff 0%, #c24ef0 35%, #8a1ad0 70%, #5a0a9a 100%); box-shadow: 0 0 12px rgba(200,90,255,0.7); }
+.dm-match .dm2-bar .dm2-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.45) 50%, transparent 70%);
+  background-size: 220% 100%; animation: dm2Sheen 2.4s linear infinite; }
+@keyframes dm2Sheen { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+.dm-match .dm2-bar i { position: relative; flex: 1; height: 100% !important; width: auto !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  border-right: 2px solid rgba(10,4,14,0.85); }
+.dm-match .dm2-bar i:last-child { border-right: none; }
+.dm-match .dm2-bar i.on::after { content: ""; position: absolute; inset: 2px 3px auto 3px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.35); }
+.dm-match .dm-mana-orb { width: 38px; height: 44px; border-radius: 50% 0 50% 50%; transform: rotate(-45deg); display: grid; place-items: center;
+  background: radial-gradient(circle at 32% 28%, #ffd8ff 0%, #c25cf0 34%, #6a12a8 70%, #3a0660 100%) !important; border: 2px solid #fbe6ff; box-shadow: 0 3px 8px rgba(0,0,0,0.7); }
+.dm-match .dm-mana-orb b { transform: rotate(45deg); font: 900 18px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 0 #3a0660; }
+@media (min-aspect-ratio: 1/1) {
+  .dm-match .dm-cards .dc-face.dc2 { width: 128px; }
+  .dm-match .dm-cards .dc-face.dc2 .dc-name { font-size: 14px; }
+  .dm-match .dm-next .dc-face.dc2 { width: 64px; }
+  .dm-match .dm-mana { width: 100%; max-width: 300px; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .dm-match .dm-cards .dc-face.dc2 { width: 76px; }
+  .dm-match .dm-cards .dc-face.dc2 .dc-kind { display: none; }
+  .dm-match .dm-cards .dc-face.dc2 .dc-name { font-size: 10.5px; bottom: 4px; }
+  .dm-match .dm-next .dc-face.dc2 { width: 44px; }
+  .dm-match .dm-mana-orb { width: 30px; height: 34px; }
+  .dm-match .dm-mana-orb b { font-size: 15px; }
 }
 `;
