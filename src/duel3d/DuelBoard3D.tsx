@@ -22,7 +22,13 @@ import { TOWER_PRESENTATION_SCALE } from "@/config/towerStats";
 import { DUEL_CASTLE_HP, MAX_DUEL_TOWER_LEVEL } from "@/config/duel";
 import { CASTLE_AT, LANE_SLOTS, slotPos, type DuelSnapshot, type Pt, type Side } from "@/engine/DuelEngine";
 import { levelEmblem, EMBLEM_H, EMBLEM_W } from "@/rendering/levelEmblem";
-import { TILT_COS as TILT_COS_, boardDirToYaw, boardToGround, cameraPos, dirToBoard, fitBoard, PICTURE, screenToBoard, toBoard, type BoardView, fromBoard } from "./duelView";
+import { TILT_COS as TILT_COS_, boardDirToYaw, boardToGround, cameraPos, fitBoard, screenToBoard, TALL, type BoardView, type DuelLayout } from "./duelView";
+
+/** The layout being drawn (one board is on screen at a time). */
+let LAY: DuelLayout = TALL;
+const toBoard = (p: Pt): Pt => LAY.toBoard(p);
+const fromBoard = (b: Pt): Pt => LAY.fromBoard(b);
+const dirToBoard = (side: Side, d: Pt): Pt => LAY.dirToBoard(side, d);
 
 /** Everything in the Duel is drawn a size up from the main map, so it reads on a phone. */
 const UNIT_H = 54;
@@ -50,25 +56,28 @@ export function DuelBoard3D({
   onTap,
   onHover,
   testId = "duel-canvas",
+  layout = TALL,
 }: {
+  layout?: DuelLayout;
   testId?: string;
   biome: string;
   input: DuelBoardInput;
   onTap: (p: Pt) => void;
   onHover: (p: Pt | null) => void;
 }) {
+  LAY = layout;
   const box = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<BoardView>(() => fitBoard(400, 800));
+  const [view, setView] = useState<BoardView>(() => fitBoard(layout, 400, 800));
   const viewRef = useRef(view);
   viewRef.current = view;
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setView(fitBoard(el.clientWidth || 1, el.clientHeight || 1)));
+    const ro = new ResizeObserver(() => setView(fitBoard(layout, el.clientWidth || 1, el.clientHeight || 1)));
     ro.observe(el);
-    setView(fitBoard(el.clientWidth || 1, el.clientHeight || 1));
+    setView(fitBoard(layout, el.clientWidth || 1, el.clientHeight || 1));
     return () => ro.disconnect();
-  }, []);
+  }, [layout]);
   useEffect(() => {
     if (!groundCache.has(biome)) {
       const im = new Image();
@@ -84,10 +93,10 @@ export function DuelBoard3D({
     return fromBoard(b);
   };
   const pic = {
-    left: view.w / 2 + (PICTURE.x0 - view.cx) * view.s,
-    top: view.h / 2 + (PICTURE.y0 - view.cy) * view.s,
-    width: (PICTURE.x1 - PICTURE.x0) * view.s,
-    height: (PICTURE.y1 - PICTURE.y0) * view.s,
+    left: view.w / 2 + (layout.picture.x0 - view.cx) * view.s,
+    top: view.h / 2 + (layout.picture.y0 - view.cy) * view.s,
+    width: (layout.picture.x1 - layout.picture.x0) * view.s,
+    height: (layout.picture.y1 - layout.picture.y0) * view.s,
   };
   return (
     <div
@@ -102,7 +111,7 @@ export function DuelBoard3D({
       onMouseLeave={() => onHover(null)}
       data-testid={testId}
     >
-      <img src={groundUrl(biome)} alt="" draggable={false} style={{ position: "absolute", ...pic, pointerEvents: "none", userSelect: "none" }} />
+      <img src={groundUrl(biome + layout.suffix)} alt="" draggable={false} style={{ position: "absolute", ...pic, pointerEvents: "none", userSelect: "none" }} />
       <Canvas
         orthographic
         shadows={RENDER_PROFILE.shadows ? "soft" : false}
@@ -117,7 +126,7 @@ export function DuelBoard3D({
         style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
       >
         <Rig view={view} />
-        <Arena biome={biome} view={view} input={input} />
+        <Arena key={layout.id} biome={biome} view={view} input={input} />
       </Canvas>
     </div>
   );
@@ -304,28 +313,41 @@ function River({ biome, loc }: { biome: string; loc: Loc }) {
     const base = (import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/");
     const tex = new THREE.TextureLoader().load(`${base}${look.lava ? "textures/lava/lava_flow.webp" : "textures/water/ripple.webp"}`);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    // fades out toward both banks (and under the bridge's ends), so no edge is ever drawn
+    // fades out toward both banks, so no edge is ever drawn
+    const R = LAY.river;
+    const across = LAY.id === "wide"; // the river runs up the screen: fade across x
+    // the mask: the river's width fading out at both banks, and a hole where the bridge crosses
     const c = document.createElement("canvas");
-    c.width = 4;
-    c.height = 64;
+    const MW = 256;
+    const MH = Math.max(8, Math.round((MW * (R.y1 - R.y0)) / (R.x1 - R.x0)));
+    c.width = MW;
+    c.height = MH;
     const g = c.getContext("2d")!;
-    const gr = g.createLinearGradient(0, 0, 0, 64);
+    const gr = across ? g.createLinearGradient(0, 0, MW, 0) : g.createLinearGradient(0, 0, 0, MH);
     gr.addColorStop(0, "#000");
     gr.addColorStop(0.25, "#fff");
     gr.addColorStop(0.75, "#fff");
     gr.addColorStop(1, "#000");
     g.fillStyle = gr;
-    g.fillRect(0, 0, 4, 64);
+    g.fillRect(0, 0, MW, MH);
+    const B = LAY.bridge;
+    const sx = MW / (R.x1 - R.x0);
+    const sy = MH / (R.y1 - R.y0);
+    g.filter = "blur(2px)";
+    g.fillStyle = "#000";
+    // texture rows run bottom-up on the plane (board y grows toward the camera)
+    g.fillRect((B.x0 - R.x0) * sx, (R.y1 - B.y1) * sy, (B.x1 - B.x0) * sx, (B.y1 - B.y0) * sy);
+    g.filter = "none";
     const alpha = new THREE.CanvasTexture(c);
-    const W = 940;
-    const D = 110;
+    const W = R.x1 - R.x0;
+    const D = R.y1 - R.y0;
     tex.repeat.set(W / look.scale, D / look.scale);
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(W, D / TILT_COS_),
       new THREE.MeshBasicMaterial({ map: tex, alphaMap: alpha, color: look.color, transparent: true, opacity: look.opacity, depthWrite: false, blending: THREE.AdditiveBlending }),
     );
     m.rotation.x = -Math.PI / 2;
-    m.position.copy(loc({ x: 320, y: 720 }, 0.2));
+    m.position.copy(loc({ x: (R.x0 + R.x1) / 2, y: (R.y0 + R.y1) / 2 }, 0.2));
     m.renderOrder = 1;
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -406,7 +428,7 @@ function Castles({ biome, loc, snap, fx }: { biome: string; loc: Loc; snap: Muta
       const scale = CASTLE_W / Math.max(1, bb.max.x - bb.min.x);
       // the gate looks back up the road the creatures walk in on
       const end = toBoard({ x: CASTLE_AT.x + side * 640, y: CASTLE_AT.y });
-      const face = side === 0 ? { x: 0, y: -1 } : { x: 0, y: 1 };
+      const face = LAY.castleFace(side);
       const yaw = boardDirToYaw(face);
       const holder = new THREE.Group();
       holder.add(model.root);
@@ -490,7 +512,7 @@ function Towers({ loc, snap, fx }: { loc: Loc; snap: MutableRefObject<DuelSnapsh
         obj.position.copy(p);
         obj.scale.setScalar(TOWER_PRESENTATION_SCALE * TOWER_K);
         // stands facing the river (your towers look up the board, the foe's down it)
-        obj.rotation.y = boardDirToYaw(tw.side === 0 ? { x: 0, y: -1 } : { x: 0, y: 1 });
+        obj.rotation.y = boardDirToYaw(LAY.towerFace(tw.side));
         // the clone's turret: the same place in the tree as the kit's
         let turret: THREE.Object3D | null = null;
         if (kit.turret) {
@@ -828,4 +850,3 @@ function Units({ biome, loc, snap, fx }: { biome: string; loc: Loc; snap: Mutabl
   return <group ref={group} />;
 }
 
-export { fromBoard, toBoard };

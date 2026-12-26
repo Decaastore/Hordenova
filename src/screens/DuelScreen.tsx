@@ -79,6 +79,7 @@ import {
 } from "@/config/duel";
 import { DUEL_H, DUEL_W } from "@/rendering/duelRenderer";
 import { DuelBoard3D } from "@/duel3d/DuelBoard3D";
+import { pickLayout, TALL, type DuelLayout } from "@/duel3d/duelView";
 import { setSpriteBiome } from "@/rendering/enemySprites";
 import { Tower3DPortrait } from "@/ui/Tower3DPortrait";
 import { PAGE_CSS, heroArt } from "@/ui/pageChrome";
@@ -1033,6 +1034,18 @@ function flyCard(id: DuelCardId, to: { x: number; y: number }) {
   anim.onfinish = () => ghost.remove();
 }
 
+/** Which arena layout fits the window right now: side by side on a computer, upright on a phone. */
+function useDuelLayout(): DuelLayout {
+  const get = () => (typeof window === "undefined" ? TALL : pickLayout(window.innerWidth, window.innerHeight));
+  const [lay, setLay] = useState<DuelLayout>(get);
+  useEffect(() => {
+    const on = () => setLay(get());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return lay;
+}
+
 function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, onAgain, onLobby }: DuelMatchProps) {
   const { t } = useLanguage();
   const commander = commanderFor(arenaId);
@@ -1116,6 +1129,7 @@ function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, 
   const clock = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}`;
 
   const lastPtr = useRef<{ x: number; y: number } | null>(null);
+  const layout = useDuelLayout();
   const slotNear = (x: number, y: number): number | null => {
     let best: number | null = null;
     let bd = 48;
@@ -1155,16 +1169,22 @@ function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, 
       if (engine.play(0, id)) {
         // a send crosses to the rival's road (top), a blessing lands on yours (bottom)
         const st = document.querySelector(".dm-stage")?.getBoundingClientRect();
-        if (st) flyCard(id, { x: st.left + st.width / 2, y: st.top + st.height * (card.kind === "SEND" ? 0.3 : 0.72) });
+        if (st)
+          flyCard(
+            id,
+            layout.id === "wide"
+              ? { x: st.left + st.width * (card.kind === "SEND" ? 0.75 : 0.25), y: st.top + st.height * 0.45 }
+              : { x: st.left + st.width / 2, y: st.top + st.height * (card.kind === "SEND" ? 0.3 : 0.72) },
+          );
       }
       setPicked(null);
     } else setPicked((p) => (p === id ? null : id));
   };
 
   return (
-    <div style={{ ...matchRoot, ...(frame ? { ["--fr1" as string]: frame.color, ["--fr2" as string]: frame.color2 } : null) }} className={`dm-match${frame ? " has-frame" : ""}`}>
+    <div style={{ ...matchRoot, ...(frame ? { ["--fr1" as string]: frame.color, ["--fr2" as string]: frame.color2 } : null) }} className={`dm-match L-${layout.id}${frame ? " has-frame" : ""}`}>
       <style>{MATCH_CSS}</style>
-      <div className="d3-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${(import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/")}sprites/duel3d/${biome.toLowerCase()}.webp)` }} />
+      <div className="d3-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${(import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/")}sprites/duel3d/${biome.toLowerCase()}${layout.suffix}.webp)` }} />
       <div className="dm-top">
         <div className="dm-side">
           <span className="dm-crest is-you" aria-hidden="true">⚔</span>
@@ -1221,6 +1241,7 @@ function DuelMatch({ engine, arenaId, biome, frame, result, rankName, onFinish, 
           </div>
         )}
         <DuelBoard3D
+          layout={layout}
           biome={biome}
           input={{ snap: snapRef, placing: placingRef, aim: aimBoardRef }}
           onTap={onBoardTap}
@@ -1570,6 +1591,7 @@ function DuelReplay({ entry, onBack }: { entry: DuelHistoryEntry; onBack: () => 
   const speedRef = useRef(speed);
   speedRef.current = speed;
   const [snap, setSnap] = useState<DuelSnapshot | null>(null);
+  const layout = useDuelLayout();
   const snapRef = useRef<DuelSnapshot | null>(null);
   const placingRef = useRef<{ tower: string | null; slots: readonly number[] }>({ tower: null, slots: [] });
   const aimRef = useRef<{ x: number; y: number; radius: number; ok: boolean } | null>(null);
@@ -1614,9 +1636,9 @@ function DuelReplay({ entry, onBack }: { entry: DuelHistoryEntry; onBack: () => 
   const left = snap?.overtime ? Math.max(0, DUEL_LENGTH_MS + DUEL_OVERTIME_MS - tm) : Math.max(0, DUEL_LENGTH_MS - tm);
   const clock = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}`;
   return (
-    <div style={matchRoot} className="dm-match" data-testid="duel-replay">
+    <div style={matchRoot} className={`dm-match L-${layout.id}`} data-testid="duel-replay">
       <style>{MATCH_CSS}</style>
-      <div className="d3-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${(import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/")}sprites/duel3d/${entry.biome.toLowerCase()}.webp)` }} />
+      <div className="d3-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${(import.meta.env?.BASE_URL ?? "/").replace(/\/?$/, "/")}sprites/duel3d/${entry.biome.toLowerCase()}${layout.suffix}.webp)` }} />
       <div className="dm-top">
         <div className="dm-side">
           <span className="dm-crest is-you" aria-hidden="true">⚔</span>
@@ -1640,7 +1662,7 @@ function DuelReplay({ entry, onBack }: { entry: DuelHistoryEntry; onBack: () => 
         </div>
       </div>
       <div className="dm-stage">
-        {snap && <DuelBoard3D key={run} biome={entry.biome} input={{ snap: snapRef as MutableRefObject<DuelSnapshot>, placing: placingRef, aim: aimRef }} onTap={() => {}} onHover={() => {}} testId="replay-canvas" />}
+        {snap && <DuelBoard3D key={run} layout={layout} biome={entry.biome} input={{ snap: snapRef as MutableRefObject<DuelSnapshot>, placing: placingRef, aim: aimRef }} onTap={() => {}} onHover={() => {}} testId="replay-canvas" />}
         {snap?.over && (
           <div className="dm-result" role="dialog">
             <h2 className={`is-${snap.outcome}`}>{t(snap.outcome === "WIN" ? "duel.win" : snap.outcome === "LOSS" ? "duel.loss" : "duel.draw")}</h2>
@@ -2198,25 +2220,25 @@ const MATCH_CSS = `
 .dm-match .dm-intro { position: fixed; inset: 0; z-index: 20; }
 .dm-match .dm-result { position: fixed; inset: 0; z-index: 20; }
 @media (min-aspect-ratio: 1/1) {
-  .dm-match { grid-template-columns: minmax(0, 1fr) min(calc(100dvh * 0.405), 62vw) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
-  .dm-match .dm-top { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 18px; padding: 22px 26px; background: none; border: none; box-shadow: none; }
-  .dm-match .dm-top .dm-side { flex-direction: row-reverse; text-align: right; padding: 12px 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(42,31,20,0.86), rgba(20,14,9,0.86)); border: 1px solid rgba(216,168,74,0.45); box-shadow: 0 10px 26px rgba(0,0,0,0.5); }
-  .dm-match .dm-top .dm-side.is-foe { order: -1; flex-direction: row-reverse; }
-  .dm-match .dm-top .dm-side:not(.is-foe) { order: 1; }
-  .dm-match .dm-top .dm-side.is-foe .dm-hp-segs { flex-direction: row; }
-  .dm-match .dm-top .dm-clock-face { width: 96px; height: 96px; }
-  .dm-match .dm-top .dm-clock-face span { font-size: 26px; }
-  .dm-match .dm-stage { grid-column: 2; grid-row: 1; border-left: 2px solid rgba(216,168,74,0.35); border-right: 2px solid rgba(216,168,74,0.35); box-shadow: 0 0 60px rgba(0,0,0,0.8); }
-  .dm-match .dm-hand { grid-column: 3; grid-row: 1; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 18px; padding: 22px 26px; background: none; border: none; }
-  .dm-match .dm-cards { display: grid !important; grid-template-columns: repeat(2, auto); gap: 14px; align-items: end; }
-  .dm-match .dm-next { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 8px; }
-  .dm-match .dm-mana { display: flex; align-items: center; gap: 10px; }
-  .dm-match .dm-mana-bar i { width: 16px; height: 14px; }
+  .dm-match:not(.L-wide) { grid-template-columns: minmax(0, 1fr) min(calc(100dvh * 0.405), 62vw) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
+  .dm-match:not(.L-wide) .dm-top { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 18px; padding: 22px 26px; background: none; border: none; box-shadow: none; }
+  .dm-match:not(.L-wide) .dm-top .dm-side { flex-direction: row-reverse; text-align: right; padding: 12px 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(42,31,20,0.86), rgba(20,14,9,0.86)); border: 1px solid rgba(216,168,74,0.45); box-shadow: 0 10px 26px rgba(0,0,0,0.5); }
+  .dm-match:not(.L-wide) .dm-top .dm-side.is-foe { order: -1; flex-direction: row-reverse; }
+  .dm-match:not(.L-wide) .dm-top .dm-side:not(.is-foe) { order: 1; }
+  .dm-match:not(.L-wide) .dm-top .dm-side.is-foe .dm-hp-segs { flex-direction: row; }
+  .dm-match:not(.L-wide) .dm-top .dm-clock-face { width: 96px; height: 96px; }
+  .dm-match:not(.L-wide) .dm-top .dm-clock-face span { font-size: 26px; }
+  .dm-match:not(.L-wide) .dm-stage { grid-column: 2; grid-row: 1; border-left: 2px solid rgba(216,168,74,0.35); border-right: 2px solid rgba(216,168,74,0.35); box-shadow: 0 0 60px rgba(0,0,0,0.8); }
+  .dm-match:not(.L-wide) .dm-hand { grid-column: 3; grid-row: 1; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 18px; padding: 22px 26px; background: none; border: none; }
+  .dm-match:not(.L-wide) .dm-cards { display: grid !important; grid-template-columns: repeat(2, auto); gap: 14px; align-items: end; }
+  .dm-match:not(.L-wide) .dm-next { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 8px; }
+  .dm-match:not(.L-wide) .dm-mana { display: flex; align-items: center; gap: 10px; }
+  .dm-match:not(.L-wide) .dm-mana-bar i { width: 16px; height: 14px; }
 }
 /* phones and narrow windows upright: arena as tall as the screen allows */
 @media (max-aspect-ratio: 1/1) {
-  .dm-match { grid-template-rows: auto minmax(0, 1fr) auto !important; }
-  .dm-match .dm-stage { grid-row: 2; }
+  .dm-match:not(.L-wide) { grid-template-rows: auto minmax(0, 1fr) auto !important; }
+  .dm-match:not(.L-wide) .dm-stage { grid-row: 2; }
 }
 
 /* the hand, Clash-style: big painted cards, a fluid mana bar */
@@ -2235,17 +2257,34 @@ const MATCH_CSS = `
   background: radial-gradient(circle at 32% 28%, #ffd8ff 0%, #c25cf0 34%, #6a12a8 70%, #3a0660 100%) !important; border: 2px solid #fbe6ff; box-shadow: 0 3px 8px rgba(0,0,0,0.7); }
 .dm-match .dm-mana-orb b { transform: rotate(45deg); font: 900 18px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 0 #3a0660; }
 @media (min-aspect-ratio: 1/1) {
-  .dm-match .dm-cards .dc-face.dc2 { width: 128px; }
-  .dm-match .dm-cards .dc-face.dc2 .dc-name { font-size: 14px; }
-  .dm-match .dm-next .dc-face.dc2 { width: 64px; }
-  .dm-match .dm-mana { width: 100%; max-width: 300px; }
+  .dm-match:not(.L-wide) .dm-cards .dc-face.dc2 { width: 128px; }
+  .dm-match:not(.L-wide) .dm-cards .dc-face.dc2 .dc-name { font-size: 14px; }
+  .dm-match:not(.L-wide) .dm-next .dc-face.dc2 { width: 64px; }
+  .dm-match:not(.L-wide) .dm-mana { width: 100%; max-width: 300px; }
 }
 @media (max-aspect-ratio: 1/1) {
-  .dm-match .dm-cards .dc-face.dc2 { width: 76px; }
-  .dm-match .dm-cards .dc-face.dc2 .dc-kind { display: none; }
-  .dm-match .dm-cards .dc-face.dc2 .dc-name { font-size: 10.5px; bottom: 4px; }
-  .dm-match .dm-next .dc-face.dc2 { width: 44px; }
-  .dm-match .dm-mana-orb { width: 30px; height: 34px; }
-  .dm-match .dm-mana-orb b { font-size: 15px; }
+  .dm-match:not(.L-wide) .dm-cards .dc-face.dc2 { width: 76px; }
+  .dm-match:not(.L-wide) .dm-cards .dc-face.dc2 .dc-kind { display: none; }
+  .dm-match:not(.L-wide) .dm-cards .dc-face.dc2 .dc-name { font-size: 10.5px; bottom: 4px; }
+  .dm-match:not(.L-wide) .dm-next .dc-face.dc2 { width: 44px; }
+  .dm-match:not(.L-wide) .dm-mana-orb { width: 30px; height: 34px; }
+  .dm-match:not(.L-wide) .dm-mana-orb b { font-size: 15px; }
 }
+
+/* COMPUTADOR: the two roads side by side across the whole screen, the score on top, the hand below */
+.dm-match.L-wide { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) auto !important; }
+.dm-match.L-wide .dm-top { grid-row: 1; padding: 6px 26px; }
+.dm-match.L-wide .dm-top .dm-clock-face { width: 58px; height: 58px; }
+.dm-match.L-wide .dm-stage { grid-row: 2; }
+.dm-match.L-wide .dm-hand { grid-row: 3; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; align-items: end; column-gap: 26px; row-gap: 8px;
+  padding: 10px 26px 12px; background: linear-gradient(180deg, #24190f, #120c07); border-top: 2px solid #5a4226; }
+.dm-match.L-wide .dm-cards { grid-column: 2; grid-row: 1; display: flex !important; flex-wrap: nowrap; gap: 14px; align-items: flex-end; }
+.dm-match.L-wide .dm-mana { grid-column: 2; grid-row: 2; display: flex; align-items: center; gap: 10px; width: 100%; }
+.dm-match.L-wide .dm-emotes { grid-column: 1; grid-row: 1 / span 2; justify-self: end; align-self: center; }
+.dm-match.L-wide .dm-quit { grid-column: 3; grid-row: 1 / span 2; justify-self: start; align-self: center; }
+.dm-match.L-wide .dm-cards .dc-face.dc2 { width: 104px; }
+.dm-match.L-wide .dm-cards .dc-face.dc2 .dc-name { font-size: 13px; }
+.dm-match.L-wide .dm-next { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-left: 10px; }
+.dm-match.L-wide .dm-next .dc-face.dc2 { width: 58px; }
+@media (max-height: 760px) { .dm-match.L-wide .dm-cards .dc-face.dc2 { width: 86px; } .dm-match.L-wide .dm-cards .dc-face.dc2 .dc-name { font-size: 11.5px; } }
 `;

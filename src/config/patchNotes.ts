@@ -70,6 +70,33 @@ export interface PatchNoteEntry {
 /** Newest first. */
 export const PATCH_NOTES: readonly PatchNoteEntry[] = [
   {
+    id: "v234",
+    dateIso: "2026-12-25",
+    category: "CONTENT",
+    title: {
+      en: "Duel on a computer: the two roads side by side, full screen",
+      ptBR: "Duelo no computador: as duas estradas lado a lado, em tela cheia",
+    },
+    description: {
+      en: "On a computer the Duel now uses the whole screen: your road on the left, the rival's on the right, a river standing up between them with a stone bridge at the top where the creatures cross. Phones held upright keep the Clash-style upright arena.",
+      ptBR: "No computador o Duelo agora usa a tela toda: a sua estrada à esquerda, a do rival à direita e um rio em pé entre elas, com uma ponte de pedra no alto por onde os bichos atravessam. No celular em pé continua a arena em pé, estilo Clash.",
+    },
+    highlights: [
+      {
+        en: "Five new wide arenas rendered for it (Forest, Volcano, Tundra, Abyss, Crystal Sea), with scenery out to the edges of the screen.",
+        ptBR: "Cinco arenas largas novas renderizadas para isso (Floresta, Vulcão, Tundra, Abismo e Mar de Cristal), com paisagem até as bordas da tela.",
+      },
+      {
+        en: "Castles, towers and monsters show much bigger; the score and clock sit in a slim bar on top and the cards and mana bar in the middle at the bottom.",
+        ptBR: "Castelos, torres e monstros aparecem bem maiores; o placar e o relógio ficam numa faixa fina em cima e as cartas e a barra de mana no centro, embaixo.",
+      },
+      {
+        en: "The layout is picked by the shape of the window, and changes on its own if you resize it.",
+        ptBR: "O formato é escolhido pelo tamanho da janela e muda sozinho se você redimensionar.",
+      },
+    ],
+  },
+  {
     id: "v232",
     dateIso: "2026-12-25",
     category: "CONTENT",
